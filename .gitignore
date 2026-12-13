@@ -1,6 +1,6 @@
 .godot/
 /android/
 *.translation
-export_presets.cfg
 Instructions.md
 /screenshots/
+/build/

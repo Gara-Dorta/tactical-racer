@@ -35,6 +35,28 @@ The screenshot tool renders fixed views (title screen, the three setup steps, bo
 `screenshots/`, with fixed dice so images compare between runs. It needs a display. `map:<name>`
 renders another map, with the map name as a prefix on the images.
 
+## Building a distributable
+
+Godot exports by joining the game's files (a `.pck`) to a prebuilt engine, the export template.
+The Linux preset in `export_presets.cfg` embeds the `.pck`, so the result is one executable that
+runs on 64-bit Linux without Godot installed. `tests/`, `tools/` and `screenshots/` are left out.
+
+The templates must match the editor version (4.7.2) and are downloaded once, separately from
+Godot: in the editor, Editor > Manage Export Templates > Download and Install, or unpack
+`Godot_v4.7.2-stable_export_templates.tpz` from the Godot GitHub release. The flatpak looks for
+them in `~/.var/app/org.godotengine.Godot/data/godot/export_templates/4.7.2.stable/`; only
+`version.txt` and the `linux_*.x86_64` files are needed for this preset.
+
+To build or rebuild, after any change:
+
+```sh
+mkdir -p build/linux
+flatpak run org.godotengine.Godot --headless --path . --export-release "Linux" build/linux/tactical-racer.x86_64
+```
+
+`build/` is not committed. To share the game, pack it as `tar.gz` (keeps the file executable);
+players run `./tactical-racer.x86_64`.
+
 ## Layout
 
 - `app/`: the entry point. `boot.tscn` applies the player's saved settings (`UserSettings`:
