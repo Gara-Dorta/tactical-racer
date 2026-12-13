@@ -12,6 +12,12 @@ const CLIFF_HEIGHT := 3.0
 const BASE_LEVEL := -CLIFF_HEIGHT
 const ISLAND_MARGIN := 3.5 * TILE
 const SQUARE_PICK_LAYER := 2
+## Move markers: outer size (a coloured square is 1.7), width of the coloured line, width of
+## the dark outline on each side of it, and length of each arm of a corner bracket.
+const MARK_SIDE := 1.86
+const MARK_BAR := 0.1
+const MARK_EDGE := 0.045
+const MARK_CORNER := 0.5
 const SQUARE_COLORS := {
 	Track.SquareColor.YELLOW: Palette.SQUARE_YELLOW,
 	Track.SquareColor.RED: Palette.SQUARE_RED,
@@ -30,6 +36,7 @@ var _markers: Array[Dictionary] = []
 var _marker_root: Node3D
 var _mat_option: StandardMaterial3D
 var _mat_path: StandardMaterial3D
+var _mat_outline: StandardMaterial3D
 
 
 func build(p_track: Track) -> void:
@@ -50,6 +57,7 @@ func build(p_track: Track) -> void:
 	add_child(_marker_root)
 	_mat_option = _overlay_material(Palette.MOVE_OPTION)
 	_mat_path = _overlay_material(Palette.MOVE_PATH)
+	_mat_outline = _overlay_material(Palette.INK)
 
 
 ## World position of a grid point (cell coordinates, fractions allowed), on the ground.
@@ -81,12 +89,21 @@ static func square_of(collider: Object) -> int:
 
 
 ## options: Array of {"square": int (track index), "steps": int, "cost": int}.
-func show_options(options: Array) -> void:
+func show_options(options: Array, path_color := Palette.MOVE_PATH) -> void:
 	clear_options()
+	_mat_path.albedo_color = path_color
 	for option in options:
 		var pos := square_position(int(option["square"])) + Vector3.UP * 0.04
-		var plate := MeshKit.box(_marker_root, Vector3(1.75, 0.04, 1.75), pos, Color.WHITE)
-		plate.material_override = _mat_option
+		var marker := Node3D.new()
+		marker.position = pos
+		_marker_root.add_child(marker)
+		var brackets := _outlined(marker, _bracket_bars(), _mat_option)
+		var frame := _outlined(marker, _frame_bars(), _mat_path)
+		frame.visible = false
+		# The brackets breathe in and out together, like a cursor waiting for a choice.
+		var pulse := brackets.create_tween().set_loops()
+		pulse.tween_property(brackets, "scale", Vector3(0.93, 1, 0.93), 0.6).set_trans(Tween.TRANS_SINE)
+		pulse.tween_property(brackets, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_SINE)
 		var label := Label3D.new()
 		label.text = "%d cl" % int(option["cost"])
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -102,15 +119,50 @@ func show_options(options: Array) -> void:
 		label.outline_modulate = Palette.INK
 		label.position = pos + Vector3.UP * 0.6
 		_marker_root.add_child(label)
-		_markers.append({"steps": int(option["steps"]), "plate": plate, "label": label})
+		_markers.append({"steps": int(option["steps"]), "brackets": brackets, "frame": frame, "label": label})
 
 
-## Highlights the path up to `steps` (0 for none).
+## Highlights the path up to `steps` (0 for none): those squares swap their brackets for a
+## solid frame in the current driver's colour.
 func set_preview(steps: int) -> void:
 	for m in _markers:
 		var on: bool = m["steps"] <= steps
-		(m["plate"] as MeshInstance3D).material_override = _mat_path if on else _mat_option
+		(m["brackets"] as Node3D).visible = not on
+		(m["frame"] as Node3D).visible = on
 		(m["label"] as Label3D).modulate = Palette.SUN if m["steps"] == steps else Palette.WHITE
+
+
+## Bars as [centre x, centre z, size x, size z] for four corner brackets.
+func _bracket_bars() -> Array:
+	var bars := []
+	var h := (MARK_SIDE - MARK_BAR) * 0.5
+	var arm_mid := (MARK_SIDE - MARK_CORNER) * 0.5
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			bars.append([sx * arm_mid, sz * h, MARK_CORNER, MARK_BAR])
+			bars.append([sx * h, sz * arm_mid, MARK_BAR, MARK_CORNER])
+	return bars
+
+
+## Bars for a closed square frame.
+func _frame_bars() -> Array:
+	var h := (MARK_SIDE - MARK_BAR) * 0.5
+	return [[0.0, -h, MARK_SIDE, MARK_BAR], [0.0, h, MARK_SIDE, MARK_BAR],
+		[-h, 0.0, MARK_BAR, MARK_SIDE], [h, 0.0, MARK_BAR, MARK_SIDE]]
+
+
+## Builds `bars` in `material` on top of slightly wider dark bars, so the line reads on any
+## square colour. Returns the node holding them.
+func _outlined(parent: Node3D, bars: Array, material: StandardMaterial3D) -> Node3D:
+	var holder := Node3D.new()
+	parent.add_child(holder)
+	for b in bars:
+		var outline := MeshKit.box(holder, Vector3(b[2] + MARK_EDGE * 2, 0.04, b[3] + MARK_EDGE * 2),
+			Vector3(b[0], 0.0, b[1]), Palette.INK)
+		outline.material_override = _mat_outline
+		var line := MeshKit.box(holder, Vector3(b[2], 0.05, b[3]), Vector3(b[0], 0.01, b[1]), Color.WHITE)
+		line.material_override = material
+	return holder
 
 
 func clear_options() -> void:
@@ -122,7 +174,6 @@ func clear_options() -> void:
 func _overlay_material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 

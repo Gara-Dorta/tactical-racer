@@ -115,7 +115,7 @@ func _show_move_options() -> void:
 	for steps in state.legal_steps():
 		options.append({"square": posmod(state.current_player().progress + steps, session.track.size()),
 			"steps": steps, "cost": state.move_cost(state.current, steps)})
-	board.show_options(options)
+	board.show_options(options, state.current_player().color)
 
 
 func _animate_move(player: int, from: int, to: int) -> void:

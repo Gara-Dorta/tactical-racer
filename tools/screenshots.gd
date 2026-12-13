@@ -5,12 +5,13 @@ extends SceneTree
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- board car
 ##   ... -- map:mirage_mesa board props     (another map; images get the map name as a prefix)
 ##   ... -- lang:es setup circuit           (another language; images get it as a prefix)
-## Views: setup (title screen), settings, circuit, drivers, options (the local game steps), board, exit,
+## Views: setup (title screen), settings, circuit, drivers, options (the local game steps), board,
+## markers (close-up of the move markers), exit,
 ## orbit, car, props (one image per prop type). No names = all views.
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "board", "exit", "orbit", "car", "props"]
+const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "board", "markers", "exit", "orbit", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -57,6 +58,13 @@ func _run() -> void:
 	if views.has("board"):
 		await _frames(40)
 		await _save("board")
+	if views.has("markers"):
+		var squares := race.board.square_position(posmod(race.session.state.current_player().progress + 3, race.track.size()))
+		race.rig.frame(squares, 7.0, CameraRig.ISO_YAW, CameraRig.ISO_PITCH, true)
+		await _frames(10)
+		await _save("markers")
+		race.rig.reset_view()
+		await _frames(10)
 	if views.has("exit"):
 		race.exit_menu.open()
 		await _frames(5)
