@@ -1,13 +1,23 @@
 extends SceneTree
-## Plays a few rounds through the real scene (board, cars, HUD, presenter), fast-forwarded,
-## driving it through the race session like a player would.
+## Drives the real scene (menus, board, cars, HUD, presenter), fast-forwarded, like a player:
+## the setup menu, a few rounds of racing, then the exit menu.
 ##   flatpak run org.godotengine.Godot --headless --path . --script res://tests/smoke_test.gd
 
 const TURNS := 24
 
+var _checks := 0
+var _failures := 0
+
 
 func _initialize() -> void:
 	_run.call_deferred()
+
+
+func check(condition: bool, what: String) -> void:
+	_checks += 1
+	if not condition:
+		_failures += 1
+		printerr("FAIL: " + what)
 
 
 func _run() -> void:
@@ -15,7 +25,38 @@ func _run() -> void:
 	var race: Race = load("res://race/race.tscn").instantiate()
 	root.add_child(race)
 	await process_frame
-	var session := race.start_race(RaceConfig.local_hot_seat(3))
+	await _test_setup_menu(race)
+	await _test_racing(race)
+	await _test_exit_menu(race)
+	print("smoke test: %d checks, %d failed" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func _test_setup_menu(race: Race) -> void:
+	var menu := race.setup_menu
+	check(menu.visible and race.session == null, "the game opens on the setup menu")
+	check(not race.exit_menu.enabled, "no exit menu on the setup screen")
+	menu.open(RaceConfig.local_hot_seat(2))
+	menu._set_count(3)
+	menu._laps.value = 2
+	menu._fuel.value = 90
+	menu._seats[0]["name"] = "  "
+	menu._next_livery(1)
+	var config := menu.build_config()
+	check(config.seats.size() == 3, "three drivers chosen")
+	check(config.laps == 2 and config.start_fuel == 90, "laps and petrol taken from the menu")
+	check(config.seats[0]["name"] == RaceConfig.DEFAULT_NAMES[0], "a blank name falls back to the default")
+	var colors := config.seats.map(func(s: Dictionary) -> Color: return s["color"])
+	check(colors.count(colors[1]) == 1, "a changed livery is not shared with another driver")
+	check(config.seats.all(func(s: Dictionary) -> bool: return s["controller"] == RaceConfig.CONTROLLER_LOCAL_HUMAN),
+		"every seat is a local human")
+	race.start_race(config)
+	check(not menu.visible and race.exit_menu.enabled, "starting hides the menu and enables the exit menu")
+	check(race.session.state.laps == 2 and race.presenter.cars.size() == 3, "the race uses the menu's settings")
+
+
+func _test_racing(race: Race) -> void:
+	var session := race.session
 	var moved := 0
 	for turn in TURNS:
 		if session.state.phase == GameState.Phase.OVER:
@@ -25,19 +66,33 @@ func _run() -> void:
 		await _settle(race)
 		var legal := session.state.legal_steps()
 		if legal.is_empty():
-			printerr("FAIL: no legal move after a roll")
-			quit(1)
+			check(false, "a legal move after every roll")
 			return
 		race.input.move(legal.max())
 		moved += 1
 	await _settle(race)
-	var progress := []
-	for p in session.state.players:
-		progress.append("%s: %d squares, %d cl" % [p.name, p.progress, p.fuel])
-	print("moves: %d | %s" % [moved, ", ".join(progress)])
-	var ok := moved == TURNS and session.action_log.size() == TURNS * 2 and race.presenter.cars.size() == 3
-	print("smoke test " + ("passed" if ok else "FAILED"))
-	quit(0 if ok else 1)
+	check(moved == TURNS and session.action_log.size() == TURNS * 2, "%d turns played" % TURNS)
+
+
+func _test_exit_menu(race: Race) -> void:
+	race.input.roll()
+	race.exit_menu.open()
+	check(paused and race.exit_menu.visible, "the exit menu pauses the game")
+	race.exit_menu.close()
+	check(not paused, "resume unpauses")
+	await _settle(race)
+	var old_session := race.session
+	race.exit_menu.open()
+	race.exit_menu._choose(race.exit_menu.restart_requested)
+	check(race.session != old_session and race.session.state.players.all(
+		func(p: GameState.PlayerState) -> bool: return p.progress == 0), "restart puts everyone back on the line")
+	check(not paused, "restart unpauses")
+	race.input.roll()
+	await _settle(race)
+	race.exit_menu._choose(race.exit_menu.setup_requested)
+	check(race.setup_menu.visible and race.session == null and race.presenter.cars.is_empty(),
+		"back to setup ends the race")
+	check(not race.presenter.busy, "nothing left playing after leaving the race")
 
 
 func _settle(race: Race) -> void:

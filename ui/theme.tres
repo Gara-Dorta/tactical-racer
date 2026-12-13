@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=14 format=3]
+[gd_resource type="Theme" load_steps=17 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/LilitaOne-Regular.ttf" id="1_font"]
 
@@ -180,6 +180,54 @@ corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxEmpty" id="empty"]
 
+[sub_resource type="StyleBoxFlat" id="field_normal"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.1686, 0.1294, 0.09412, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="field_focus"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 0.9569, 0.7608, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.1686, 0.1294, 0.09412, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="popup_panel"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.9922, 0.9529, 0.8824, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.1686, 0.1294, 0.09412, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
 [resource]
 default_font_size = 18
 Button/colors/font_color = Color(0.1686, 0.1294, 0.09412, 1)
@@ -218,3 +266,25 @@ Small/font_sizes/font_size = 14
 Title/base_type = &"Label"
 Title/font_sizes/font_size = 48
 Title/fonts/font = ExtResource("1_font")
+LineEdit/colors/caret_color = Color(0.1686, 0.1294, 0.09412, 1)
+LineEdit/colors/font_color = Color(0.1686, 0.1294, 0.09412, 1)
+LineEdit/colors/font_placeholder_color = Color(0.1686, 0.1294, 0.09412, 0.45)
+LineEdit/colors/selection_color = Color(1, 0.8235, 0.2471, 0.6)
+LineEdit/styles/focus = SubResource("empty")
+LineEdit/styles/normal = SubResource("field_normal")
+LineEdit/styles/read_only = SubResource("button_disabled")
+OptionButton/colors/font_color = Color(0.1686, 0.1294, 0.09412, 1)
+OptionButton/colors/font_disabled_color = Color(0.1686, 0.1294, 0.09412, 0.45)
+OptionButton/colors/font_focus_color = Color(0.1686, 0.1294, 0.09412, 1)
+OptionButton/colors/font_hover_color = Color(0.1686, 0.1294, 0.09412, 1)
+OptionButton/colors/font_pressed_color = Color(0.1686, 0.1294, 0.09412, 1)
+OptionButton/styles/disabled = SubResource("button_disabled")
+OptionButton/styles/focus = SubResource("empty")
+OptionButton/styles/hover = SubResource("button_hover")
+OptionButton/styles/normal = SubResource("button_normal")
+OptionButton/styles/pressed = SubResource("button_pressed")
+PopupMenu/colors/font_color = Color(0.1686, 0.1294, 0.09412, 1)
+PopupMenu/colors/font_disabled_color = Color(0.1686, 0.1294, 0.09412, 0.45)
+PopupMenu/colors/font_hover_color = Color(0.1686, 0.1294, 0.09412, 1)
+PopupMenu/styles/hover = SubResource("field_focus")
+PopupMenu/styles/panel = SubResource("popup_panel")

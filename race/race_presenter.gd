@@ -15,6 +15,8 @@ var cars: Array[CarView] = []
 var busy := false
 
 var _queue: Array[Dictionary] = []
+## Bumped by clear(), so playback left over from an abandoned race stops.
+var _generation := 0
 
 
 func _init(p_board: BoardView, p_hud: Hud) -> void:
@@ -43,6 +45,8 @@ func clear() -> void:
 	if session and session.events_applied.is_connected(present):
 		session.events_applied.disconnect(present)
 	session = null
+	_generation += 1
+	busy = false
 	for car in cars:
 		car.queue_free()
 	cars.clear()
@@ -68,8 +72,11 @@ func car_spot(player: int, progress: int) -> Vector3:
 
 func _play() -> void:
 	busy = true
+	var generation := _generation
 	while not _queue.is_empty():
 		await _show(_queue.pop_front())
+		if generation != _generation:
+			return
 	busy = false
 	var state := session.state if session else null
 	if state and state.phase != GameState.Phase.OVER:
@@ -91,7 +98,7 @@ func _show(event: Dictionary) -> void:
 			await _animate_move(event["player"], event["from"], event["to"])
 		"player_stranded":
 			hud.set_message("%s is out of petrol!" % state.players[event["player"]].name)
-			await get_tree().create_timer(1.2).timeout
+			await get_tree().create_timer(1.2, false).timeout
 		"race_over":
 			var w: int = event["winner"]
 			hud.refresh(state, false)

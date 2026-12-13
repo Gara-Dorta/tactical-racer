@@ -1,17 +1,25 @@
 class_name RaceConfig
 extends Resource
-## Everything chosen before a race starts: the map, the petrol and who sits in each seat.
-## A setup menu or an online lobby fills one in; RaceSession plays it.
+## Everything chosen before a race starts: the map, laps, petrol and who sits in each seat.
+## The setup menu (or later an online lobby) fills one in; RaceSession plays it.
 
 ## Seat controller kinds. Only local humans exist so far; "bot" and "network" come later.
 const CONTROLLER_LOCAL_HUMAN := "local_human"
 
-const DRIVERS := [
-	{"name": "Rusty Gasket", "color": Color("ff5a4e"), "helmet": Color("ffd23f")},
-	{"name": "Penny Pitstop", "color": Color("3d8bfd"), "helmet": Color("ffffff")},
-	{"name": "Vroom Vroomski", "color": Color("a855f7"), "helmet": Color("7cc46a")},
-	{"name": "Dotty Diesel", "color": Color("f97316"), "helmet": Color("3d8bfd")},
+const MAX_SEATS := 4
+## Car paint and helmet pairs a driver can pick from.
+const LIVERIES := [
+	{"color": Color("ff5a4e"), "helmet": Color("ffd23f")},
+	{"color": Color("3d8bfd"), "helmet": Color("ffffff")},
+	{"color": Color("a855f7"), "helmet": Color("7cc46a")},
+	{"color": Color("f97316"), "helmet": Color("3d8bfd")},
+	{"color": Color("22c55e"), "helmet": Color("fdf3e1")},
+	{"color": Color("ec4899"), "helmet": Color("2b2118")},
+	{"color": Color("14b8a6"), "helmet": Color("ff5a4e")},
+	{"color": Color("facc15"), "helmet": Color("a855f7")},
 ]
+const DEFAULT_NAMES := ["Rusty Gasket", "Penny Pitstop", "Vroom Vroomski", "Dotty Diesel"]
+const SAVE_PATH := "user://last_race.tres"
 
 @export_file("*.json") var map_path := "res://maps/cliffside.json"
 @export var start_fuel := 120
@@ -21,11 +29,29 @@ const DRIVERS := [
 @export var seats: Array[Dictionary] = []
 
 
+## A seat with the default name and livery for position `index`.
+static func default_seat(index: int) -> Dictionary:
+	var livery: Dictionary = LIVERIES[index % LIVERIES.size()]
+	return {"name": DEFAULT_NAMES[index % DEFAULT_NAMES.size()], "color": livery["color"],
+		"helmet": livery["helmet"], "controller": CONTROLLER_LOCAL_HUMAN}
+
+
 ## A race with the first `player_count` default drivers, all playing on this computer.
 static func local_hot_seat(player_count: int) -> RaceConfig:
 	var config := RaceConfig.new()
-	for i in clampi(player_count, 1, DRIVERS.size()):
-		var seat: Dictionary = DRIVERS[i].duplicate()
-		seat["controller"] = CONTROLLER_LOCAL_HUMAN
-		config.seats.append(seat)
+	for i in clampi(player_count, 1, MAX_SEATS):
+		config.seats.append(default_seat(i))
 	return config
+
+
+## The setup used last time, or a two-player default.
+static func load_last() -> RaceConfig:
+	if ResourceLoader.exists(SAVE_PATH):
+		var saved := ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as RaceConfig
+		if saved and not saved.seats.is_empty():
+			return saved
+	return local_hot_seat(2)
+
+
+func save_as_last() -> void:
+	ResourceSaver.save(self, SAVE_PATH)

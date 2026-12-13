@@ -9,6 +9,9 @@ flatpak run org.godotengine.Godot --path .            # play
 flatpak run org.godotengine.Godot --path . --editor   # open the editor
 ```
 
+The game opens on the setup screen (circuit, laps, starting petrol, drivers); it remembers the
+last setup. Esc or the Menu button pauses with Resume, Restart race, Back to setup and Quit game.
+
 Controls: Space rolls, click a lit square (or press 1-6) to move. Left-drag orbits the camera,
 the wheel or +/- zooms, right-drag, WASD or the arrows pan, Q/E turn 45°, R snaps back to the
 isometric view. Keys are input actions in the project settings.
@@ -22,7 +25,7 @@ flatpak run org.godotengine.Godot --headless --path . --script res://tests/smoke
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd [-- board car props]
 ```
 
-The screenshot tool renders fixed views (setup, board, orbit, car, one per prop) to
+The screenshot tool renders fixed views (setup, board, exit menu, orbit, car, one per prop) to
 `screenshots/`, with fixed dice so images compare between runs. It needs a display.
 
 ## Layout
@@ -37,7 +40,8 @@ The screenshot tool renders fixed views (setup, board, orbit, car, one per prop)
 - `board/`: the island board generated from the map, and `props/`, one file per prop type.
 - `cars/`, `camera/`: the bobblehead car and the orbit camera.
 - `art/`: `Palette` (every colour), `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
-- `ui/`: the HUD and `theme.tres`. `world/world.tscn`: sky, ambient light and sun.
+- `ui/`: the in-race HUD, `SetupMenu`, `ExitMenu`, `UiKit` (shared widget builders) and
+  `theme.tres`. `world/world.tscn`: sky, ambient light and sun.
 - `assets/fonts/`: Lilita One (SIL Open Font License, see `OFL.txt`).
 - `maps/*.json`: circuits (squares with grid position and colour, plus props), the format a map
   builder will write.

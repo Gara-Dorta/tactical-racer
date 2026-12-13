@@ -3,11 +3,11 @@ extends SceneTree
 ## Needs a display (it renders a real window), so do not pass --headless:
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- board car
-## Views: setup, board, orbit, car, props (one image per prop type). No names = all views.
+## Views: setup, board, exit, orbit, car, props (one image per prop type). No names = all views.
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "board", "orbit", "car", "props"]
+const ALL_VIEWS := ["setup", "board", "exit", "orbit", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -32,6 +32,11 @@ func _run() -> void:
 	if views.has("board"):
 		await _frames(40)
 		await _save("board")
+	if views.has("exit"):
+		race.exit_menu.open()
+		await _frames(5)
+		await _save("exit")
+		race.exit_menu.close()
 	if views.has("orbit"):
 		race.rig.frame(Vector3(4, 0, 2), 18.0, CameraRig.ISO_YAW + PI * 0.5, -0.45, true)
 		await _frames(10)
