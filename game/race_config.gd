@@ -19,6 +19,8 @@ const LIVERIES := [
 	{"color": Color("14b8a6"), "helmet": Color("ff5a4e")},
 	{"color": Color("facc15"), "helmet": Color("a855f7")},
 ]
+## Stored in English; screens show them through tr(), so each language has its own (see
+## locale/). A name the player typed is not a message id and shows as typed.
 const DEFAULT_NAMES := ["Rusty Gasket", "Penny Pitstop", "Vroom Vroomski", "Dotty Diesel"]
 const SAVE_PATH := "user://last_race.tres"
 

@@ -9,7 +9,8 @@ flatpak run org.godotengine.Godot --path .            # play
 flatpak run org.godotengine.Godot --path . --editor   # open the editor
 ```
 
-The game opens on a title screen. Create local game sets a race up in three steps: the circuit
+The game is in English and Spanish: pick the language on the title screen (the first time,
+it follows the system language). The game opens on a title screen. Create local game sets a race up in three steps: the circuit
 (shown in full beside the menu), the drivers (name, colour, human or bot), then laps and
 starting petrol. It remembers the last setup. Create online game, Join online game and Create
 new circuit are placeholders for now. Esc or the Menu button pauses with Resume, Restart race,
@@ -50,6 +51,13 @@ renders another map, with the map name as a prefix on the images.
   `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
 - `ui/`: the in-race HUD, `SetupMenu`, `ExitMenu`, `UiKit` (shared widget builders) and
   `theme.tres`. `world/`: sky, ambient light and sun, recoloured per theme.
+- `locale/`: translations (gettext). `messages.pot` is the template of every English string,
+  `es.po` the Spanish. Fixed captions are English message ids that controls translate
+  themselves; text built from values goes through `tr()`. After changing text, run
+  `python3 tools/update_translations.py` to refresh the template and the `.po` files, then fill
+  in any new `msgstr`. To add a language, copy `messages.pot` to `<code>.po`, translate it, and
+  add it under Project Settings > Localization > Translations and to `SetupMenu.LANGUAGES`.
+  The chosen language is kept in `user://settings.cfg` (`UserSettings`).
 - `assets/fonts/`: Lilita One (SIL Open Font License, see `OFL.txt`).
 - `maps/*.json`: circuits (name, theme, laps, squares with grid position and colour, plus props),
   the format a map builder will write. Cliffside Circuit (island) and Mirage Mesa (desert).

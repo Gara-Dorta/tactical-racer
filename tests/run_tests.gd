@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_session_rolls_the_dice()
 	_test_session_holds_controllers()
 	_test_bot_choices()
+	_test_translations()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -212,3 +213,26 @@ func _test_bot_choices() -> void:
 	var choice := BotController.choose_steps(g)
 	var fuel_after := 2 - g.move_cost(0, choice)
 	check(fuel_after >= Track.cost_of(g.track.color_at(3 + choice + 1)), "it never strands itself when it can avoid it")
+
+
+## Every string in locale/messages.pot has a translation in each locale, with the same
+## placeholders in the same order (a missing %d would break the formatting at runtime).
+func _test_translations() -> void:
+	var pot := FileAccess.get_file_as_string("res://locale/messages.pot")
+	var ids: Array[String] = []
+	for line in pot.split("\n"):
+		if line.begins_with("msgid \"") and line != "msgid \"\"":
+			ids.append(str(JSON.parse_string(line.trim_prefix("msgid "))))
+	check(ids.size() > 40, "messages.pot lists the game's strings")
+	var placeholders := RegEx.create_from_string("%[ds]")
+	for path in ProjectSettings.get_setting("internationalization/locale/translations"):
+		var translation: Translation = load(path)
+		check(translation != null, "%s loads" % path)
+		if translation == null:
+			continue
+		for id in ids:
+			var text := translation.get_message(id)
+			check(text != "", "%s translates \"%s\"" % [path, id])
+			var want := placeholders.search_all(id).map(func(m: RegExMatch) -> String: return m.get_string())
+			var got := placeholders.search_all(text).map(func(m: RegExMatch) -> String: return m.get_string())
+			check(want == got, "%s keeps the placeholders of \"%s\"" % [path, id])

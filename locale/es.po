@@ -1,0 +1,247 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Tactical Racer\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+#: game/race_config.gd:24
+msgid "Rusty Gasket"
+msgstr "Paco Pistones"
+
+#: game/race_config.gd:24
+msgid "Penny Pitstop"
+msgstr "Lola Llantas"
+
+#: game/race_config.gd:24
+msgid "Vroom Vroomski"
+msgstr "Bruno Bujía"
+
+#: game/race_config.gd:24
+msgid "Dotty Diesel"
+msgstr "Dolores Diésel"
+
+#: race/local_input.gd:69
+msgid "Move %d: %s = %d cl"
+msgstr "Mover %d: %s = %d cl"
+
+#: race/race_presenter.gd:103
+msgid "%s is out of petrol!"
+msgstr "¡%s se ha quedado sin gasolina!"
+
+#: race/race_presenter.gd:108
+msgid "Nobody made it home. Everyone is out of petrol!"
+msgstr "Nadie llegó a la meta. ¡Todos se han quedado sin gasolina!"
+
+#: race/race_presenter.gd:109
+msgid "%s wins the %s!"
+msgstr "¡%s gana la carrera en %s!"
+
+#: ui/exit_menu.gd:28
+msgid "Paused"
+msgstr "Pausa"
+
+#: ui/exit_menu.gd:29
+msgid "Resume"
+msgstr "Continuar"
+
+#: ui/exit_menu.gd:30
+msgid "Restart race"
+msgstr "Reiniciar carrera"
+
+#: ui/exit_menu.gd:31 ui/hud.gd:206
+msgid "Back to setup"
+msgstr "Volver a la preparación"
+
+#: ui/exit_menu.gd:32
+msgid "Quit game"
+msgstr "Salir del juego"
+
+#: ui/exit_menu.gd:33
+msgid "Esc to resume"
+msgstr "Esc para continuar"
+
+#: ui/hud.gd:64
+msgid "%s's turn · Lap %d/%d"
+msgstr "Turno de %s · Vuelta %d/%d"
+
+#: ui/hud.gd:65
+msgid "Fuel · %d cl"
+msgstr "Gasolina · %d cl"
+
+#: ui/hud.gd:71
+msgid "out of petrol"
+msgstr "sin gasolina"
+
+#: ui/hud.gd:71
+msgid "lap %d · %d cl"
+msgstr "vuelta %d · %d cl"
+
+#: ui/hud.gd:72 ui/setup_menu.gd:351
+msgid "(bot)"
+msgstr "(bot)"
+
+#: ui/hud.gd:77
+msgid "Roll the dice  (Space)"
+msgstr "Tira el dado  (Espacio)"
+
+#: ui/hud.gd:77
+msgid "%s is thinking…"
+msgstr "%s está pensando…"
+
+#: ui/hud.gd:80
+msgid "%s rolled %d and is picking a square…"
+msgstr "%s ha sacado un %d y está eligiendo casilla…"
+
+#: ui/hud.gd:84
+msgid "Rolled %d: click a lit square, or press 1-%d"
+msgstr "Has sacado un %d: elige una casilla iluminada o pulsa 1-%d"
+
+#: ui/hud.gd:86
+msgid "(petrol for %d at most)"
+msgstr "(gasolina para %d como mucho)"
+
+#: ui/hud.gd:132
+msgid "Menu (Esc)"
+msgstr "Menú (Esc)"
+
+#: ui/hud.gd:164
+msgid "Roll 1d6"
+msgstr "Tirar 1d6"
+
+#: ui/hud.gd:188
+msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: reset"
+msgstr "Arrastrar: girar · Rueda: zoom · Clic dcho. / WASD: mover · R: inicio"
+
+#: ui/hud.gd:205
+msgid "Race again"
+msgstr "Otra carrera"
+
+#: ui/setup_menu.gd:22
+msgid "Circuit"
+msgstr "Circuito"
+
+#: ui/setup_menu.gd:22
+msgid "Drivers"
+msgstr "Pilotos"
+
+#: ui/setup_menu.gd:22
+msgid "Race"
+msgstr "Carrera"
+
+#: ui/setup_menu.gd:29
+msgid "Human (this computer)"
+msgstr "Humano (este ordenador)"
+
+#: ui/setup_menu.gd:30
+msgid "Bot"
+msgstr "Bot"
+
+#: ui/setup_menu.gd:84
+msgid "Back"
+msgstr "Atrás"
+
+#: ui/setup_menu.gd:84
+msgid "Title screen"
+msgstr "Pantalla de inicio"
+
+#: ui/setup_menu.gd:85
+msgid "Start race"
+msgstr "Empezar carrera"
+
+#: ui/setup_menu.gd:86
+msgid "Next: %s"
+msgstr "Siguiente: %s"
+
+#: ui/setup_menu.gd:87
+msgid "laps"
+msgstr "vueltas"
+
+#: ui/setup_menu.gd:179
+msgid "Tactical Racer"
+msgstr "Tactical Racer"
+
+#: ui/setup_menu.gd:182
+msgid "Roll, pick a square, mind the petrol."
+msgstr "Tira, elige casilla y vigila la gasolina."
+
+#: ui/setup_menu.gd:185
+msgid "Create local game"
+msgstr "Crear partida local"
+
+#: ui/setup_menu.gd:186
+msgid "Create online game"
+msgstr "Crear partida en línea"
+
+#: ui/setup_menu.gd:186 ui/setup_menu.gd:187
+msgid "Online games are coming soon."
+msgstr "Las partidas en línea llegarán pronto."
+
+#: ui/setup_menu.gd:187
+msgid "Join online game"
+msgstr "Unirse a partida en línea"
+
+#: ui/setup_menu.gd:188
+msgid "Create new circuit"
+msgstr "Crear circuito nuevo"
+
+#: ui/setup_menu.gd:188
+msgid "The circuit editor is coming soon."
+msgstr "El editor de circuitos llegará pronto."
+
+#: ui/setup_menu.gd:189
+msgid "Quit"
+msgstr "Salir"
+
+#: ui/setup_menu.gd:226
+msgid "Local game"
+msgstr "Partida local"
+
+#: ui/setup_menu.gd:262
+msgid "Pick a circuit. It is shown in full on the right: drag to look around."
+msgstr "Elige un circuito. Se muestra entero a la derecha: arrastra para echar un vistazo."
+
+#: ui/setup_menu.gd:279
+msgid "How many drivers?"
+msgstr "¿Cuántos pilotos?"
+
+#: ui/setup_menu.gd:288
+msgid "Click a colour to change it. Each car can be driven by a human on this computer or by a bot."
+msgstr "Haz clic en un color para cambiarlo. Cada coche lo puede conducir una persona en este ordenador o un bot."
+
+#: ui/setup_menu.gd:299
+msgid "Laps"
+msgstr "Vueltas"
+
+#: ui/setup_menu.gd:301
+msgid "Starting petrol"
+msgstr "Gasolina inicial"
+
+#: ui/setup_menu.gd:302
+msgid "Roll 1d6 and move up to that many squares. Each square costs the priciest colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. First across the line after the last lap wins."
+msgstr "Tira 1d6 y avanza hasta ese número de casillas. Cada casilla cuesta lo que el color más caro que hayas pisado en este movimiento: amarillo 0, rojo 1, azul 2 cl. Sin gasolina, fuera de la carrera. Gana el primero en cruzar la meta tras la última vuelta."
+
+#: ui/setup_menu.gd:307
+msgid "Ready to race"
+msgstr "Listos para correr"
+
+#: ui/setup_menu.gd:326
+msgid "%d squares a lap: %d yellow, %d red, %d blue. %d laps by default."
+msgstr "%d casillas por vuelta: %d amarillas, %d rojas, %d azules. %d vueltas por defecto."
+
+#: ui/setup_menu.gd:352
+msgid "%s, %d laps."
+msgstr "%s, %d vueltas."
+
+#: ui/setup_menu.gd:393
+msgid "Change colour"
+msgstr "Cambiar color"
+
+#: maps/cliffside.json
+msgid "Cliffside Circuit"
+msgstr "Circuito del Acantilado"
+
+#: maps/mirage_mesa.json
+msgid "Mirage Mesa"
+msgstr "Meseta Espejismo"

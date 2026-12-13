@@ -21,6 +21,7 @@ var _map_path := ""
 
 
 func _ready() -> void:
+	UserSettings.apply()
 	world = WORLD_SCENE.instantiate()
 	add_child(world)
 	rig = CameraRig.new()

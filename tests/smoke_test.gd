@@ -29,6 +29,7 @@ func _run() -> void:
 	await _test_racing(race)
 	await _test_exit_menu(race)
 	await _test_bot_race(race)
+	await _test_spanish(race)
 	print("smoke test: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -136,3 +137,47 @@ func _settle(race: Race) -> void:
 	await process_frame
 	while race.presenter.busy:
 		await process_frame
+
+
+## Switches the running game to Spanish: the menus, pause menu and HUD change language, and
+## no English message id is left on screen.
+func _test_spanish(race: Race) -> void:
+	var english: Dictionary = {}
+	var spanish: Translation = load("res://locale/es.po")
+	for id in spanish.get_message_list():
+		if spanish.get_message(id) != id:
+			english[id] = true
+	TranslationServer.set_locale("es")
+	await process_frame
+	race.show_setup()
+	var menu := race.setup_menu
+	for page in [SetupMenu.Page.TITLE, SetupMenu.Page.CIRCUIT, SetupMenu.Page.DRIVERS, SetupMenu.Page.OPTIONS]:
+		menu.go_to(page)
+		await process_frame
+		_check_translated(menu, english, "setup page %d" % page)
+	check(menu._laps.suffix == " vueltas", "the laps box speaks Spanish")
+	race.start_race(RaceConfig.local_hot_seat(2))
+	await _settle(race)
+	_check_translated(race.hud, english, "the HUD")
+	check(race.hud._message.text.begins_with("Tira el dado"), "the HUD speaks Spanish")
+	check(race.hud._turn_label.text.begins_with("Turno de Paco Pistones"), "default driver names are translated")
+	race.exit_menu.open()
+	_check_translated(race.exit_menu, english, "the pause menu")
+	race.exit_menu.close()
+	TranslationServer.set_locale("en")
+	await process_frame
+	race.show_setup()
+	race.setup_menu.go_to(SetupMenu.Page.OPTIONS)
+	check(race.setup_menu._next_button.text == "Start race", "switching back to English updates the menu")
+
+
+## Fails for every visible Label or Button under `node` that still shows an English id.
+func _check_translated(node: Node, english: Dictionary, where: String) -> void:
+	for child in node.find_children("*", "", true, false):
+		if not (child is Label or child is Button) or not (child as CanvasItem).is_visible_in_tree():
+			continue
+		var shown: String = child.text
+		if child is Control and (child as Control).can_auto_translate():
+			shown = child.tr(shown)
+		if english.has(shown):
+			check(false, "%s shows untranslated \"%s\"" % [where, shown])

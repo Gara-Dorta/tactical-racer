@@ -5,6 +5,10 @@ extends CanvasLayer
 ## circuit, drivers, race options. While choosing, the chosen circuit is shown in full beside
 ## the panel (the scene loads it when `map_selected` fires). Emits a finished RaceConfig; it
 ## never starts races itself.
+##
+## Text: fixed captions are English message ids that the controls translate themselves (see
+## locale/); text built from values goes through tr() in _retranslate(), which runs again when
+## the language changes, so switching language on the title screen updates everything.
 
 signal start_requested(config: RaceConfig)
 signal quit_requested
@@ -16,6 +20,8 @@ signal page_changed(page: Page)
 enum Page { TITLE, CIRCUIT, DRIVERS, OPTIONS }
 const STEPS := [Page.CIRCUIT, Page.DRIVERS, Page.OPTIONS]
 const STEP_NAMES := {Page.CIRCUIT: "Circuit", Page.DRIVERS: "Drivers", Page.OPTIONS: "Race"}
+## Languages offered on the title screen, each named in itself.
+const LANGUAGES := [{"locale": "en", "name": "English"}, {"locale": "es", "name": "Español"}]
 ## Width of the side panel during the local game steps; the scene keeps the map clear of it.
 const SIDE_PANEL_WIDTH := 600.0
 const MIN_DRIVERS := 2
@@ -23,7 +29,6 @@ const CONTROLLERS := [
 	{"id": RaceConfig.CONTROLLER_LOCAL_HUMAN, "label": "Human (this computer)"},
 	{"id": RaceConfig.CONTROLLER_BOT, "label": "Bot"},
 ]
-const COLOR_NAMES := {Track.SquareColor.YELLOW: "yellow", Track.SquareColor.RED: "red", Track.SquareColor.BLUE: "blue"}
 const SQUARE_COLORS := {
 	Track.SquareColor.YELLOW: Palette.SQUARE_YELLOW,
 	Track.SquareColor.RED: Palette.SQUARE_RED,
@@ -38,6 +43,7 @@ var map_index := 0
 var _root: Control
 var _title_panel: PanelContainer
 var _title_note: Label
+var _language_buttons: Array[Button] = []
 var _side_panel: PanelContainer
 var _step_tabs: Array[Button] = []
 var _pages: Dictionary = {}
@@ -62,6 +68,30 @@ func _ready() -> void:
 	_build_title()
 	_build_side_panel()
 	_show(Page.TITLE)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_retranslate()
+
+
+## Rewrites the text that is built from values, in the current language.
+func _retranslate() -> void:
+	for i in _step_tabs.size():
+		_step_tabs[i].text = "%d  %s" % [i + 1, tr(STEP_NAMES[STEPS[i]])]
+	var step := STEPS.find(page)
+	if step >= 0:
+		_back_button.text = tr("Back") if step > 0 else tr("Title screen")
+		_next_button.text = tr("Start race") if step == STEPS.size() - 1 \
+			else tr("Next: %s") % tr(STEP_NAMES[STEPS[step + 1]])
+	_laps.suffix = " " + tr("laps")
+	var current := TranslationServer.get_locale().substr(0, 2)
+	for i in _language_buttons.size():
+		_language_buttons[i].button_pressed = LANGUAGES[i]["locale"] == current
+	if not _seats.is_empty():
+		_refresh_maps()
+		_refresh_summary()
+		_rebuild_rows()
 
 
 ## Shows the title screen, with the local game steps filled in from `config` (usually the
@@ -121,9 +151,7 @@ func _show(to: Page) -> void:
 	var step := STEPS.find(to)
 	for i in _step_tabs.size():
 		_step_tabs[i].button_pressed = i == step
-	if step >= 0:
-		_back_button.text = "Back" if step > 0 else "Title screen"
-		_next_button.text = "Start race" if step == STEPS.size() - 1 else "Next: %s" % STEP_NAMES[STEPS[step + 1]]
+	_retranslate()
 	if changed:
 		page_changed.emit(to)
 
@@ -162,6 +190,20 @@ func _build_title() -> void:
 	_title_note = UiKit.label("", &"Small")
 	_title_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_title_note)
+	var languages := UiKit.hbox(8)
+	languages.alignment = BoxContainer.ALIGNMENT_CENTER
+	for language in LANGUAGES:
+		var b := UiKit.button(language["name"], _set_language.bind(language["locale"]), 110)
+		b.toggle_mode = true
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Always in its own language.
+		_language_buttons.append(b)
+		languages.add_child(b)
+	box.add_child(languages)
+
+
+func _set_language(locale: String) -> void:
+	UserSettings.set_locale(locale)
+	_retranslate()  # Also re-presses the right language button if this one was already on.
 
 
 ## Placeholder for buttons whose screens do not exist yet.
@@ -185,7 +227,8 @@ func _build_side_panel() -> void:
 	var tabs := UiKit.hbox(8)
 	for i in STEPS.size():
 		var to: Page = STEPS[i]
-		var tab := UiKit.button("%d  %s" % [i + 1, STEP_NAMES[to]], go_to.bind(to), 0)
+		var tab := UiKit.button("", go_to.bind(to), 0)
+		tab.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Built by _retranslate().
 		tab.toggle_mode = true
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_step_tabs.append(tab)
@@ -202,12 +245,14 @@ func _build_side_panel() -> void:
 		pages.add_child(_pages[p])
 
 	var actions := UiKit.hbox(12)
-	_back_button = UiKit.button("Back", _back, 150)
+	_back_button = UiKit.button("", _back, 150)
+	_back_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	actions.add_child(_back_button)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(gap)
-	_next_button = UiKit.button("Next", _next, 220, &"BigButton")
+	_next_button = UiKit.button("", _next, 220, &"BigButton")
+	_next_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	actions.add_child(_next_button)
 	box.add_child(actions)
 
@@ -250,7 +295,7 @@ func _build_drivers_page() -> VBoxContainer:
 
 func _build_options_page() -> VBoxContainer:
 	var box := UiKit.vbox(12)
-	_laps = _spin(1, 9, 1, " laps")
+	_laps = _spin(1, 9, 1, "")
 	box.add_child(UiKit.field("Laps", _laps))
 	_fuel = _spin(20, 400, 10, " cl")
 	box.add_child(UiKit.field("Starting petrol", _fuel))
@@ -274,15 +319,15 @@ func _refresh_maps() -> void:
 		child.queue_free()
 	var track: Track = maps[map_index]["track"]
 	var counts := {}
-	for c in COLOR_NAMES:
+	for c in SQUARE_COLORS:
 		counts[c] = 0
 	for i in track.size():
 		counts[track.color_at(i)] += 1
-	var parts := []
-	for c in COLOR_NAMES:
-		parts.append("%d %s" % [counts[c], COLOR_NAMES[c]])
-	_map_info.add_child(UiKit.label("%d squares a lap: %s. %d laps by default." % [
-		track.size(), ", ".join(parts), track.laps], &"Small"))
+	var info := UiKit.label(tr("%d squares a lap: %d yellow, %d red, %d blue. %d laps by default.") % [
+		track.size(), counts[Track.SquareColor.YELLOW], counts[Track.SquareColor.RED],
+		counts[Track.SquareColor.BLUE], track.laps], &"Small")
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_map_info.add_child(info)
 	# One lap at a glance: the colours in order from the start line.
 	var strip := HBoxContainer.new()
 	strip.add_theme_constant_override("separation", 2)
@@ -302,9 +347,9 @@ func _refresh_summary() -> void:
 	for i in _count:
 		var seat := _seats[i]
 		var n := str(seat["name"]).strip_edges()
-		names.append((n if not n.is_empty() else RaceConfig.DEFAULT_NAMES[i])
-			+ (" (bot)" if seat["controller"] == RaceConfig.CONTROLLER_BOT else ""))
-	_options_summary.text = "%s, %d laps.\n%s." % [maps[map_index]["name"], int(_laps.value), ", ".join(names)]
+		names.append(tr(n if not n.is_empty() else RaceConfig.DEFAULT_NAMES[i])
+			+ (" " + tr("(bot)") if seat["controller"] == RaceConfig.CONTROLLER_BOT else ""))
+	_options_summary.text = tr("%s, %d laps.") % [tr(maps[map_index]["name"]), int(_laps.value)] + "\n" + ", ".join(names) + "."
 
 
 func _find_maps() -> void:
@@ -355,8 +400,9 @@ func _seat_row(index: int) -> HBoxContainer:
 		swatch.add_theme_stylebox_override(state, style)
 	row.add_child(swatch)
 	var name_edit := LineEdit.new()
-	name_edit.text = seat["name"]
-	name_edit.placeholder_text = RaceConfig.DEFAULT_NAMES[index]
+	# A default name shows in the current language; it is only replaced once the player types.
+	name_edit.text = tr(seat["name"])
+	name_edit.placeholder_text = tr(RaceConfig.DEFAULT_NAMES[index])
 	name_edit.max_length = 20
 	name_edit.custom_minimum_size = Vector2(0, 44)
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -100,13 +100,13 @@ func _show(event: Dictionary) -> void:
 			board.clear_options()
 			await _animate_move(event["player"], event["from"], event["to"])
 		"player_stranded":
-			hud.set_message("%s is out of petrol!" % state.players[event["player"]].name)
+			hud.set_message(tr("%s is out of petrol!") % tr(state.players[event["player"]].name))
 			await get_tree().create_timer(1.2, false).timeout
 		"race_over":
 			var w: int = event["winner"]
 			hud.refresh(session, false)
-			hud.show_game_over("Nobody made it home. Everyone is out of petrol!" if w < 0
-				else "%s wins the %s!" % [state.players[w].name, session.track.name])
+			hud.show_game_over(tr("Nobody made it home. Everyone is out of petrol!") if w < 0
+				else tr("%s wins the %s!") % [tr(state.players[w].name), tr(session.track.name)])
 
 
 func _show_move_options() -> void:

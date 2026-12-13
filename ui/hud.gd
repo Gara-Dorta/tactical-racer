@@ -2,7 +2,8 @@ class_name Hud
 extends CanvasLayer
 ## In-race interface: turn banner, fuel and standings, dice, camera buttons and the finish
 ## screen. It only shows state and reports button presses; the race decides.
-## Styling comes from ui/theme.tres through theme type variations.
+## Styling comes from ui/theme.tres through theme type variations. Fixed captions are English
+## message ids the controls translate themselves; text built from values goes through tr().
 
 signal roll_requested
 signal menu_requested
@@ -60,29 +61,29 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	var p := state.current_player()
 	var human := session.is_local_human(state.current)
 	_turn_dot.color = p.color
-	_turn_label.text = "%s's turn · Lap %d/%d" % [p.name, state.lap_of(state.current), state.laps]
-	_fuel_label.text = "Fuel · %d cl" % p.fuel
+	_turn_label.text = tr("%s's turn · Lap %d/%d") % [tr(p.name), state.lap_of(state.current), state.laps]
+	_fuel_label.text = tr("Fuel · %d cl") % p.fuel
 	_fuel_bar.value = p.fuel
 	for child in _standings.get_children():
 		child.queue_free()
 	for i in state.players.size():
 		var other := state.players[i]
-		var status := "out of petrol" if other.stranded else "lap %d · %d cl" % [state.lap_of(i), other.fuel]
-		var driver := other.name if session.is_local_human(i) else other.name + " (bot)"
+		var status := tr("out of petrol") if other.stranded else tr("lap %d · %d cl") % [state.lap_of(i), other.fuel]
+		var driver := tr(other.name) if session.is_local_human(i) else tr(other.name) + " " + tr("(bot)")
 		_standings.add_child(_player_row(other.color, driver, status, i == state.current))
 	_roll_button.disabled = not (can_act and state.phase == GameState.Phase.ROLL)
 	if state.phase == GameState.Phase.ROLL:
 		_dice_label.text = "–"
-		_message.text = "Roll the dice  (Space)" if human else "%s is thinking…" % p.name
+		_message.text = tr("Roll the dice  (Space)") if human else tr("%s is thinking…") % tr(p.name)
 	elif state.phase == GameState.Phase.MOVE and not human:
 		_dice_label.text = str(state.roll)
-		_message.text = "%s rolled %d and is picking a square…" % [p.name, state.roll]
+		_message.text = tr("%s rolled %d and is picking a square…") % [tr(p.name), state.roll]
 	elif state.phase == GameState.Phase.MOVE:
 		_dice_label.text = str(state.roll)
 		var legal := state.legal_steps()
-		var text := "Rolled %d: click a lit square, or press 1-%d" % [state.roll, legal.max()]
+		var text := tr("Rolled %d: click a lit square, or press 1-%d") % [state.roll, legal.max()]
 		if legal.size() < state.roll:
-			text += "  (petrol for %d at most)" % legal.max()
+			text += "  " + tr("(petrol for %d at most)") % legal.max()
 		_message.text = text
 
 

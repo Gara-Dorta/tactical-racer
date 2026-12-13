@@ -66,7 +66,7 @@ func _on_hovered(screen_position: Vector2) -> void:
 		var parts: PackedStringArray = []
 		for cost in FuelRules.step_costs(state.path_colors(state.current, steps)):
 			parts.append(str(cost))
-		presenter.hud.set_message("Move %d: %s = %d cl" % [steps, " + ".join(parts), state.move_cost(state.current, steps)])
+		presenter.hud.set_message(tr("Move %d: %s = %d cl") % [steps, " + ".join(parts), state.move_cost(state.current, steps)])
 	else:
 		presenter.hud.refresh(presenter.session, true)
 

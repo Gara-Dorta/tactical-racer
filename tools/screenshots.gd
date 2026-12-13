@@ -4,6 +4,7 @@ extends SceneTree
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- board car
 ##   ... -- map:mirage_mesa board props     (another map; images get the map name as a prefix)
+##   ... -- lang:es setup circuit           (another language; images get it as a prefix)
 ## Views: setup (title screen), circuit, drivers, options (the local game steps), board, exit,
 ## orbit, car, props (one image per prop type). No names = all views.
 ## Images go to res://screenshots/ (ignored by git).
@@ -25,18 +26,23 @@ func _initialize() -> void:
 func _run() -> void:
 	var views: Array = []
 	var map := ""
+	var lang := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("map:"):
 			map = arg.trim_prefix("map:")
+		elif arg.begins_with("lang:"):
+			lang = arg.trim_prefix("lang:")
 		else:
 			views.append(arg)
 	if views.is_empty():
 		views = ALL_VIEWS
-	_prefix = map + "_" if map != "" else ""
+	_prefix = (lang + "_" if lang != "" else "") + (map + "_" if map != "" else "")
 	_map_path = "res://maps/%s.json" % map if map != "" else ""
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	race = load("res://race/race.tscn").instantiate()
 	root.add_child(race)
+	# After the race applies the saved language, so the images do not depend on it.
+	TranslationServer.set_locale(lang if lang != "" else "en")
 	await _frames(20)
 	if views.has("setup"):
 		await _save("setup")
