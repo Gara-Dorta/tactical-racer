@@ -1,7 +1,7 @@
 class_name SetupMenu
 extends CanvasLayer
 ## The screens before a race. A title screen (local game, online games, circuit editor; the
-## last three are placeholders for now), a settings screen (language), then setting up a local game in three steps:
+## last three are placeholders for now), a settings screen (SettingsMenu), then setting up a local game in three steps:
 ## circuit, drivers, race options. While choosing, the chosen circuit is shown in full beside
 ## the panel (the scene loads it when `map_selected` fires). Emits a finished RaceConfig; it
 ## never starts races itself.
@@ -20,8 +20,6 @@ signal page_changed(page: Page)
 enum Page { TITLE, SETTINGS, CIRCUIT, DRIVERS, OPTIONS }
 const STEPS := [Page.CIRCUIT, Page.DRIVERS, Page.OPTIONS]
 const STEP_NAMES := {Page.CIRCUIT: "Circuit", Page.DRIVERS: "Drivers", Page.OPTIONS: "Race"}
-## Languages offered on the settings screen, each named in itself.
-const LANGUAGES := [{"locale": "en", "name": "English"}, {"locale": "es", "name": "Español"}]
 ## Width of the side panel during the local game steps; the scene keeps the map clear of it.
 const SIDE_PANEL_WIDTH := 600.0
 const MIN_DRIVERS := 2
@@ -43,8 +41,8 @@ var map_index := 0
 var _root: Control
 var _title_panel: PanelContainer
 var _title_note: Label
+var settings: SettingsMenu
 var _settings_panel: PanelContainer
-var _language_buttons: Array[Button] = []
 var _side_panel: PanelContainer
 var _step_tabs: Array[Button] = []
 var _pages: Dictionary = {}
@@ -87,9 +85,6 @@ func _retranslate() -> void:
 		_next_button.text = tr("Start race") if step == STEPS.size() - 1 \
 			else tr("Next: %s") % tr(STEP_NAMES[STEPS[step + 1]])
 	_laps.suffix = " " + tr("laps")
-	var current := TranslationServer.get_locale().substr(0, 2)
-	for i in _language_buttons.size():
-		_language_buttons[i].button_pressed = LANGUAGES[i]["locale"] == current
 	if not _seats.is_empty():
 		_refresh_maps()
 		_refresh_summary()
@@ -148,6 +143,8 @@ func _show(to: Page) -> void:
 	page = to
 	_title_panel.visible = to == Page.TITLE
 	_settings_panel.visible = to == Page.SETTINGS
+	if to == Page.SETTINGS and settings.is_node_ready():
+		settings.refresh()
 	_side_panel.visible = STEPS.has(to)
 	for p in _pages:
 		_pages[p].visible = p == to
@@ -200,28 +197,9 @@ func _build_title() -> void:
 
 func _build_settings() -> void:
 	_settings_panel = UiKit.center_panel(_root)
-	var box := UiKit.vbox(14)
-	box.custom_minimum_size = Vector2(460, 0)
-	_settings_panel.add_child(box)
-	box.add_child(UiKit.label("Settings", &"Title"))
-	var languages := UiKit.hbox(8)
-	for language in LANGUAGES:
-		var b := UiKit.button(language["name"], _set_language.bind(language["locale"]), 0)
-		b.toggle_mode = true
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Always in its own language.
-		_language_buttons.append(b)
-		languages.add_child(b)
-	box.add_child(UiKit.field("Language", languages))
-	var actions := UiKit.hbox(12)
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	actions.add_child(UiKit.button("Back", go_to.bind(Page.TITLE), 150))
-	box.add_child(actions)
-
-
-func _set_language(locale: String) -> void:
-	UserSettings.set_locale(locale)
-	_retranslate()  # Also re-presses the right language button if this one was already on.
+	settings = SettingsMenu.new()
+	settings.back_requested.connect(go_to.bind(Page.TITLE))
+	_settings_panel.add_child(settings)
 
 
 ## Placeholder for buttons whose screens do not exist yet.

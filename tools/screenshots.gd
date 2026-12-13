@@ -40,6 +40,7 @@ func _run() -> void:
 	_prefix = (lang + "_" if lang != "" else "") + (map + "_" if map != "" else "")
 	_map_path = "res://maps/%s.json" % map if map != "" else ""
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	UserSettings.display_enabled = false  # Images at the default window size, whatever the player saved.
 	race = load("res://race/race.tscn").instantiate()
 	root.add_child(race)
 	# After the race applies the saved language, so the images do not depend on it.

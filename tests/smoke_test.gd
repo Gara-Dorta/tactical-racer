@@ -22,6 +22,7 @@ func check(condition: bool, what: String) -> void:
 
 func _run() -> void:
 	Engine.time_scale = 20.0
+	UserSettings.display_enabled = false
 	var race: Race = load("res://race/race.tscn").instantiate()
 	root.add_child(race)
 	await process_frame
@@ -44,7 +45,9 @@ func _test_setup_menu(race: Race) -> void:
 	menu.go_to(SetupMenu.Page.SETTINGS)
 	check(menu._settings_panel.visible and not menu._title_panel.visible and not menu._side_panel.visible,
 		"settings has its own screen")
-	check(menu._language_buttons.size() == SetupMenu.LANGUAGES.size(), "settings offers every language")
+	check(menu.settings.language_buttons.size() == SettingsMenu.LANGUAGES.size(), "settings offers every language")
+	check(menu.settings.window_mode.item_count == 3 and menu.settings.resolution.item_count >= 1,
+		"settings offers display modes and resolutions")
 	menu.go_to(SetupMenu.Page.TITLE)
 	menu.open(RaceConfig.local_hot_seat(2))
 	menu.go_to(SetupMenu.Page.CIRCUIT)

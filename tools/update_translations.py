@@ -5,7 +5,7 @@ Godot's own POT generator only sees tr() calls and `text = "..."` assignments, s
 captions passed to the UiKit helpers. This script finds:
   - tr("...") calls,
   - the first string argument of UiKit.button / UiKit.label / UiKit.field,
-  - "label": "..." entries, STEP_NAMES values and DEFAULT_NAMES,
+  - "label": "..." entries, STEP_NAMES, WINDOW_MODE_NAMES and DEFAULT_NAMES,
   - _coming_soon.bind("...") notes and tooltip_text = "..." assignments,
   - circuit names from maps/*.json.
 
@@ -31,7 +31,7 @@ PATTERNS = [
     rf'tooltip_text\s*=\s*{JOINED}',
 ]
 # Constant tables of display text: step names and the default driver names.
-TABLES = re.compile(r'const (?:STEP_NAMES|DEFAULT_NAMES) := [\[{]([^\]}]*)[\]}]')
+TABLES = re.compile(r'const (?:STEP_NAMES|DEFAULT_NAMES|WINDOW_MODE_NAMES) := [\[{]([^\]}]*)[\]}]')
 
 
 def unquote(joined: str) -> str:

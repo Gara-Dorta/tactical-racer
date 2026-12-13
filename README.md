@@ -9,8 +9,9 @@ flatpak run org.godotengine.Godot --path .            # play
 flatpak run org.godotengine.Godot --path . --editor   # open the editor
 ```
 
-The game is in English and Spanish: pick the language under Settings on the title screen (the first time,
-it follows the system language). The game opens on a title screen. Create local game sets a race up in three steps: the circuit
+The game is in English and Spanish. Settings on the title screen has the language (the first
+time, it follows the system language), the display mode (windowed, borderless or exclusive
+fullscreen) and the window resolution. The game opens on a title screen. Create local game sets a race up in three steps: the circuit
 (shown in full beside the menu), the drivers (name, colour, human or bot), then laps and
 starting petrol. It remembers the last setup. Create online game, Join online game and Create
 new circuit are placeholders for now. Esc or the Menu button pauses with Resume, Restart race,

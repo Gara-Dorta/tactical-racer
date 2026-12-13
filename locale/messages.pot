@@ -77,7 +77,7 @@ msgstr ""
 msgid "lap %d · %d cl"
 msgstr ""
 
-#: ui/hud.gd:72 ui/setup_menu.gd:369
+#: ui/hud.gd:72 ui/setup_menu.gd:347
 msgid "(bot)"
 msgstr ""
 
@@ -117,6 +117,42 @@ msgstr ""
 msgid "Race again"
 msgstr ""
 
+#: ui/settings_menu.gd:11
+msgid "Windowed"
+msgstr ""
+
+#: ui/settings_menu.gd:12
+msgid "Borderless fullscreen"
+msgstr ""
+
+#: ui/settings_menu.gd:13
+msgid "Exclusive fullscreen"
+msgstr ""
+
+#: ui/settings_menu.gd:25 ui/setup_menu.gd:189
+msgid "Settings"
+msgstr ""
+
+#: ui/settings_menu.gd:35
+msgid "Language"
+msgstr ""
+
+#: ui/settings_menu.gd:43
+msgid "Display"
+msgstr ""
+
+#: ui/settings_menu.gd:48
+msgid "Resolution"
+msgstr ""
+
+#: ui/settings_menu.gd:52 ui/setup_menu.gd:84
+msgid "Back"
+msgstr ""
+
+#: ui/settings_menu.gd:73
+msgid "Only used in windowed mode"
+msgstr ""
+
 #: ui/setup_menu.gd:22
 msgid "Circuit"
 msgstr ""
@@ -129,119 +165,107 @@ msgstr ""
 msgid "Race"
 msgstr ""
 
-#: ui/setup_menu.gd:29
+#: ui/setup_menu.gd:27
 msgid "Human (this computer)"
 msgstr ""
 
-#: ui/setup_menu.gd:30
+#: ui/setup_menu.gd:28
 msgid "Bot"
 msgstr ""
 
-#: ui/setup_menu.gd:86 ui/setup_menu.gd:218
-msgid "Back"
-msgstr ""
-
-#: ui/setup_menu.gd:86
+#: ui/setup_menu.gd:84
 msgid "Title screen"
 msgstr ""
 
-#: ui/setup_menu.gd:87
+#: ui/setup_menu.gd:85
 msgid "Start race"
 msgstr ""
 
-#: ui/setup_menu.gd:88
+#: ui/setup_menu.gd:86
 msgid "Next: %s"
 msgstr ""
 
-#: ui/setup_menu.gd:89
+#: ui/setup_menu.gd:87
 msgid "laps"
 msgstr ""
 
-#: ui/setup_menu.gd:182
+#: ui/setup_menu.gd:179
 msgid "Tactical Racer"
 msgstr ""
 
-#: ui/setup_menu.gd:185
+#: ui/setup_menu.gd:182
 msgid "Roll, pick a square, mind the petrol."
 msgstr ""
 
-#: ui/setup_menu.gd:188
+#: ui/setup_menu.gd:185
 msgid "Create local game"
 msgstr ""
 
-#: ui/setup_menu.gd:189
+#: ui/setup_menu.gd:186
 msgid "Create online game"
 msgstr ""
 
-#: ui/setup_menu.gd:189 ui/setup_menu.gd:190
+#: ui/setup_menu.gd:186 ui/setup_menu.gd:187
 msgid "Online games are coming soon."
 msgstr ""
 
-#: ui/setup_menu.gd:190
+#: ui/setup_menu.gd:187
 msgid "Join online game"
 msgstr ""
 
-#: ui/setup_menu.gd:191
+#: ui/setup_menu.gd:188
 msgid "Create new circuit"
 msgstr ""
 
-#: ui/setup_menu.gd:191
+#: ui/setup_menu.gd:188
 msgid "The circuit editor is coming soon."
 msgstr ""
 
-#: ui/setup_menu.gd:192 ui/setup_menu.gd:206
-msgid "Settings"
-msgstr ""
-
-#: ui/setup_menu.gd:193
+#: ui/setup_menu.gd:190
 msgid "Quit"
 msgstr ""
 
-#: ui/setup_menu.gd:215
-msgid "Language"
-msgstr ""
-
-#: ui/setup_menu.gd:244
+#: ui/setup_menu.gd:222
 msgid "Local game"
 msgstr ""
 
-#: ui/setup_menu.gd:280
+#: ui/setup_menu.gd:258
 msgid "Pick a circuit. It is shown in full on the right: drag to look around."
 msgstr ""
 
-#: ui/setup_menu.gd:297
+#: ui/setup_menu.gd:275
 msgid "How many drivers?"
 msgstr ""
 
-#: ui/setup_menu.gd:306
+#: ui/setup_menu.gd:284
 msgid "Click a colour to change it. Each car can be driven by a human on this computer or by a bot."
 msgstr ""
 
-#: ui/setup_menu.gd:317
+#: ui/setup_menu.gd:295
 msgid "Laps"
 msgstr ""
 
-#: ui/setup_menu.gd:319
+#: ui/setup_menu.gd:297
 msgid "Starting petrol"
 msgstr ""
 
-#: ui/setup_menu.gd:320
+#: ui/setup_menu.gd:298
 msgid "Roll 1d6 and move up to that many squares. Each square costs the priciest colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. First across the line after the last lap wins."
 msgstr ""
 
-#: ui/setup_menu.gd:325
+#: ui/setup_menu.gd:303
 msgid "Ready to race"
 msgstr ""
 
-#: ui/setup_menu.gd:344
+#: ui/setup_menu.gd:322
 msgid "%d squares a lap: %d yellow, %d red, %d blue. %d laps by default."
 msgstr ""
 
-#: ui/setup_menu.gd:370
+#: ui/setup_menu.gd:348
 msgid "%s, %d laps."
 msgstr ""
 
-#: ui/setup_menu.gd:411
+#: ui/setup_menu.gd:389
 msgid "Change colour"
 msgstr ""
 
