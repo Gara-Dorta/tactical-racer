@@ -17,9 +17,5 @@ static func build(_entry: Dictionary, _rng: RandomNumberGenerator) -> Node3D:
 	root.add_child(flag)
 	MeshKit.sphere(flag, 0.12, Vector3.ZERO, Palette.CRAB)
 	MeshKit.cylinder(flag, 0.02, 1.0, Vector3(0, 0.5, 0), Palette.INK)
-	for i in 4:
-		var col := i % 2
-		var row := 0 if i < 2 else 1
-		var color := Palette.INK if col == row else Palette.WHITE
-		MeshKit.box(flag, Vector3(0.2, 0.16, 0.02), Vector3(0.12 + 0.2 * col, 0.9 - 0.16 * row, 0), color)
+	MeshKit.chequer(flag, Vector2(0.2, 0.16), Vector3(0.22, 0.82, 0))
 	return root

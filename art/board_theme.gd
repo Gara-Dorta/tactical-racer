@@ -18,10 +18,10 @@ var base_metallic := 0.05
 var near_base := Palette.SHALLOWS
 var edge := Palette.FOAM
 ## Sky and sun.
-var sky_top := Color("6fb6e6")
-var sky_horizon := Color("cfe8ff")
+var sky_top := Palette.SKY_TOP
+var sky_horizon := Palette.SKY_HORIZON
 var sky_ground := Palette.SEA
-var sun_color := Color("fff4e0")
+var sun_color := Palette.SUN_LIGHT
 var sun_energy := 1.45
 
 
@@ -40,10 +40,10 @@ static func named(theme_id: String) -> BoardTheme:
 			t.base_metallic = 0.0
 			t.near_base = Palette.DESERT_NEAR
 			t.edge = Palette.DESERT_EDGE
-			t.sky_top = Color("7fb8e0")
-			t.sky_horizon = Color("ffe1b0")
+			t.sky_top = Palette.DESERT_SKY_TOP
+			t.sky_horizon = Palette.DESERT_SKY_HORIZON
 			t.sky_ground = Palette.DESERT_FLOOR
-			t.sun_color = Color("ffe2b8")
+			t.sun_color = Palette.DESERT_SUN_LIGHT
 			t.sun_energy = 1.6
 		"island", "":
 			pass

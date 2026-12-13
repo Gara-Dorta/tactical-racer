@@ -30,9 +30,7 @@ func _ready() -> void:
 	box.add_child(UiKit.button("Restart race", func() -> void: _choose(restart_requested)))
 	box.add_child(UiKit.button("Back to setup", func() -> void: _choose(setup_requested)))
 	box.add_child(UiKit.button("Quit game", func() -> void: _choose(quit_requested)))
-	var hint := UiKit.label("Esc to resume", &"Small")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(hint)
+	box.add_child(UiKit.label("Esc to resume", &"Small", true))
 	visible = false
 
 

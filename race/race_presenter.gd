@@ -28,8 +28,9 @@ func _init(p_board: BoardView, p_hud: Hud) -> void:
 func begin(p_session: RaceSession) -> void:
 	clear()
 	session = p_session
-	session.hold_controllers = true
 	session.events_applied.connect(present)
+	for controller in session.controllers:
+		controller.wait_for_view = wait_until_idle
 	for i in session.config.seats.size():
 		var seat: Dictionary = session.config.seats[i]
 		var car := CarView.new()
@@ -53,6 +54,12 @@ func clear() -> void:
 	cars.clear()
 	_queue.clear()
 	board.clear_options()
+
+
+## Returns once everything queued so far has been shown (straight away when nothing is).
+func wait_until_idle() -> void:
+	while busy:
+		await idle
 
 
 func present(events: Array[Dictionary]) -> void:
@@ -84,8 +91,6 @@ func _play() -> void:
 		hud.refresh(session, session.is_local_human(state.current))
 		if state.phase == GameState.Phase.MOVE:
 			_show_move_options()
-	if session:
-		session.release_controllers()
 	idle.emit()
 
 
@@ -100,13 +105,13 @@ func _show(event: Dictionary) -> void:
 			board.clear_options()
 			await _animate_move(event["player"], event["from"], event["to"])
 		"player_stranded":
-			hud.set_message(tr("%s is out of petrol!") % tr(state.players[event["player"]].name))
+			hud.set_message(tr("%s is out of petrol!") % session.driver_name(event["player"]))
 			await get_tree().create_timer(1.2, false).timeout
 		"race_over":
 			var w: int = event["winner"]
 			hud.refresh(session, false)
 			hud.show_game_over(tr("Nobody made it home. Everyone is out of petrol!") if w < 0
-				else tr("%s wins the %s!") % [tr(state.players[w].name), tr(session.track.name)])
+				else tr("%s wins the %s!") % [session.driver_name(w), tr(session.track.name)])
 
 
 func _show_move_options() -> void:

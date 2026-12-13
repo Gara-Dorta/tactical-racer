@@ -16,6 +16,8 @@ var cells: Array[Vector2i] = []
 var props: Array = []
 ## Name of the setting's look (see BoardTheme), e.g. "island" or "desert".
 var theme: String = "island"
+## The file it was loaded from ("" when built in code).
+var path := ""
 
 
 ## Petrol cost of a single square colour: yellow 0, red 1, blue 2 cl.
@@ -33,7 +35,9 @@ static func load_json(path: String) -> Track:
 	if typeof(data) != TYPE_DICTIONARY:
 		push_error("Track: cannot parse %s" % path)
 		return null
-	return from_dict(data)
+	var track := from_dict(data)
+	track.path = path
+	return track
 
 
 static func from_dict(data: Dictionary) -> Track:

@@ -56,6 +56,19 @@ func reset_view() -> void:
 	_target = home_target
 
 
+## Frames the home view inside the part of the screen right of `covered_px` (canvas units),
+## zooming out so it still fits. 0 is the plain home view.
+func frame_home_beside(covered_px: float) -> void:
+	reset_view()
+	var view := get_viewport().get_visible_rect().size
+	var free_width := view.x - covered_px
+	if covered_px <= 0.0 or free_width < covered_px * 0.5 or view.y <= 0.0:
+		return  # Nothing covered, or too little room (or no window, in headless tests).
+	var zoom := home_zoom * maxf(1.0, view.x / free_width)
+	var shift := covered_px * 0.5 * zoom / view.y
+	frame(home_target - _screen_right(ISO_YAW) * shift, zoom)
+
+
 ## Points the camera at `target`. instant skips the smooth glide (used for screenshots).
 func frame(target: Vector3, zoom: float, yaw := ISO_YAW, pitch := ISO_PITCH, instant := false) -> void:
 	_target = target
@@ -138,9 +151,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Moves the look-at point along the ground, in screen directions (x right, y down).
 func _pan_by(screen_delta: Vector2) -> void:
-	var right := Vector3(cos(_yaw), 0, -sin(_yaw))
+	var right := _screen_right(_yaw)
 	var down := Vector3(sin(_yaw), 0, cos(_yaw))
 	_target += right * screen_delta.x + down * screen_delta.y / maxf(sin(-_pitch), 0.3)
+
+
+## The ground direction that points right on screen when the camera faces `yaw`.
+static func _screen_right(yaw: float) -> Vector3:
+	return Vector3(cos(yaw), 0, -sin(yaw))
 
 
 func _apply(weight: float) -> void:

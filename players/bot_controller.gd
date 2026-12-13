@@ -48,6 +48,8 @@ static func choose_steps(state: GameState) -> int:
 
 
 func _think() -> void:
+	if wait_for_view.is_valid():
+		await wait_for_view.call()
 	if think_time > 0.0:
 		await (Engine.get_main_loop() as SceneTree).create_timer(think_time, false).timeout
 

@@ -60,8 +60,19 @@ static func sphere(parent: Node3D, radius: float, pos: Vector3, color: Color, ro
 	return _add(parent, mesh, pos, mat(color, roughness))
 
 
-static func torus(parent: Node3D, inner: float, outer: float, pos: Vector3, color: Color) -> MeshInstance3D:
+static func torus(parent: Node3D, inner: float, outer: float, pos: Vector3, color: Color,
+		roughness := 0.4, metallic := 0.6) -> MeshInstance3D:
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = inner
 	mesh.outer_radius = outer
-	return _add(parent, mesh, pos, mat(color, 0.4, 0.6))
+	return _add(parent, mesh, pos, mat(color, roughness, metallic))
+
+
+## A 2x2 chequered flag face (dark top-left), each cell `cell` wide, centred on `centre`.
+## The cells are thin boxes facing +z.
+static func chequer(parent: Node3D, cell: Vector2, centre: Vector3, dark := Palette.INK,
+		light := Palette.WHITE) -> void:
+	for col in 2:
+		for row in 2:
+			var offset := Vector3((col - 0.5) * cell.x, (0.5 - row) * cell.y, 0)
+			box(parent, Vector3(cell.x, cell.y, 0.02), centre + offset, dark if col == row else light)

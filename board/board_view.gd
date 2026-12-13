@@ -37,6 +37,9 @@ var _marker_root: Node3D
 var _mat_option: StandardMaterial3D
 var _mat_path: StandardMaterial3D
 var _mat_outline: StandardMaterial3D
+## Built once, then copied for each square a player can reach (copies share the meshes).
+var _bracket_template: Node3D
+var _frame_template: Node3D
 
 
 func build(p_track: Track) -> void:
@@ -58,6 +61,8 @@ func build(p_track: Track) -> void:
 	_mat_option = _overlay_material(Palette.MOVE_OPTION)
 	_mat_path = _overlay_material(Palette.MOVE_PATH)
 	_mat_outline = _overlay_material(Palette.INK)
+	_bracket_template = _outlined(_bracket_bars(), _mat_option)
+	_frame_template = _outlined(_frame_bars(), _mat_path)
 
 
 ## World position of a grid point (cell coordinates, fractions allowed), on the ground.
@@ -97,9 +102,11 @@ func show_options(options: Array, path_color := Palette.MOVE_PATH) -> void:
 		var marker := Node3D.new()
 		marker.position = pos
 		_marker_root.add_child(marker)
-		var brackets := _outlined(marker, _bracket_bars(), _mat_option)
-		var frame := _outlined(marker, _frame_bars(), _mat_path)
+		var brackets := _bracket_template.duplicate() as Node3D
+		marker.add_child(brackets)
+		var frame := _frame_template.duplicate() as Node3D
 		frame.visible = false
+		marker.add_child(frame)
 		# The brackets breathe in and out together, like a cursor waiting for a choice.
 		var pulse := brackets.create_tween().set_loops()
 		pulse.tween_property(brackets, "scale", Vector3(0.93, 1, 0.93), 0.6).set_trans(Tween.TRANS_SINE)
@@ -132,37 +139,49 @@ func set_preview(steps: int) -> void:
 		(m["label"] as Label3D).modulate = Palette.SUN if m["steps"] == steps else Palette.WHITE
 
 
-## Bars as [centre x, centre z, size x, size z] for four corner brackets.
-func _bracket_bars() -> Array:
-	var bars := []
+## The bars of four corner brackets, as rectangles on the ground (x, z) around the centre.
+static func _bracket_bars() -> Array[Rect2]:
+	var bars: Array[Rect2] = []
 	var h := (MARK_SIDE - MARK_BAR) * 0.5
 	var arm_mid := (MARK_SIDE - MARK_CORNER) * 0.5
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			bars.append([sx * arm_mid, sz * h, MARK_CORNER, MARK_BAR])
-			bars.append([sx * h, sz * arm_mid, MARK_BAR, MARK_CORNER])
+			bars.append(_bar(Vector2(sx * arm_mid, sz * h), Vector2(MARK_CORNER, MARK_BAR)))
+			bars.append(_bar(Vector2(sx * h, sz * arm_mid), Vector2(MARK_BAR, MARK_CORNER)))
 	return bars
 
 
-## Bars for a closed square frame.
-func _frame_bars() -> Array:
+## The bars of a closed square frame.
+static func _frame_bars() -> Array[Rect2]:
 	var h := (MARK_SIDE - MARK_BAR) * 0.5
-	return [[0.0, -h, MARK_SIDE, MARK_BAR], [0.0, h, MARK_SIDE, MARK_BAR],
-		[-h, 0.0, MARK_BAR, MARK_SIDE], [h, 0.0, MARK_BAR, MARK_SIDE]]
+	return [_bar(Vector2(0, -h), Vector2(MARK_SIDE, MARK_BAR)), _bar(Vector2(0, h), Vector2(MARK_SIDE, MARK_BAR)),
+		_bar(Vector2(-h, 0), Vector2(MARK_BAR, MARK_SIDE)), _bar(Vector2(h, 0), Vector2(MARK_BAR, MARK_SIDE))]
+
+
+static func _bar(centre: Vector2, size: Vector2) -> Rect2:
+	return Rect2(centre - size * 0.5, size)
 
 
 ## Builds `bars` in `material` on top of slightly wider dark bars, so the line reads on any
-## square colour. Returns the node holding them.
-func _outlined(parent: Node3D, bars: Array, material: StandardMaterial3D) -> Node3D:
+## square colour. Returns the node holding them (not in the tree).
+func _outlined(bars: Array[Rect2], material: StandardMaterial3D) -> Node3D:
 	var holder := Node3D.new()
-	parent.add_child(holder)
-	for b in bars:
-		var outline := MeshKit.box(holder, Vector3(b[2] + MARK_EDGE * 2, 0.04, b[3] + MARK_EDGE * 2),
-			Vector3(b[0], 0.0, b[1]), Palette.INK)
+	for bar in bars:
+		var centre := Vector3(bar.get_center().x, 0, bar.get_center().y)
+		var outline := MeshKit.box(holder, Vector3(bar.size.x + MARK_EDGE * 2, 0.04, bar.size.y + MARK_EDGE * 2),
+			centre, Palette.INK)
 		outline.material_override = _mat_outline
-		var line := MeshKit.box(holder, Vector3(b[2], 0.05, b[3]), Vector3(b[0], 0.01, b[1]), Color.WHITE)
+		var line := MeshKit.box(holder, Vector3(bar.size.x, 0.05, bar.size.y), centre + Vector3(0, 0.01, 0), Color.WHITE)
 		line.material_override = material
 	return holder
+
+
+func _notification(what: int) -> void:
+	# The marker templates are never in the tree, so free them with the board.
+	if what == NOTIFICATION_PREDELETE:
+		for template in [_bracket_template, _frame_template]:
+			if is_instance_valid(template):
+				template.free()
 
 
 func clear_options() -> void:

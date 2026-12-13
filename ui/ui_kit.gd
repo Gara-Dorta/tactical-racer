@@ -13,11 +13,63 @@ static func button(text: String, on_press: Callable, min_width := 44, variation 
 	return b
 
 
-static func label(text: String, variation := &"") -> Label:
+## A button that stays pressed, for picking one of several (see select_only).
+static func toggle(text: String, on_press: Callable, min_width := 0, expand := true) -> Button:
+	var b := button(text, on_press, min_width)
+	b.toggle_mode = true
+	if expand:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
+
+
+## Presses the toggle at `index` and releases the others.
+static func select_only(toggles: Array[Button], index: int) -> void:
+	for i in toggles.size():
+		toggles[i].button_pressed = i == index
+
+
+static func label(text: String, variation := &"", centered := false) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.theme_type_variation = variation
+	if centered:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
+
+
+## A label that wraps to its container's width, for sentences.
+static func paragraph(text: String, variation := &"Small") -> Label:
+	var l := label(text, variation)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+static func option(min_width := 0) -> OptionButton:
+	var o := OptionButton.new()
+	o.focus_mode = Control.FOCUS_NONE
+	o.custom_minimum_size = Vector2(min_width, 44)
+	return o
+
+
+static func spin(lo: float, hi: float, step: float, suffix := "") -> SpinBox:
+	var s := SpinBox.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = step
+	s.suffix = suffix
+	s.custom_minimum_size = Vector2(160, 44)
+	return s
+
+
+## Makes `control` take the free width of its row. Returns it, for chaining.
+static func expand(control: Control) -> Control:
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return control
+
+
+## A control that takes up the free space in a row, pushing what follows to the end.
+static func spacer() -> Control:
+	return expand(Control.new())
 
 
 static func vbox(separation := 12) -> VBoxContainer:

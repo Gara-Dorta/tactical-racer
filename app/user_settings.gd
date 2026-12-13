@@ -6,6 +6,8 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 
+static var _cfg: ConfigFile
+
 enum WindowMode { WINDOWED, BORDERLESS, FULLSCREEN }
 const WINDOW_MODES := {
 	WindowMode.WINDOWED: DisplayServer.WINDOW_MODE_WINDOWED,
@@ -17,9 +19,6 @@ const WINDOW_MODES := {
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160),
 ]
-
-## Off in tools and tests, so a player's saved window settings do not change their output.
-static var display_enabled := true
 
 
 ## Applies the saved preferences. Call once at startup.
@@ -35,7 +34,7 @@ static func apply() -> void:
 static func set_locale(locale: String) -> void:
 	TranslationServer.set_locale(locale)
 	_update_window_title()
-	_save("locale", locale)
+	_save("general", "locale", locale)
 
 
 static func window_mode() -> WindowMode:
@@ -43,7 +42,7 @@ static func window_mode() -> WindowMode:
 
 
 static func set_window_mode(mode: WindowMode) -> void:
-	_save("window_mode", mode, "display")
+	_save("display", "window_mode", mode)
 	_apply_display()
 
 
@@ -55,7 +54,7 @@ static func resolution() -> Vector2i:
 
 
 static func set_resolution(size: Vector2i) -> void:
-	_save("resolution", size, "display")
+	_save("display", "resolution", size)
 	_apply_display()
 
 
@@ -70,7 +69,7 @@ static func available_resolutions() -> Array[Vector2i]:
 
 
 static func _apply_display() -> void:
-	if not display_enabled or DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless":
 		return
 	var mode := window_mode()
 	DisplayServer.window_set_mode(WINDOW_MODES[mode])
@@ -91,13 +90,14 @@ static func _update_window_title() -> void:
 		tree.root.title = TranslationServer.translate("Tactical Racer")
 
 
+## The settings file, read once and kept in step with every save.
 static func _load() -> ConfigFile:
-	var cfg := ConfigFile.new()
-	cfg.load(PATH)
-	return cfg
+	if _cfg == null:
+		_cfg = ConfigFile.new()
+		_cfg.load(PATH)
+	return _cfg
 
 
-static func _save(key: String, value: Variant, section := "general") -> void:
-	var cfg := _load()
-	cfg.set_value(section, key, value)
-	cfg.save(PATH)
+static func _save(section: String, key: String, value: Variant) -> void:
+	_load().set_value(section, key, value)
+	_cfg.save(PATH)

@@ -23,9 +23,5 @@ static func build(_entry: Dictionary, _rng: RandomNumberGenerator) -> Node3D:
 		MeshKit.sphere(head, 0.025, Vector3(x, 0.07, 0.24), Palette.INK, 0.3)
 	# The flag is held in its mouth.
 	MeshKit.cylinder(head, 0.02, 0.7, Vector3(0.12, 0.3, 0.22), Palette.INK)
-	for i in 4:
-		var col := i % 2
-		var row := 0 if i < 2 else 1
-		MeshKit.box(head, Vector3(0.18, 0.14, 0.02), Vector3(0.21 + 0.18 * col, 0.58 - 0.14 * row, 0.22),
-			Palette.INK if col == row else Palette.WHITE)
+	MeshKit.chequer(head, Vector2(0.18, 0.14), Vector3(0.3, 0.51, 0.22))
 	return root

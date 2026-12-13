@@ -40,10 +40,9 @@ func _run() -> void:
 	_prefix = (lang + "_" if lang != "" else "") + (map + "_" if map != "" else "")
 	_map_path = "res://maps/%s.json" % map if map != "" else ""
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
-	UserSettings.display_enabled = false  # Images at the default window size, whatever the player saved.
 	race = load("res://race/race.tscn").instantiate()
 	root.add_child(race)
-	# After the race applies the saved language, so the images do not depend on it.
+	# English unless asked, whatever the system language.
 	TranslationServer.set_locale(lang if lang != "" else "en")
 	await _frames(20)
 	if views.has("setup"):
@@ -52,7 +51,7 @@ func _run() -> void:
 		if views.has(step):
 			race.setup_menu.go_to(SetupMenu.Page[step.to_upper()])
 			if step == "circuit" and _map_path != "":
-				race.setup_menu.select_map(race.setup_menu.maps.map(func(m: Dictionary) -> String: return m["path"]).find(_map_path))
+				race.setup_menu.local.select_map(MapCatalog.index_of(_map_path))
 			await _frames(30)
 			await _save(step)
 	await _play_scripted_race()

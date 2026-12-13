@@ -17,12 +17,6 @@ var controllers: Array[PlayerController] = []
 var roll_dice: Callable
 ## Every accepted action, in order, with the dice values filled in: enough to replay the race.
 var action_log: Array[Dictionary] = []
-## When true, controllers only hear about events once release_controllers() is called; the
-## race sets it so bots wait until the screen has finished showing the previous move.
-var hold_controllers := false
-
-var _pending_notices: Array[Callable] = []
-
 var _rng := RandomNumberGenerator.new()
 
 
@@ -60,26 +54,25 @@ func is_local_human(player: int) -> bool:
 	return controllers[player].is_local_human()
 
 
-## Lets controllers react to the events held back while hold_controllers is on.
-func release_controllers() -> void:
-	var notices := _pending_notices
-	_pending_notices = []
-	for notice in notices:
-		notice.call_deferred()
+## True when seat `player` is driven by the computer.
+func is_bot(player: int) -> bool:
+	return config.seats[player].get("controller") == RaceConfig.CONTROLLER_BOT
+
+
+## Driver `player`'s name as shown on screen: default names are message ids, translated here.
+func driver_name(player: int) -> String:
+	return TranslationServer.translate(state.players[player].name)
 
 
 func _broadcast(events: Array[Dictionary]) -> void:
-	# Queue the notices before telling the presentation, which may release them straight away.
+	events_applied.emit(events)
+	# Deferred, so a controller that answers straight away does not nest inside this call.
 	for event in events:
 		match event["type"]:
 			"turn_started":
-				_pending_notices.append(controllers[event["player"]].on_turn_started.bind(state, event["player"]))
+				controllers[event["player"]].on_turn_started.call_deferred(state, event["player"])
 			"dice_rolled":
-				_pending_notices.append(controllers[event["player"]].on_dice_rolled.bind(state, event["player"], event["value"]))
-	events_applied.emit(events)
-	# Deferred so a controller that answers straight away does not nest inside this call.
-	if not hold_controllers:
-		release_controllers()
+				controllers[event["player"]].on_dice_rolled.call_deferred(state, event["player"], event["value"])
 
 
 func _make_controller(kind: String) -> PlayerController:

@@ -60,8 +60,9 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	var state := session.state
 	var p := state.current_player()
 	var human := session.is_local_human(state.current)
+	var current_name := session.driver_name(state.current)
 	_turn_dot.color = p.color
-	_turn_label.text = tr("%s's turn · Lap %d/%d") % [tr(p.name), state.lap_of(state.current), state.laps]
+	_turn_label.text = tr("%s's turn · Lap %d/%d") % [current_name, state.lap_of(state.current), state.laps]
 	_fuel_label.text = tr("Fuel · %d cl") % p.fuel
 	_fuel_bar.value = p.fuel
 	for child in _standings.get_children():
@@ -69,15 +70,15 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	for i in state.players.size():
 		var other := state.players[i]
 		var status := tr("out of petrol") if other.stranded else tr("lap %d · %d cl") % [state.lap_of(i), other.fuel]
-		var driver := tr(other.name) if session.is_local_human(i) else tr(other.name) + " " + tr("(bot)")
+		var driver := session.driver_name(i) + (" " + tr("(bot)") if session.is_bot(i) else "")
 		_standings.add_child(_player_row(other.color, driver, status, i == state.current))
 	_roll_button.disabled = not (can_act and state.phase == GameState.Phase.ROLL)
 	if state.phase == GameState.Phase.ROLL:
 		_dice_label.text = "–"
-		_message.text = tr("Roll the dice  (Space)") if human else tr("%s is thinking…") % tr(p.name)
+		_message.text = tr("Roll the dice  (Space)") if human else tr("%s is thinking…") % current_name
 	elif state.phase == GameState.Phase.MOVE and not human:
 		_dice_label.text = str(state.roll)
-		_message.text = tr("%s rolled %d and is picking a square…") % [tr(p.name), state.roll]
+		_message.text = tr("%s rolled %d and is picking a square…") % [current_name, state.roll]
 	elif state.phase == GameState.Phase.MOVE:
 		_dice_label.text = str(state.roll)
 		var legal := state.legal_steps()

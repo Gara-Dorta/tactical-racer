@@ -22,7 +22,7 @@ func check(condition: bool, what: String) -> void:
 
 func _run() -> void:
 	Engine.time_scale = 20.0
-	UserSettings.display_enabled = false
+	TranslationServer.set_locale("en")
 	var race: Race = load("res://race/race.tscn").instantiate()
 	root.add_child(race)
 	await process_frame
@@ -39,11 +39,11 @@ func _test_setup_menu(race: Race) -> void:
 	var menu := race.setup_menu
 	check(menu.visible and race.session == null, "the game opens on the setup menu")
 	check(not race.exit_menu.enabled, "no exit menu on the setup screen")
-	check(menu.page == SetupMenu.Page.TITLE and menu._title_panel.visible, "the menu opens on the title screen")
-	menu._coming_soon("soon")
-	check(menu.page == SetupMenu.Page.TITLE and menu._title_note.text == "soon", "placeholder buttons only show a note")
+	check(menu.page == SetupMenu.Page.TITLE and menu.title.is_visible_in_tree(), "the menu opens on the title screen")
+	menu.title.coming_soon("soon")
+	check(menu.page == SetupMenu.Page.TITLE and menu.title.note.text == "soon", "placeholder buttons only show a note")
 	menu.go_to(SetupMenu.Page.SETTINGS)
-	check(menu._settings_panel.visible and not menu._title_panel.visible and not menu._side_panel.visible,
+	check(menu.settings.is_visible_in_tree() and not menu.title.is_visible_in_tree() and not menu.local.is_visible_in_tree(),
 		"settings has its own screen")
 	check(menu.settings.language_buttons.size() == SettingsMenu.LANGUAGES.size(), "settings offers every language")
 	check(menu.settings.window_mode.item_count == 3 and menu.settings.resolution.item_count >= 1,
@@ -51,26 +51,28 @@ func _test_setup_menu(race: Race) -> void:
 	menu.go_to(SetupMenu.Page.TITLE)
 	menu.open(RaceConfig.local_hot_seat(2))
 	menu.go_to(SetupMenu.Page.CIRCUIT)
-	check(menu._side_panel.visible and not menu._title_panel.visible, "a local game is set up in the side panel")
-	var other := 1 - menu.map_index
-	menu.select_map(other)
-	check(race.track.name == menu.maps[other]["name"], "picking a circuit shows it")
-	check(menu._laps.value == menu.maps[other]["laps"], "picking a circuit resets the laps to its default")
-	menu._next()
+	var local := menu.local
+	check(local.is_visible_in_tree() and not menu.title.is_visible_in_tree(), "a local game is set up in the side panel")
+	check(menu.covered_width() > 0.0, "the side panel reports the space it covers")
+	var other := 1 - local.map_index
+	local.select_map(other)
+	check(race.track == local.maps[other], "picking a circuit shows it")
+	check(local.laps.value == local.maps[other].laps, "picking a circuit resets the laps to its default")
+	local._next()
 	check(menu.page == SetupMenu.Page.DRIVERS, "next goes to the drivers")
-	menu._next()
+	local._next()
 	check(menu.page == SetupMenu.Page.OPTIONS, "then to the race options")
-	menu._back()
-	menu._back()
-	menu._back()
-	check(menu.page == SetupMenu.Page.TITLE, "back goes step by step to the title screen")
-	menu.select_map(1 - other)
-	menu._set_count(3)
-	menu._laps.value = 2
-	menu._fuel.value = 90
-	menu._seats[0]["name"] = "  "
-	menu._next_livery(1)
-	var config := menu.build_config()
+	local._back()
+	local._back()
+	local._back()
+	check(menu.page == SetupMenu.Page.TITLE and menu.covered_width() == 0.0, "back goes step by step to the title screen")
+	local.select_map(1 - other)
+	local.drivers.set_count(3)
+	local.laps.value = 2
+	local.fuel.value = 90
+	local.drivers.seats[0]["name"] = "  "
+	local.drivers.next_livery(1)
+	var config := local.build_config()
 	check(config.seats.size() == 3, "three drivers chosen")
 	check(config.laps == 2 and config.start_fuel == 90, "laps and petrol taken from the menu")
 	check(config.seats[0]["name"] == RaceConfig.DEFAULT_NAMES[0], "a blank name falls back to the default")
@@ -163,7 +165,7 @@ func _test_spanish(race: Race) -> void:
 		menu.go_to(page)
 		await process_frame
 		_check_translated(menu, english, "setup page %d" % page)
-	check(menu._laps.suffix == " vueltas", "the laps box speaks Spanish")
+	check(menu.local.laps.suffix == " vueltas", "the laps box speaks Spanish")
 	race.start_race(RaceConfig.local_hot_seat(2))
 	await _settle(race)
 	_check_translated(race.hud, english, "the HUD")
@@ -176,7 +178,7 @@ func _test_spanish(race: Race) -> void:
 	await process_frame
 	race.show_setup()
 	race.setup_menu.go_to(SetupMenu.Page.OPTIONS)
-	check(race.setup_menu._next_button.text == "Start race", "switching back to English updates the menu")
+	check(race.setup_menu.local.next_button.text == "Start race", "switching back to English updates the menu")
 
 
 ## Fails for every visible Label or Button under `node` that still shows an English id.

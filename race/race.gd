@@ -17,18 +17,22 @@ var exit_menu: ExitMenu
 var presenter: RacePresenter
 var input: LocalInput
 
+## The setup the menu opens with. app/boot.gd passes the last race; otherwise the defaults.
+var initial_config := RaceConfig.new()
+## Whether starting a race from the menu saves its setup for next time (on in the game, off
+## in tools and tests).
+var remembers_setups := false
+
 var _map_path := ""
 
 
 func _ready() -> void:
-	UserSettings.apply()
 	world = WORLD_SCENE.instantiate()
 	add_child(world)
 	rig = CameraRig.new()
 	rig.name = "Camera"
 	add_child(rig)
-	var config := RaceConfig.load_last()
-	_load_map(config.map_path)
+	_show_map(initial_config.map_path)
 	hud = Hud.new()
 	add_child(hud)
 	presenter = RacePresenter.new(board, hud)
@@ -53,15 +57,13 @@ func _ready() -> void:
 	exit_menu.restart_requested.connect(restart_race)
 	exit_menu.setup_requested.connect(show_setup)
 	exit_menu.quit_requested.connect(quit_game)
-	setup_menu.open(config)
+	setup_menu.open(initial_config)
 
 
 ## Starts a race. Returns the session, e.g. for tests and tools to drive.
 func start_race(config: RaceConfig) -> RaceSession:
-	if config.map_path != _map_path:
-		presenter.clear()
-		_load_map(config.map_path)
-		presenter.board = board
+	presenter.clear()
+	_show_map(config.map_path)
 	setup_menu.visible = false
 	exit_menu.enabled = true
 	session = RaceSession.new(config, track)
@@ -82,7 +84,7 @@ func show_setup() -> void:
 	exit_menu.enabled = false
 	presenter.clear()
 	hud.hide_game()
-	var config := session.config if session else RaceConfig.load_last()
+	var config := session.config if session else initial_config
 	session = null
 	setup_menu.open(config)
 	_frame_menu_view()
@@ -90,31 +92,19 @@ func show_setup() -> void:
 
 ## Shows circuit `path` behind the menu.
 func _preview_map(path: String) -> void:
-	if path != _map_path:
-		_load_map(path)
-		presenter.board = board
+	_show_map(path)
 	_frame_menu_view()
 
 
-## Frames the whole circuit: centred on the title and settings screens, to the right of the
-## side panel during the local game steps.
+## Frames the whole circuit, clear of the menu's panel.
 func _frame_menu_view() -> void:
-	rig.reset_view()
-	if not SetupMenu.STEPS.has(setup_menu.page):
-		return
-	var view := get_viewport().get_visible_rect().size
-	var free_width := view.x - SetupMenu.SIDE_PANEL_WIDTH
-	if free_width < SetupMenu.SIDE_PANEL_WIDTH * 0.5 or view.y <= 0.0:
-		return  # Too narrow (or no window, in headless tests) to keep the map clear of the panel.
-	# Zoom out so the circuit fits the free part of the screen, then slide it right.
-	var zoom := rig.home_zoom * maxf(1.0, view.x / free_width)
-	var shift := SetupMenu.SIDE_PANEL_WIDTH * 0.5 * zoom / view.y
-	var yaw := CameraRig.ISO_YAW
-	rig.frame(rig.home_target - Vector3(cos(yaw), 0, -sin(yaw)) * shift, zoom)
+	rig.frame_home_beside(setup_menu.covered_width())
 
 
 func _start_from_menu(config: RaceConfig) -> void:
-	config.save_as_last()
+	if remembers_setups:
+		config.save_as_last()
+	initial_config = config
 	start_race(config)
 
 
@@ -122,10 +112,15 @@ func quit_game() -> void:
 	get_tree().quit()
 
 
-func _load_map(path: String) -> void:
-	track = Track.load_json(path)
-	var problem := track.validate()
-	assert(problem == "", "Invalid circuit %s: %s" % [path, problem])
+## Builds the board for circuit `path` (from MapCatalog) unless it is already showing. An
+## unknown path, e.g. from an old save, falls back to the first circuit.
+func _show_map(path: String) -> void:
+	if path == _map_path and board:
+		return
+	track = MapCatalog.find(path)
+	if track == null:
+		push_warning("Race: no circuit %s, using the first one" % path)
+		track = MapCatalog.all()[0]
 	if board:
 		board.queue_free()
 	board = BoardView.new()
@@ -135,3 +130,5 @@ func _load_map(path: String) -> void:
 	world.apply_theme(board.theme)
 	rig.set_home(Vector3(0, 0, 2), board.extent() * 0.5)
 	_map_path = path
+	if presenter:
+		presenter.board = board

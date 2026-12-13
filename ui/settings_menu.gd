@@ -27,15 +27,13 @@ func _ready() -> void:
 
 	var languages := UiKit.hbox(8)
 	for language in LANGUAGES:
-		var b := UiKit.button(language["name"], _set_language.bind(language["locale"]), 0)
-		b.toggle_mode = true
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b := UiKit.toggle(language["name"], _set_language.bind(language["locale"]))
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Always in its own language.
 		language_buttons.append(b)
 		languages.add_child(b)
 	add_child(UiKit.field("Language", languages))
 
-	window_mode = _option()
+	window_mode = UiKit.option()
 	for mode in WINDOW_MODE_NAMES:
 		window_mode.add_item(WINDOW_MODE_NAMES[mode], mode)
 	window_mode.item_selected.connect(func(i: int) -> void:
@@ -43,7 +41,7 @@ func _ready() -> void:
 		refresh())
 	add_child(UiKit.field("Display", window_mode))
 
-	resolution = _option()
+	resolution = UiKit.option()
 	resolution.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Just numbers.
 	resolution.item_selected.connect(func(i: int) -> void: UserSettings.set_resolution(_resolutions[i]))
 	add_child(UiKit.field("Resolution", resolution))
@@ -52,9 +50,9 @@ func _ready() -> void:
 	actions.alignment = BoxContainer.ALIGNMENT_END
 	actions.add_child(UiKit.button("Back", func() -> void: back_requested.emit(), 150))
 	add_child(actions)
-	# A mode change resizes the window a moment later; show the new size when it lands.
+	# Entering fullscreen resizes the window a moment later; show the new size when it lands.
 	get_window().size_changed.connect(func() -> void:
-		if is_visible_in_tree():
+		if is_visible_in_tree() and UserSettings.window_mode() != UserSettings.WindowMode.WINDOWED:
 			refresh())
 	refresh()
 
@@ -62,8 +60,7 @@ func _ready() -> void:
 ## Shows the current values (call when the screen opens).
 func refresh() -> void:
 	var current := TranslationServer.get_locale().substr(0, 2)
-	for i in language_buttons.size():
-		language_buttons[i].button_pressed = LANGUAGES[i]["locale"] == current
+	UiKit.select_only(language_buttons, LANGUAGES.map(func(l: Dictionary) -> String: return l["locale"]).find(current))
 	var mode := UserSettings.window_mode()
 	window_mode.select(window_mode.get_item_index(mode))
 	var shown := UserSettings.resolution()
@@ -88,10 +85,3 @@ func refresh() -> void:
 func _set_language(locale: String) -> void:
 	UserSettings.set_locale(locale)
 	refresh()  # Also re-presses the right language button if this one was already on.
-
-
-func _option() -> OptionButton:
-	var option := OptionButton.new()
-	option.focus_mode = Control.FOCUS_NONE
-	option.custom_minimum_size = Vector2(0, 44)
-	return option

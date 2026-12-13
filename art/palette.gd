@@ -32,6 +32,14 @@ const SEA := Color("2c86a8")
 const SHALLOWS := Color("4fb3cc")
 const FOAM := Color("e6f4f7")
 
+# Sky and sunlight: the island (world/world.tscn holds the same values) and the desert.
+const SKY_TOP := Color("6fb6e6")
+const SKY_HORIZON := Color("cfe8ff")
+const SUN_LIGHT := Color("fff4e0")
+const DESERT_SKY_TOP := Color("7fb8e0")
+const DESERT_SKY_HORIZON := Color("ffe1b0")
+const DESERT_SUN_LIGHT := Color("ffe2b8")
+
 # Desert: mesa, rock bands and the dunes around it.
 const DESERT_TOP := Color("d6a06a")
 const DESERT_RIM := Color("b47a46")

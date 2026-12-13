@@ -37,27 +37,33 @@ renders another map, with the map name as a prefix on the images.
 
 ## Layout
 
-- `game/`: rules with no visuals. `Track` (circuit loaded from JSON), `FuelRules`, `GameState`
-  (actions in, events out, save/load), `RaceConfig` (map, fuel, seats) and `RaceSession`
-  (the authority: applies actions, rolls the dice, logs actions, broadcasts events).
+- `app/`: the entry point. `boot.tscn` applies the player's saved settings (`UserSettings`:
+  language, display mode, resolution) and starts the race scene on their last setup. Tools and
+  tests create the race scene directly, so the player's saved state never affects them.
+- `game/`: rules with no visuals. `Track` (circuit loaded from JSON), `MapCatalog` (every valid
+  circuit in `maps/`, parsed once), `FuelRules`, `GameState` (actions in, events out,
+  save/load), `RaceConfig` (map, fuel, seats) and `RaceSession` (the authority: applies
+  actions, rolls the dice, logs actions, broadcasts events, tells seats when to act).
 - `players/`: seat controllers. `LocalHumanController` (mouse and keys) and `BotController`
-  (weighs squares gained against petrol left); online peers will subclass `PlayerController`
-  and submit the same actions.
-- `race/`: the main scene. `race.gd` composes everything, `RacePresenter` plays events back as
+  (weighs squares gained against petrol left, and waits for the screen to catch up before
+  acting); online peers will subclass `PlayerController` and submit the same actions.
+- `race/`: the race scene. `race.gd` composes everything, `RacePresenter` plays events back as
   animations, `LocalInput` turns mouse and keys into actions for the local player.
 - `board/`: the board generated from the map (a plateau whose look comes from the map's theme),
   and `props/`, one file per prop type.
 - `cars/`, `camera/`: the bobblehead car and the orbit camera.
 - `art/`: `Palette` (every colour), `BoardTheme` (a setting's ground, cliffs, sky and sun),
   `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
-- `ui/`: the in-race HUD, `SetupMenu`, `ExitMenu`, `UiKit` (shared widget builders) and
-  `theme.tres`. `world/`: sky, ambient light and sun, recoloured per theme.
+- `ui/`: the in-race HUD, the menus and `UiKit` (shared widget builders), styled by
+  `theme.tres`. `SetupMenu` switches between `TitleScreen`, `SettingsMenu` and `LocalGameSetup`
+  (circuit, `DriversStep`, race options); `ExitMenu` is the pause menu. `world/`: sky, ambient light and sun, recoloured per theme.
 - `locale/`: translations (gettext). `messages.pot` is the template of every English string,
   `es.po` the Spanish. Fixed captions are English message ids that controls translate
   themselves; text built from values goes through `tr()`. After changing text, run
   `python3 tools/update_translations.py` to refresh the template and the `.po` files, then fill
   in any new `msgstr`. To add a language, copy `messages.pot` to `<code>.po`, translate it, and
-  add it under Project Settings > Localization > Translations and to `SetupMenu.LANGUAGES`.
+  add it under Project Settings > Localization > Translations and to `SettingsMenu.LANGUAGES`.
+  Strings that disappear from the code are kept as obsolete (`#~`) entries rather than deleted.
   The chosen language is kept in `user://settings.cfg` (`UserSettings`).
 - `assets/fonts/`: Lilita One (SIL Open Font License, see `OFL.txt`).
 - `maps/*.json`: circuits (name, theme, laps, squares with grid position and colour, plus props),

@@ -9,6 +9,10 @@ extends RefCounted
 
 ## Set by the session: call it with an action Dictionary (see GameState.apply_action).
 var submit: Callable
+## Set by the screen, if any: awaiting it returns once the screen has caught up with the race
+## (finished showing the last move). Controllers that act on their own, like bots, wait on it
+## so people can follow them. Unset means there is nothing to wait for.
+var wait_for_view: Callable
 
 
 ## True when this seat is played with the mouse and keyboard on this machine.

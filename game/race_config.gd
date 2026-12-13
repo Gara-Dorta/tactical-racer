@@ -35,8 +35,14 @@ const SAVE_PATH := "user://last_race.tres"
 ## A seat with the default name and livery for position `index`.
 static func default_seat(index: int) -> Dictionary:
 	var livery: Dictionary = LIVERIES[index % LIVERIES.size()]
-	return {"name": DEFAULT_NAMES[index % DEFAULT_NAMES.size()], "color": livery["color"],
+	return {"name": DEFAULT_NAMES[index], "color": livery["color"],
 		"helmet": livery["helmet"], "controller": CONTROLLER_LOCAL_HUMAN}
+
+
+## The name seat `index` races under: what the player typed, or the default name if blank.
+static func seat_name(seat: Dictionary, index: int) -> String:
+	var typed := str(seat.get("name", "")).strip_edges()
+	return typed if not typed.is_empty() else DEFAULT_NAMES[index]
 
 
 ## A race with the first `player_count` default drivers, all playing on this computer.

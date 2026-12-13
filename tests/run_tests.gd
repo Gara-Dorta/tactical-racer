@@ -18,7 +18,7 @@ func _initialize() -> void:
 	_test_stranded()
 	_test_save_and_load()
 	_test_session_rolls_the_dice()
-	_test_session_holds_controllers()
+	await _test_session_notifies_controllers()
 	_test_bot_choices()
 	_test_translations()
 	print("%d checks, %d failed" % [_checks, _failures])
@@ -181,14 +181,23 @@ func _test_session_rolls_the_dice() -> void:
 	check(heard.size() == 4, "every event is broadcast")
 
 
-func _test_session_holds_controllers() -> void:
+## Records what a controller is told.
+class SpyController extends PlayerController:
+	var heard: Array[String] = []
+
+	func on_turn_started(_state: GameState, player: int) -> void:
+		heard.append("turn %d" % player)
+
+
+func _test_session_notifies_controllers() -> void:
 	var config := RaceConfig.local_hot_seat(2)
 	var session := RaceSession.new(config, _small_track())
-	session.hold_controllers = true
+	var spy := SpyController.new()
+	session.controllers[0] = spy
 	session.start()
-	check(session._pending_notices.size() == 1, "turn notice held until the screen catches up")
-	session.release_controllers()
-	check(session._pending_notices.is_empty(), "release hands held notices to the controllers")
+	check(spy.heard.is_empty(), "controllers hear about events after the broadcast, not inside it")
+	await process_frame
+	check(spy.heard == ["turn 0"], "the current player's controller is told its turn started")
 
 
 ## A 6-square loop, 0 Y, 1 Y, 2 Y, 3 B, 4 Y, 5 R, for bot decisions.
