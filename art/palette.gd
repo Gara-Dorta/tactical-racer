@@ -1,0 +1,57 @@
+class_name Palette
+extends RefCounted
+## Every colour the game's art uses, in one place. Change a colour here to restyle it everywhere.
+
+# Ink and paper: outlines, text and the cream UI panels.
+const INK := Color("2b2118")
+const PAPER := Color("fdf3e1")
+const SUN := Color("ffd23f")
+const CHARCOAL := Color("1d1d1d")
+const WHITE := Color("ffffff")
+
+# Board squares.
+const SQUARE_YELLOW := Color("f2c230")
+const SQUARE_RED := Color("d9483b")
+const SQUARE_BLUE := Color("2f78d6")
+const MOVE_OPTION := Color(1, 1, 1, 0.7)
+const MOVE_PATH := Color(1.0, 0.55, 0.1, 0.9)
+
+# Circuit.
+const ASPHALT := Color("4a4d52")
+const KERB_RED := Color("d63a2f")
+const KERB_WHITE := Color("ffffff")
+
+# Island and sea.
+const GRASS := Color("76b453")
+const SAND := Color("e9d29a")
+const CLIFF := Color("9a7552")
+const CLIFF_BAND := Color("6e523a")
+const SEA := Color("2c86a8")
+const SHALLOWS := Color("4fb3cc")
+const FOAM := Color("e6f4f7")
+
+# Scenery.
+const CONCRETE := Color("c9ced2")
+const OFF_WHITE := Color("f6f1e8")
+const BUILDING := Color("eef0f2")
+const DOOR := Color("39414a")
+const STONE := Color("bdb6a8")
+const LAMP := Color("ffe27a")
+const BARK := Color("6b4a2f")
+const PALM_BARK := Color("8a6440")
+const LEAF_DARK := Color("3f7f36")
+const LEAF := Color("4f9441")
+const LEAF_LIGHT := Color("6fb25a")
+const PALM_LEAF := Color("3f8f3a")
+const CRAB := Color("e8553f")
+const DUCK := Color("ffd23f")
+const BEAK := Color("f08a24")
+const GULL_BEAK := Color("f4a259")
+const DICE_FACE := Color("fbfaf7")
+const DICE_PIP := Color("d63a2f")
+const CROWD := [Color("ff5a4e"), Color("3d8bfd"), Color("ffd23f"), Color("a855f7"), Color("ffffff"), Color("4d9a3f")]
+
+# Cars.
+const TYRE := Color("161616")
+const RIM := Color("9aa3ad")
+const SMOKE := Color(0.85, 0.85, 0.88, 0.8)

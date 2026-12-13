@@ -1,5 +1,5 @@
 extends SceneTree
-## Rules tests. Run headless:
+## Rules tests (no visuals). Run headless:
 ##   flatpak run org.godotengine.Godot --headless --path . --script res://tests/run_tests.gd
 
 var _checks := 0
@@ -10,10 +10,14 @@ func _initialize() -> void:
 	_test_fuel_example()
 	_test_map_loads()
 	_test_move_spends_fuel()
+	_test_events()
 	_test_illegal_actions()
 	_test_fuel_limits_moves()
 	_test_finish()
+	_test_laps_override()
 	_test_stranded()
+	_test_save_and_load()
+	_test_session_rolls_the_dice()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -36,14 +40,22 @@ func _small_track(laps := 3) -> Track:
 	})
 
 
-func _game(track: Track, fuel := 10, count := 2) -> GameState:
+func _game(track: Track, fuel := 10, count := 2, laps := 0) -> GameState:
 	var roster := []
 	for i in count:
 		roster.append({"name": "P%d" % i, "color": Color.WHITE})
 	var g := GameState.new()
-	g.setup(track, roster, fuel)
+	g.setup(track, roster, fuel, laps)
 	g.start()
 	return g
+
+
+func _roll(g: GameState, value: int) -> Array[Dictionary]:
+	return g.apply_action({"type": "roll", "player": g.current, "value": value})
+
+
+func _move(g: GameState, steps: int) -> Array[Dictionary]:
+	return g.apply_action({"type": "move", "player": g.current, "steps": steps})
 
 
 func _test_fuel_example() -> void:
@@ -61,50 +73,100 @@ func _test_map_loads() -> void:
 	if track:
 		check(track.validate() == "", "cliffside is a closed loop: " + track.validate())
 		check(track.size() == 36, "cliffside has 36 squares")
+		for entry in track.props:
+			check(Props.BUILDERS.has(entry["type"]), "prop type %s has a builder" % entry["type"])
 
 
 func _test_move_spends_fuel() -> void:
 	var g := _game(_small_track())
 	check(g.current == 0 and g.phase == GameState.Phase.ROLL, "player 0 starts by rolling")
-	check(g.apply_action({"type": "roll", "value": 3}), "roll accepted")
+	check(not _roll(g, 3).is_empty(), "roll accepted")
 	check(g.legal_steps() == [1, 2, 3], "all three steps affordable")
 	check(g.move_cost(0, 3) == 4, "R, Y, B costs 1 + 1 + 2")
-	check(g.apply_action({"type": "move", "steps": 3}), "move accepted")
+	check(not _move(g, 3).is_empty(), "move accepted")
 	check(g.players[0].progress == 3 and g.players[0].fuel == 6, "progress and fuel updated")
 	check(g.current == 1 and g.phase == GameState.Phase.ROLL, "turn passes to player 1")
 
 
+func _test_events() -> void:
+	var g := GameState.new()
+	g.setup(_small_track(), [{"name": "A", "color": Color.RED}, {"name": "B", "color": Color.BLUE}], 10)
+	check(g.start() == [{"type": "turn_started", "player": 0}], "start announces player 0")
+	check(_roll(g, 2) == [{"type": "dice_rolled", "player": 0, "value": 2}], "roll event")
+	check(_move(g, 2) == [
+		{"type": "car_moved", "player": 0, "from": 0, "to": 2, "cost": 2},
+		{"type": "turn_started", "player": 1},
+	], "move then next turn")
+
+
 func _test_illegal_actions() -> void:
 	var g := _game(_small_track())
-	check(not g.apply_action({"type": "move", "steps": 1}), "cannot move before rolling")
-	check(not g.apply_action({"type": "roll", "value": 7}), "dice has six sides")
-	g.apply_action({"type": "roll", "value": 2})
-	check(not g.apply_action({"type": "roll", "value": 2}), "cannot roll twice")
-	check(not g.apply_action({"type": "move", "steps": 3}), "cannot move past the roll")
-	check(not g.apply_action({"type": "move", "steps": 0}), "must move at least one square")
-	check(not g.apply_action({"type": "fly"}), "unknown actions are refused")
+	check(_move(g, 1).is_empty(), "cannot move before rolling")
+	check(_roll(g, 7).is_empty(), "dice has six sides")
+	check(g.apply_action({"type": "roll", "player": 1, "value": 3}).is_empty(), "not player 1's turn")
+	check(g.apply_action({"type": "roll", "value": 3}).is_empty(), "an action must name its player")
+	_roll(g, 2)
+	check(_roll(g, 2).is_empty(), "cannot roll twice")
+	check(_move(g, 3).is_empty(), "cannot move past the roll")
+	check(_move(g, 0).is_empty(), "must move at least one square")
+	check(g.apply_action({"type": "fly", "player": 0}).is_empty(), "unknown actions are refused")
 
 
 func _test_fuel_limits_moves() -> void:
 	var g := _game(_small_track(), 2)
-	g.apply_action({"type": "roll", "value": 3})
+	_roll(g, 3)
 	check(g.legal_steps() == [1, 2], "with 2 cl, R then Y is affordable but not the blue square")
 
 
 func _test_finish() -> void:
 	var g := _game(_small_track(1), 50)
-	g.apply_action({"type": "roll", "value": 4})
-	g.apply_action({"type": "move", "steps": 4})
+	_roll(g, 4)
+	var events := _move(g, 4)
 	check(g.phase == GameState.Phase.OVER and g.winner == 0, "a full lap of a 1-lap race wins")
+	check(events.back() == {"type": "race_over", "winner": 0}, "race_over event")
+	check(_roll(g, 1).is_empty(), "nothing is accepted after the race")
+
+
+func _test_laps_override() -> void:
+	var g := _game(_small_track(3), 50, 2, 1)
+	check(g.laps == 1 and g.race_length() == 4, "race settings can override the map's laps")
 
 
 func _test_stranded() -> void:
 	var g := _game(_small_track(), 10)
 	g.players[1].fuel = 0
-	g.apply_action({"type": "roll", "value": 1})
-	g.apply_action({"type": "move", "steps": 1})
+	_roll(g, 1)
+	var events := _move(g, 1)
 	check(g.players[1].stranded, "player 1 cannot afford the red square: stranded")
+	check(events.has({"type": "player_stranded", "player": 1}), "stranded event")
 	check(g.current == 0, "stranded player is skipped")
 
 	var solo := _game(_small_track(), 0, 1)
 	check(solo.phase == GameState.Phase.OVER and solo.winner == -1, "race ends when nobody can move")
+
+
+func _test_save_and_load() -> void:
+	var track := _small_track()
+	var g := _game(track, 10, 3)
+	_roll(g, 3)
+	_move(g, 3)
+	_roll(g, 2)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(g.to_dict()))
+	var loaded := GameState.from_dict(track, saved)
+	check(loaded.to_dict() == g.to_dict(), "state survives a JSON round trip")
+	check(loaded.legal_steps() == g.legal_steps(), "loaded state allows the same moves")
+
+
+func _test_session_rolls_the_dice() -> void:
+	var config := RaceConfig.local_hot_seat(2)
+	var session := RaceSession.new(config, _small_track())
+	var heard: Array[Dictionary] = []
+	session.events_applied.connect(func(events: Array[Dictionary]) -> void: heard.append_array(events))
+	session.roll_dice = func() -> int: return 4
+	session.start()
+	check(session.submit({"type": "roll", "player": 0, "value": 6}), "session accepts a roll request")
+	check(session.state.roll == 4, "the session decides the dice, not the request")
+	check(not session.submit({"type": "move", "player": 1, "steps": 1}), "session refuses the wrong player")
+	check(session.submit({"type": "move", "player": 0, "steps": 2}), "session applies a move")
+	check(session.action_log.size() == 2 and session.action_log[0]["value"] == 4, "accepted actions are logged")
+	check(heard.size() == 4, "every event is broadcast")

@@ -1,0 +1,88 @@
+class_name LocalInput
+extends Node
+## Turns the mouse and keyboard of this computer into actions for the local human whose turn
+## it is: roll (Space or the HUD button), move (click a lit square or press 1-6) and the move
+## preview while hovering. Ignored while it is not a local human's turn or the presenter is busy.
+
+var presenter: RacePresenter
+var rig: CameraRig
+
+var _preview_steps := 0
+
+
+func _init(p_presenter: RacePresenter, p_rig: CameraRig) -> void:
+	presenter = p_presenter
+	rig = p_rig
+
+
+func _ready() -> void:
+	rig.clicked.connect(_on_clicked)
+	rig.hovered.connect(_on_hovered)
+	presenter.idle.connect(func() -> void: _preview_steps = 0)
+
+
+func can_act() -> bool:
+	var session := presenter.session
+	return session != null and not presenter.busy and session.state.phase != GameState.Phase.OVER \
+		and session.is_local_human(session.state.current)
+
+
+func roll() -> void:
+	if can_act() and presenter.session.state.phase == GameState.Phase.ROLL:
+		presenter.session.submit({"type": "roll", "player": presenter.session.state.current})
+
+
+func move(steps: int) -> void:
+	if can_act() and presenter.session.state.phase == GameState.Phase.MOVE:
+		presenter.session.submit({"type": "move", "player": presenter.session.state.current, "steps": steps})
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"roll"):
+		roll()
+		return
+	for n in range(1, GameState.DICE_SIDES + 1):
+		if event.is_action_pressed(StringName("move_%d" % n)):
+			move(n)
+			return
+
+
+func _on_clicked(screen_position: Vector2) -> void:
+	var steps := _steps_under(screen_position)
+	if steps > 0:
+		move(steps)
+
+
+func _on_hovered(screen_position: Vector2) -> void:
+	if not can_act() or presenter.session.state.phase != GameState.Phase.MOVE:
+		return
+	var steps := _steps_under(screen_position)
+	if steps == _preview_steps:
+		return
+	_preview_steps = steps
+	var state := presenter.session.state
+	presenter.board.set_preview(steps)
+	if steps > 0:
+		var parts: PackedStringArray = []
+		for cost in FuelRules.step_costs(state.path_colors(state.current, steps)):
+			parts.append(str(cost))
+		presenter.hud.set_message("Move %d: %s = %d cl" % [steps, " + ".join(parts), state.move_cost(state.current, steps)])
+	else:
+		presenter.hud.refresh(state, true)
+
+
+## How many squares ahead of the current car the square under the mouse is (0 if none or illegal).
+func _steps_under(screen_position: Vector2) -> int:
+	var session := presenter.session
+	if session == null or session.state.phase != GameState.Phase.MOVE:
+		return 0
+	var cam := rig.camera
+	var from := cam.project_ray_origin(screen_position)
+	var query := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(screen_position) * 500.0,
+		1 << (BoardView.SQUARE_PICK_LAYER - 1))
+	var hit := rig.get_world_3d().direct_space_state.intersect_ray(query)
+	var square := BoardView.square_of(hit.get("collider"))
+	if square < 0:
+		return 0
+	var steps := posmod(square - session.state.current_player().progress, session.track.size())
+	return steps if session.state.legal_steps().has(steps) else 0

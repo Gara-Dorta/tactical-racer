@@ -1,0 +1,119 @@
+class_name RacePresenter
+extends Node
+## Plays the session's events back on screen, one at a time: dice spins, car hops, messages.
+## The rules change instantly; this keeps the board and HUD in step with them, in order.
+## While `busy`, local input is ignored.
+
+signal idle
+
+const LANE_SPACING := 0.46
+
+var session: RaceSession
+var board: BoardView
+var hud: Hud
+var cars: Array[CarView] = []
+var busy := false
+
+var _queue: Array[Dictionary] = []
+
+
+func _init(p_board: BoardView, p_hud: Hud) -> void:
+	board = p_board
+	hud = p_hud
+
+
+## Builds the cars for a new session and starts listening to it.
+func begin(p_session: RaceSession) -> void:
+	clear()
+	session = p_session
+	session.events_applied.connect(present)
+	for i in session.config.seats.size():
+		var seat: Dictionary = session.config.seats[i]
+		var car := CarView.new()
+		car.name = "Car%d" % (i + 1)
+		board.add_child(car)
+		car.build(seat["color"], seat["helmet"])
+		car.place(car_spot(i, 0), board.travel_direction(0))
+		cars.append(car)
+	hud.set_fuel_capacity(session.config.start_fuel)
+	hud.show_game()
+
+
+func clear() -> void:
+	if session and session.events_applied.is_connected(present):
+		session.events_applied.disconnect(present)
+	session = null
+	for car in cars:
+		car.queue_free()
+	cars.clear()
+	_queue.clear()
+	board.clear_options()
+
+
+func present(events: Array[Dictionary]) -> void:
+	_queue.append_array(events)
+	if not busy:
+		_play()
+
+
+## Where a car sits on a square: each seat keeps its own lane, so cars sharing a square stand
+## side by side.
+func car_spot(player: int, progress: int) -> Vector3:
+	var lanes := session.config.seats.size()
+	var offset := (player - (lanes - 1) * 0.5) * LANE_SPACING
+	var forward := board.travel_direction(progress)
+	var side := Vector3(-forward.z, 0, forward.x)
+	return board.square_position(progress) + side * offset
+
+
+func _play() -> void:
+	busy = true
+	while not _queue.is_empty():
+		await _show(_queue.pop_front())
+	busy = false
+	var state := session.state if session else null
+	if state and state.phase != GameState.Phase.OVER:
+		hud.refresh(state, session.is_local_human(state.current))
+		if state.phase == GameState.Phase.MOVE:
+			_show_move_options()
+	idle.emit()
+
+
+func _show(event: Dictionary) -> void:
+	var state := session.state
+	match event["type"]:
+		"turn_started":
+			hud.refresh(state, false)
+		"dice_rolled":
+			await hud.animate_roll(event["value"])
+		"car_moved":
+			board.clear_options()
+			await _animate_move(event["player"], event["from"], event["to"])
+		"player_stranded":
+			hud.set_message("%s is out of petrol!" % state.players[event["player"]].name)
+			await get_tree().create_timer(1.2).timeout
+		"race_over":
+			var w: int = event["winner"]
+			hud.refresh(state, false)
+			hud.show_game_over("Nobody made it home. Everyone is out of petrol!" if w < 0
+				else "%s wins the %s!" % [state.players[w].name, session.track.name])
+
+
+func _show_move_options() -> void:
+	var state := session.state
+	var options := []
+	for steps in state.legal_steps():
+		options.append({"square": posmod(state.current_player().progress + steps, session.track.size()),
+			"steps": steps, "cost": state.move_cost(state.current, steps)})
+	board.show_options(options)
+
+
+func _animate_move(player: int, from: int, to: int) -> void:
+	var points: Array[Vector3] = []
+	var directions: Array[Vector3] = []
+	var colors: Array[int] = []
+	for progress in range(from + 1, to + 1):
+		points.append(car_spot(player, progress))
+		directions.append(board.travel_direction(progress))
+		colors.append(session.track.color_at(progress))
+	await cars[player].hop_along(points, directions, FuelRules.step_costs(colors))

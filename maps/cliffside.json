@@ -276,6 +276,20 @@
    "type": "tree",
    "x": -2.0,
    "z": -0.2
+  },
+  {
+   "type": "rubber_duck",
+   "x": -7.5,
+   "z": 9.0,
+   "rot": 34
+  },
+  {
+   "type": "seagull",
+   "x": 5.5,
+   "z": 3.5,
+   "radius": 7,
+   "height": 7,
+   "rot": 0
   }
  ]
 }
