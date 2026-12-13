@@ -33,8 +33,9 @@ The screenshot tool renders fixed views (setup, board, exit menu, orbit, car, on
 - `game/`: rules with no visuals. `Track` (circuit loaded from JSON), `FuelRules`, `GameState`
   (actions in, events out, save/load), `RaceConfig` (map, fuel, seats) and `RaceSession`
   (the authority: applies actions, rolls the dice, logs actions, broadcasts events).
-- `players/`: seat controllers. Only `LocalHumanController` exists; bots and online peers
-  subclass `PlayerController` and submit the same actions.
+- `players/`: seat controllers. `LocalHumanController` (mouse and keys) and `BotController`
+  (weighs squares gained against petrol left); online peers will subclass `PlayerController`
+  and submit the same actions.
 - `race/`: the main scene. `race.gd` composes everything, `RacePresenter` plays events back as
   animations, `LocalInput` turns mouse and keys into actions for the local player.
 - `board/`: the island board generated from the map, and `props/`, one file per prop type.

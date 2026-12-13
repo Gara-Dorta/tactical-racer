@@ -28,6 +28,7 @@ func _run() -> void:
 	await _test_setup_menu(race)
 	await _test_racing(race)
 	await _test_exit_menu(race)
+	await _test_bot_race(race)
 	print("smoke test: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -93,6 +94,24 @@ func _test_exit_menu(race: Race) -> void:
 	check(race.setup_menu.visible and race.session == null and race.presenter.cars.is_empty(),
 		"back to setup ends the race")
 	check(not race.presenter.busy, "nothing left playing after leaving the race")
+
+
+## Three bots race to the end with no help: checks the bots and the pacing between them.
+func _test_bot_race(race: Race) -> void:
+	var config := RaceConfig.local_hot_seat(3)
+	config.laps = 1
+	for seat in config.seats:
+		seat["controller"] = RaceConfig.CONTROLLER_BOT
+	var session := race.start_race(config)
+	var frames := 0
+	while session.state.phase != GameState.Phase.OVER and frames < 60000:
+		await process_frame
+		frames += 1
+	check(session.state.phase == GameState.Phase.OVER, "a race of bots reaches the finish on its own")
+	check(session.state.winner >= 0, "a bot wins (nobody strands themselves)")
+	var rolls := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "roll").size()
+	var moves := session.action_log.size() - rolls
+	check(rolls == moves, "every bot roll is followed by a move")
 
 
 func _settle(race: Race) -> void:

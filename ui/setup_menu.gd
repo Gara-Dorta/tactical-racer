@@ -6,11 +6,10 @@ extends CanvasLayer
 signal start_requested(config: RaceConfig)
 signal quit_requested
 
-## Until bots exist a race needs at least two people.
 const MIN_DRIVERS := 2
 const CONTROLLERS := [
-	{"id": RaceConfig.CONTROLLER_LOCAL_HUMAN, "label": "Human (this computer)", "enabled": true},
-	{"id": "bot", "label": "Bot (coming soon)", "enabled": false},
+	{"id": RaceConfig.CONTROLLER_LOCAL_HUMAN, "label": "Human (this computer)"},
+	{"id": RaceConfig.CONTROLLER_BOT, "label": "Bot"},
 ]
 
 var _maps: Array[Dictionary] = []
@@ -159,7 +158,6 @@ func _seat_row(index: int) -> HBoxContainer:
 	controller.custom_minimum_size = Vector2(230, 44)
 	for c in CONTROLLERS:
 		controller.add_item(c["label"])
-		controller.set_item_disabled(controller.item_count - 1, not c["enabled"])
 	controller.select(maxi(0, CONTROLLERS.map(func(c: Dictionary) -> String: return c["id"]).find(seat["controller"])))
 	controller.item_selected.connect(func(i: int) -> void: seat["controller"] = CONTROLLERS[i]["id"])
 	row.add_child(controller)

@@ -55,8 +55,10 @@ func show_game_over(text: String) -> void:
 
 
 ## can_act: the current player is a local human and nothing is animating.
-func refresh(state: GameState, can_act: bool) -> void:
+func refresh(session: RaceSession, can_act: bool) -> void:
+	var state := session.state
 	var p := state.current_player()
+	var human := session.is_local_human(state.current)
 	_turn_dot.color = p.color
 	_turn_label.text = "%s's turn · Lap %d/%d" % [p.name, state.lap_of(state.current), state.laps]
 	_fuel_label.text = "Fuel · %d cl" % p.fuel
@@ -66,11 +68,15 @@ func refresh(state: GameState, can_act: bool) -> void:
 	for i in state.players.size():
 		var other := state.players[i]
 		var status := "out of petrol" if other.stranded else "lap %d · %d cl" % [state.lap_of(i), other.fuel]
-		_standings.add_child(_player_row(other.color, other.name, status, i == state.current))
+		var driver := other.name if session.is_local_human(i) else other.name + " (bot)"
+		_standings.add_child(_player_row(other.color, driver, status, i == state.current))
 	_roll_button.disabled = not (can_act and state.phase == GameState.Phase.ROLL)
 	if state.phase == GameState.Phase.ROLL:
 		_dice_label.text = "–"
-		_message.text = "Roll the dice  (Space)"
+		_message.text = "Roll the dice  (Space)" if human else "%s is thinking…" % p.name
+	elif state.phase == GameState.Phase.MOVE and not human:
+		_dice_label.text = str(state.roll)
+		_message.text = "%s rolled %d and is picking a square…" % [p.name, state.roll]
 	elif state.phase == GameState.Phase.MOVE:
 		_dice_label.text = str(state.roll)
 		var legal := state.legal_steps()

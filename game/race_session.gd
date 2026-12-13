@@ -17,6 +17,11 @@ var controllers: Array[PlayerController] = []
 var roll_dice: Callable
 ## Every accepted action, in order, with the dice values filled in: enough to replay the race.
 var action_log: Array[Dictionary] = []
+## When true, controllers only hear about events once release_controllers() is called; the
+## race sets it so bots wait until the screen has finished showing the previous move.
+var hold_controllers := false
+
+var _pending_notices: Array[Callable] = []
 
 var _rng := RandomNumberGenerator.new()
 
@@ -55,21 +60,33 @@ func is_local_human(player: int) -> bool:
 	return controllers[player].is_local_human()
 
 
+## Lets controllers react to the events held back while hold_controllers is on.
+func release_controllers() -> void:
+	var notices := _pending_notices
+	_pending_notices = []
+	for notice in notices:
+		notice.call_deferred()
+
+
 func _broadcast(events: Array[Dictionary]) -> void:
-	events_applied.emit(events)
-	# Controllers hear about their turn after everyone has seen the events; deferred so a bot
-	# that answers straight away does not nest inside this call.
+	# Queue the notices before telling the presentation, which may release them straight away.
 	for event in events:
 		match event["type"]:
 			"turn_started":
-				controllers[event["player"]].on_turn_started.call_deferred(state, event["player"])
+				_pending_notices.append(controllers[event["player"]].on_turn_started.bind(state, event["player"]))
 			"dice_rolled":
-				controllers[event["player"]].on_dice_rolled.call_deferred(state, event["player"], event["value"])
+				_pending_notices.append(controllers[event["player"]].on_dice_rolled.bind(state, event["player"], event["value"]))
+	events_applied.emit(events)
+	# Deferred so a controller that answers straight away does not nest inside this call.
+	if not hold_controllers:
+		release_controllers()
 
 
 func _make_controller(kind: String) -> PlayerController:
 	match kind:
 		RaceConfig.CONTROLLER_LOCAL_HUMAN:
 			return LocalHumanController.new()
+		RaceConfig.CONTROLLER_BOT:
+			return BotController.new()
 	push_error("RaceSession: unknown controller kind %s, using a local human" % kind)
 	return LocalHumanController.new()

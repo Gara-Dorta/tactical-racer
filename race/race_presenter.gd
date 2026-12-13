@@ -28,6 +28,7 @@ func _init(p_board: BoardView, p_hud: Hud) -> void:
 func begin(p_session: RaceSession) -> void:
 	clear()
 	session = p_session
+	session.hold_controllers = true
 	session.events_applied.connect(present)
 	for i in session.config.seats.size():
 		var seat: Dictionary = session.config.seats[i]
@@ -80,9 +81,11 @@ func _play() -> void:
 	busy = false
 	var state := session.state if session else null
 	if state and state.phase != GameState.Phase.OVER:
-		hud.refresh(state, session.is_local_human(state.current))
+		hud.refresh(session, session.is_local_human(state.current))
 		if state.phase == GameState.Phase.MOVE:
 			_show_move_options()
+	if session:
+		session.release_controllers()
 	idle.emit()
 
 
@@ -90,7 +93,7 @@ func _show(event: Dictionary) -> void:
 	var state := session.state
 	match event["type"]:
 		"turn_started":
-			hud.refresh(state, false)
+			hud.refresh(session, false)
 		"dice_rolled":
 			await hud.animate_roll(event["value"])
 		"car_moved":
@@ -101,7 +104,7 @@ func _show(event: Dictionary) -> void:
 			await get_tree().create_timer(1.2, false).timeout
 		"race_over":
 			var w: int = event["winner"]
-			hud.refresh(state, false)
+			hud.refresh(session, false)
 			hud.show_game_over("Nobody made it home. Everyone is out of petrol!" if w < 0
 				else "%s wins the %s!" % [state.players[w].name, session.track.name])
 

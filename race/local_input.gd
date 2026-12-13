@@ -68,7 +68,7 @@ func _on_hovered(screen_position: Vector2) -> void:
 			parts.append(str(cost))
 		presenter.hud.set_message("Move %d: %s = %d cl" % [steps, " + ".join(parts), state.move_cost(state.current, steps)])
 	else:
-		presenter.hud.refresh(state, true)
+		presenter.hud.refresh(presenter.session, true)
 
 
 ## How many squares ahead of the current car the square under the mouse is (0 if none or illegal).

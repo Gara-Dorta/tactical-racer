@@ -3,8 +3,9 @@ extends Resource
 ## Everything chosen before a race starts: the map, laps, petrol and who sits in each seat.
 ## The setup menu (or later an online lobby) fills one in; RaceSession plays it.
 
-## Seat controller kinds. Only local humans exist so far; "bot" and "network" come later.
+## Seat controller kinds; "network" comes later.
 const CONTROLLER_LOCAL_HUMAN := "local_human"
+const CONTROLLER_BOT := "bot"
 
 const MAX_SEATS := 4
 ## Car paint and helmet pairs a driver can pick from.

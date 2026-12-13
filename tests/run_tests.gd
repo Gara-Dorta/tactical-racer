@@ -18,6 +18,8 @@ func _initialize() -> void:
 	_test_stranded()
 	_test_save_and_load()
 	_test_session_rolls_the_dice()
+	_test_session_holds_controllers()
+	_test_bot_choices()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -170,3 +172,37 @@ func _test_session_rolls_the_dice() -> void:
 	check(session.submit({"type": "move", "player": 0, "steps": 2}), "session applies a move")
 	check(session.action_log.size() == 2 and session.action_log[0]["value"] == 4, "accepted actions are logged")
 	check(heard.size() == 4, "every event is broadcast")
+
+
+func _test_session_holds_controllers() -> void:
+	var config := RaceConfig.local_hot_seat(2)
+	var session := RaceSession.new(config, _small_track())
+	session.hold_controllers = true
+	session.start()
+	check(session._pending_notices.size() == 1, "turn notice held until the screen catches up")
+	session.release_controllers()
+	check(session._pending_notices.is_empty(), "release hands held notices to the controllers")
+
+
+## A 6-square loop, 0 Y, 1 Y, 2 Y, 3 B, 4 Y, 5 R, for bot decisions.
+func _bot_game(fuel: int, roll: int, progress := 0, laps := 3) -> GameState:
+	var colors := "YYYBYR"
+	var squares := []
+	var cells := [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1]]
+	for i in colors.length():
+		squares.append({"x": cells[i][0], "z": cells[i][1], "color": colors[i]})
+	var g := _game(Track.from_dict({"laps": laps, "squares": squares}), fuel, 1)
+	g.players[0].progress = progress
+	_roll(g, roll)
+	return g
+
+
+func _test_bot_choices() -> void:
+	check(BotController.choose_steps(_bot_game(100, 5)) == 5, "with plenty of petrol the bot goes all the way")
+	check(BotController.choose_steps(_bot_game(3, 5)) == 2, "short of petrol it stops before the blue square")
+	check(BotController.choose_steps(_bot_game(100, 6, 2, 1)) == 4, "it takes the move that finishes the race")
+	# 2 cl left, roll 2 from square 3: Y costs 0, then R costs 1 and leaves 1 cl for the Y after it.
+	var g := _bot_game(2, 2, 3)
+	var choice := BotController.choose_steps(g)
+	var fuel_after := 2 - g.move_cost(0, choice)
+	check(fuel_after >= Track.cost_of(g.track.color_at(3 + choice + 1)), "it never strands itself when it can avoid it")
