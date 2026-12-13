@@ -47,6 +47,8 @@ func _ready() -> void:
 	hud.camera_requested.connect(rig.run_action)
 	setup_menu.start_requested.connect(_start_from_menu)
 	setup_menu.quit_requested.connect(quit_game)
+	setup_menu.map_selected.connect(_preview_map)
+	setup_menu.page_changed.connect(func(_p: SetupMenu.Page) -> void: _frame_menu_view())
 	exit_menu.restart_requested.connect(restart_race)
 	exit_menu.setup_requested.connect(show_setup)
 	exit_menu.quit_requested.connect(quit_game)
@@ -79,8 +81,35 @@ func show_setup() -> void:
 	exit_menu.enabled = false
 	presenter.clear()
 	hud.hide_game()
-	setup_menu.open(session.config if session else RaceConfig.load_last())
+	var config := session.config if session else RaceConfig.load_last()
 	session = null
+	setup_menu.open(config)
+	_frame_menu_view()
+
+
+## Shows circuit `path` behind the menu.
+func _preview_map(path: String) -> void:
+	if path != _map_path:
+		_load_map(path)
+		presenter.board = board
+	_frame_menu_view()
+
+
+## Frames the whole circuit: centred on the title screen, to the right of the side panel
+## during the local game steps.
+func _frame_menu_view() -> void:
+	rig.reset_view()
+	if setup_menu.page == SetupMenu.Page.TITLE:
+		return
+	var view := get_viewport().get_visible_rect().size
+	var free_width := view.x - SetupMenu.SIDE_PANEL_WIDTH
+	if free_width < SetupMenu.SIDE_PANEL_WIDTH * 0.5 or view.y <= 0.0:
+		return  # Too narrow (or no window, in headless tests) to keep the map clear of the panel.
+	# Zoom out so the circuit fits the free part of the screen, then slide it right.
+	var zoom := rig.home_zoom * maxf(1.0, view.x / free_width)
+	var shift := SetupMenu.SIDE_PANEL_WIDTH * 0.5 * zoom / view.y
+	var yaw := CameraRig.ISO_YAW
+	rig.frame(rig.home_target - Vector3(cos(yaw), 0, -sin(yaw)) * shift, zoom)
 
 
 func _start_from_menu(config: RaceConfig) -> void:

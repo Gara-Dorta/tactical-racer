@@ -37,7 +37,25 @@ func _test_setup_menu(race: Race) -> void:
 	var menu := race.setup_menu
 	check(menu.visible and race.session == null, "the game opens on the setup menu")
 	check(not race.exit_menu.enabled, "no exit menu on the setup screen")
+	check(menu.page == SetupMenu.Page.TITLE and menu._title_panel.visible, "the menu opens on the title screen")
+	menu._coming_soon("soon")
+	check(menu.page == SetupMenu.Page.TITLE and menu._title_note.text == "soon", "placeholder buttons only show a note")
 	menu.open(RaceConfig.local_hot_seat(2))
+	menu.go_to(SetupMenu.Page.CIRCUIT)
+	check(menu._side_panel.visible and not menu._title_panel.visible, "a local game is set up in the side panel")
+	var other := 1 - menu.map_index
+	menu.select_map(other)
+	check(race.track.name == menu.maps[other]["name"], "picking a circuit shows it")
+	check(menu._laps.value == menu.maps[other]["laps"], "picking a circuit resets the laps to its default")
+	menu._next()
+	check(menu.page == SetupMenu.Page.DRIVERS, "next goes to the drivers")
+	menu._next()
+	check(menu.page == SetupMenu.Page.OPTIONS, "then to the race options")
+	menu._back()
+	menu._back()
+	menu._back()
+	check(menu.page == SetupMenu.Page.TITLE, "back goes step by step to the title screen")
+	menu.select_map(1 - other)
 	menu._set_count(3)
 	menu._laps.value = 2
 	menu._fuel.value = 90

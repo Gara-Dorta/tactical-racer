@@ -4,11 +4,12 @@ extends SceneTree
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- board car
 ##   ... -- map:mirage_mesa board props     (another map; images get the map name as a prefix)
-## Views: setup, board, exit, orbit, car, props (one image per prop type). No names = all views.
+## Views: setup (title screen), circuit, drivers, options (the local game steps), board, exit,
+## orbit, car, props (one image per prop type). No names = all views.
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "board", "exit", "orbit", "car", "props"]
+const ALL_VIEWS := ["setup", "circuit", "drivers", "options", "board", "exit", "orbit", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -39,6 +40,13 @@ func _run() -> void:
 	await _frames(20)
 	if views.has("setup"):
 		await _save("setup")
+	for step in ["circuit", "drivers", "options"]:
+		if views.has(step):
+			race.setup_menu.go_to(SetupMenu.Page[step.to_upper()])
+			if step == "circuit" and _map_path != "":
+				race.setup_menu.select_map(race.setup_menu.maps.map(func(m: Dictionary) -> String: return m["path"]).find(_map_path))
+			await _frames(30)
+			await _save(step)
 	await _play_scripted_race()
 	if views.has("board"):
 		await _frames(40)

@@ -9,8 +9,11 @@ flatpak run org.godotengine.Godot --path .            # play
 flatpak run org.godotengine.Godot --path . --editor   # open the editor
 ```
 
-The game opens on the setup screen (circuit, laps, starting petrol, drivers); it remembers the
-last setup. Esc or the Menu button pauses with Resume, Restart race, Back to setup and Quit game.
+The game opens on a title screen. Create local game sets a race up in three steps: the circuit
+(shown in full beside the menu), the drivers (name, colour, human or bot), then laps and
+starting petrol. It remembers the last setup. Create online game, Join online game and Create
+new circuit are placeholders for now. Esc or the Menu button pauses with Resume, Restart race,
+Back to setup and Quit game.
 
 Controls: Space rolls, click a lit square (or press 1-6) to move. Left-drag orbits the camera,
 the wheel or +/- zooms, right-drag, WASD or the arrows pan, Q/E turn 45°, R snaps back to the
@@ -26,7 +29,7 @@ flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd [
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- map:mirage_mesa board props
 ```
 
-The screenshot tool renders fixed views (setup, board, exit menu, orbit, car, one per prop) to
+The screenshot tool renders fixed views (title screen, the three setup steps, board, exit menu, orbit, car, one per prop) to
 `screenshots/`, with fixed dice so images compare between runs. It needs a display. `map:<name>`
 renders another map, with the map name as a prefix on the images.
 

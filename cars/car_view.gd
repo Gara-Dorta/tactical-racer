@@ -90,9 +90,13 @@ func _hop_step(t: float, start: Vector3, target: Vector3, from_yaw: float, to_ya
 func _process(delta: float) -> void:
 	if _bobble == null:
 		return
-	# A damped spring keeps the helmet wobbling after every hop.
-	_wobble_velocity += (-_wobble * 90.0 - _wobble_velocity * 7.0) * delta
-	_wobble += _wobble_velocity * delta
+	# A damped spring keeps the helmet wobbling after every hop. It is stepped in slices of at
+	# most 1/60 s: one big step (a slow frame, or a sped-up test) would make it blow up.
+	var steps := ceili(delta * 60.0)
+	var dt := delta / maxi(steps, 1)
+	for i in steps:
+		_wobble_velocity += (-_wobble * 90.0 - _wobble_velocity * 7.0) * dt
+		_wobble += _wobble_velocity * dt
 	_bobble.rotation = Vector3(_wobble.x, 0.0, _wobble.y)
 
 
