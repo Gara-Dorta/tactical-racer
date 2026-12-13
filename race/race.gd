@@ -96,11 +96,11 @@ func _preview_map(path: String) -> void:
 	_frame_menu_view()
 
 
-## Frames the whole circuit: centred on the title screen, to the right of the side panel
-## during the local game steps.
+## Frames the whole circuit: centred on the title and settings screens, to the right of the
+## side panel during the local game steps.
 func _frame_menu_view() -> void:
 	rig.reset_view()
-	if setup_menu.page == SetupMenu.Page.TITLE:
+	if not SetupMenu.STEPS.has(setup_menu.page):
 		return
 	var view := get_viewport().get_visible_rect().size
 	var free_width := view.x - SetupMenu.SIDE_PANEL_WIDTH

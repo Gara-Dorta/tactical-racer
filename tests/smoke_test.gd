@@ -41,6 +41,11 @@ func _test_setup_menu(race: Race) -> void:
 	check(menu.page == SetupMenu.Page.TITLE and menu._title_panel.visible, "the menu opens on the title screen")
 	menu._coming_soon("soon")
 	check(menu.page == SetupMenu.Page.TITLE and menu._title_note.text == "soon", "placeholder buttons only show a note")
+	menu.go_to(SetupMenu.Page.SETTINGS)
+	check(menu._settings_panel.visible and not menu._title_panel.visible and not menu._side_panel.visible,
+		"settings has its own screen")
+	check(menu._language_buttons.size() == SetupMenu.LANGUAGES.size(), "settings offers every language")
+	menu.go_to(SetupMenu.Page.TITLE)
 	menu.open(RaceConfig.local_hot_seat(2))
 	menu.go_to(SetupMenu.Page.CIRCUIT)
 	check(menu._side_panel.visible and not menu._title_panel.visible, "a local game is set up in the side panel")
@@ -151,7 +156,7 @@ func _test_spanish(race: Race) -> void:
 	await process_frame
 	race.show_setup()
 	var menu := race.setup_menu
-	for page in [SetupMenu.Page.TITLE, SetupMenu.Page.CIRCUIT, SetupMenu.Page.DRIVERS, SetupMenu.Page.OPTIONS]:
+	for page in [SetupMenu.Page.TITLE, SetupMenu.Page.SETTINGS, SetupMenu.Page.CIRCUIT, SetupMenu.Page.DRIVERS, SetupMenu.Page.OPTIONS]:
 		menu.go_to(page)
 		await process_frame
 		_check_translated(menu, english, "setup page %d" % page)

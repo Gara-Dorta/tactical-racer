@@ -1,7 +1,7 @@
 class_name SetupMenu
 extends CanvasLayer
 ## The screens before a race. A title screen (local game, online games, circuit editor; the
-## last three are placeholders for now), then setting up a local game in three steps:
+## last three are placeholders for now), a settings screen (language), then setting up a local game in three steps:
 ## circuit, drivers, race options. While choosing, the chosen circuit is shown in full beside
 ## the panel (the scene loads it when `map_selected` fires). Emits a finished RaceConfig; it
 ## never starts races itself.
@@ -17,10 +17,10 @@ signal map_selected(path: String)
 ## A different page is showing; the scene moves the camera clear of the side panel.
 signal page_changed(page: Page)
 
-enum Page { TITLE, CIRCUIT, DRIVERS, OPTIONS }
+enum Page { TITLE, SETTINGS, CIRCUIT, DRIVERS, OPTIONS }
 const STEPS := [Page.CIRCUIT, Page.DRIVERS, Page.OPTIONS]
 const STEP_NAMES := {Page.CIRCUIT: "Circuit", Page.DRIVERS: "Drivers", Page.OPTIONS: "Race"}
-## Languages offered on the title screen, each named in itself.
+## Languages offered on the settings screen, each named in itself.
 const LANGUAGES := [{"locale": "en", "name": "English"}, {"locale": "es", "name": "Español"}]
 ## Width of the side panel during the local game steps; the scene keeps the map clear of it.
 const SIDE_PANEL_WIDTH := 600.0
@@ -43,6 +43,7 @@ var map_index := 0
 var _root: Control
 var _title_panel: PanelContainer
 var _title_note: Label
+var _settings_panel: PanelContainer
 var _language_buttons: Array[Button] = []
 var _side_panel: PanelContainer
 var _step_tabs: Array[Button] = []
@@ -66,6 +67,7 @@ func _ready() -> void:
 	add_child(_root)
 	_find_maps()
 	_build_title()
+	_build_settings()
 	_build_side_panel()
 	_show(Page.TITLE)
 
@@ -145,7 +147,8 @@ func _show(to: Page) -> void:
 	var changed := to != page
 	page = to
 	_title_panel.visible = to == Page.TITLE
-	_side_panel.visible = to != Page.TITLE
+	_settings_panel.visible = to == Page.SETTINGS
+	_side_panel.visible = STEPS.has(to)
 	for p in _pages:
 		_pages[p].visible = p == to
 	var step := STEPS.find(to)
@@ -186,19 +189,34 @@ func _build_title() -> void:
 	box.add_child(_wide(UiKit.button("Create online game", _coming_soon.bind("Online games are coming soon."))))
 	box.add_child(_wide(UiKit.button("Join online game", _coming_soon.bind("Online games are coming soon."))))
 	box.add_child(_wide(UiKit.button("Create new circuit", _coming_soon.bind("The circuit editor is coming soon."))))
+	box.add_child(_wide(UiKit.button("Settings", go_to.bind(Page.SETTINGS))))
 	box.add_child(_wide(UiKit.button("Quit", func() -> void: quit_requested.emit())))
 	_title_note = UiKit.label("", &"Small")
 	_title_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_title_note)
+
+
+# --- Settings -------------------------------------------------------------------------------
+
+func _build_settings() -> void:
+	_settings_panel = UiKit.center_panel(_root)
+	var box := UiKit.vbox(14)
+	box.custom_minimum_size = Vector2(460, 0)
+	_settings_panel.add_child(box)
+	box.add_child(UiKit.label("Settings", &"Title"))
 	var languages := UiKit.hbox(8)
-	languages.alignment = BoxContainer.ALIGNMENT_CENTER
 	for language in LANGUAGES:
-		var b := UiKit.button(language["name"], _set_language.bind(language["locale"]), 110)
+		var b := UiKit.button(language["name"], _set_language.bind(language["locale"]), 0)
 		b.toggle_mode = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Always in its own language.
 		_language_buttons.append(b)
 		languages.add_child(b)
-	box.add_child(languages)
+	box.add_child(UiKit.field("Language", languages))
+	var actions := UiKit.hbox(12)
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_child(UiKit.button("Back", go_to.bind(Page.TITLE), 150))
+	box.add_child(actions)
 
 
 func _set_language(locale: String) -> void:
