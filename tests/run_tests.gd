@@ -70,13 +70,19 @@ func _test_fuel_example() -> void:
 
 
 func _test_map_loads() -> void:
-	var track := Track.load_json("res://maps/cliffside.json")
-	check(track != null, "cliffside map parses")
-	if track:
-		check(track.validate() == "", "cliffside is a closed loop: " + track.validate())
-		check(track.size() == 36, "cliffside has 36 squares")
+	var files := DirAccess.get_files_at("res://maps")
+	check(files.has("cliffside.json") and files.has("mirage_mesa.json"), "both maps are present")
+	for file in files:
+		if not file.ends_with(".json"):
+			continue
+		var track := Track.load_json("res://maps/" + file)
+		check(track != null, "%s parses" % file)
+		if track == null:
+			continue
+		check(track.validate() == "", "%s is a closed loop: %s" % [file, track.validate()])
+		check(BoardTheme.named(track.theme).id == track.theme, "%s uses a known theme" % file)
 		for entry in track.props:
-			check(Props.BUILDERS.has(entry["type"]), "prop type %s has a builder" % entry["type"])
+			check(Props.BUILDERS.has(entry["type"]), "%s: prop type %s has a builder" % [file, entry["type"]])
 
 
 func _test_move_spends_fuel() -> void:

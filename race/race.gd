@@ -6,6 +6,7 @@ extends Node3D
 
 const WORLD_SCENE := preload("res://world/world.tscn")
 
+var world: Node3D
 var track: Track
 var session: RaceSession
 var board: BoardView
@@ -20,7 +21,8 @@ var _map_path := ""
 
 
 func _ready() -> void:
-	add_child(WORLD_SCENE.instantiate())
+	world = WORLD_SCENE.instantiate()
+	add_child(world)
 	rig = CameraRig.new()
 	rig.name = "Camera"
 	add_child(rig)
@@ -100,5 +102,6 @@ func _load_map(path: String) -> void:
 	board.name = "Board"
 	add_child(board)
 	board.build(track)
+	world.apply_theme(board.theme)
 	rig.set_home(Vector3(0, 0, 2), board.extent() * 0.5)
 	_map_path = path

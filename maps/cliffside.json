@@ -1,5 +1,6 @@
 {
  "name": "Cliffside Circuit",
+ "theme": "island",
  "laps": 3,
  "squares": [
   {

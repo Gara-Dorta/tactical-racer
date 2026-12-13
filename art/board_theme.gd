@@ -1,0 +1,52 @@
+class_name BoardTheme
+extends RefCounted
+## The look of a map's setting: the plateau the circuit sits on, what surrounds it, and the
+## sky and sun. A map file picks one by name with "theme"; add a preset in named() for more.
+
+var id := "island"
+## Plateau: top surface, its rim, and the cliff with a darker band of rock.
+var top := Palette.GRASS
+var rim := Palette.SAND
+var cliff := Palette.CLIFF
+var cliff_band := Palette.CLIFF_BAND
+## Second band of rock, lower down; transparent for none.
+var cliff_band_low := Color(0, 0, 0, 0)
+## The ground or water around the plateau, a lighter ring next to it, and the edge line.
+var base := Palette.SEA
+var base_roughness := 0.12
+var base_metallic := 0.05
+var near_base := Palette.SHALLOWS
+var edge := Palette.FOAM
+## Sky and sun.
+var sky_top := Color("6fb6e6")
+var sky_horizon := Color("cfe8ff")
+var sky_ground := Palette.SEA
+var sun_color := Color("fff4e0")
+var sun_energy := 1.45
+
+
+static func named(theme_id: String) -> BoardTheme:
+	var t := BoardTheme.new()
+	match theme_id:
+		"desert":
+			t.id = "desert"
+			t.top = Palette.DESERT_TOP
+			t.rim = Palette.DESERT_RIM
+			t.cliff = Palette.DESERT_CLIFF
+			t.cliff_band = Palette.DESERT_BAND
+			t.cliff_band_low = Palette.DESERT_BAND_LOW
+			t.base = Palette.DESERT_FLOOR
+			t.base_roughness = 0.95
+			t.base_metallic = 0.0
+			t.near_base = Palette.DESERT_NEAR
+			t.edge = Palette.DESERT_EDGE
+			t.sky_top = Color("7fb8e0")
+			t.sky_horizon = Color("ffe1b0")
+			t.sky_ground = Palette.DESERT_FLOOR
+			t.sun_color = Color("ffe2b8")
+			t.sun_energy = 1.6
+		"island", "":
+			pass
+		_:
+			push_warning("BoardTheme: unknown theme %s, using island" % theme_id)
+	return t

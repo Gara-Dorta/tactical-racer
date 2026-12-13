@@ -6,7 +6,7 @@ extends RefCounted
 static func build(_entry: Dictionary, _rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var duck := Motion.make(Motion.Kind.BOB, 0.06, 1.6)
-	duck.position.y = BoardView.SEA_LEVEL + 0.05
+	duck.position.y = BoardView.BASE_LEVEL + 0.05
 	root.add_child(duck)
 	var body := MeshKit.sphere(duck, 0.6, Vector3(0, 0.2, 0), Palette.DUCK, 0.3)
 	body.scale = Vector3(1.0, 0.65, 1.3)

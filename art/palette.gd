@@ -30,6 +30,16 @@ const SEA := Color("2c86a8")
 const SHALLOWS := Color("4fb3cc")
 const FOAM := Color("e6f4f7")
 
+# Desert: mesa, rock bands and the dunes around it.
+const DESERT_TOP := Color("d6a06a")
+const DESERT_RIM := Color("b47a46")
+const DESERT_CLIFF := Color("b85b30")
+const DESERT_BAND := Color("8a3f22")
+const DESERT_BAND_LOW := Color("e08a52")
+const DESERT_FLOOR := Color("f0c98a")
+const DESERT_NEAR := Color("e9bb78")
+const DESERT_EDGE := Color("b8743f")
+
 # Scenery.
 const CONCRETE := Color("c9ced2")
 const OFF_WHITE := Color("f6f1e8")
@@ -49,6 +59,17 @@ const BEAK := Color("f08a24")
 const GULL_BEAK := Color("f4a259")
 const DICE_FACE := Color("fbfaf7")
 const DICE_PIP := Color("d63a2f")
+const CACTUS := Color("4f8f4a")
+const CACTUS_LIGHT := Color("6fae5c")
+const FLOWER := Color("ff6fa8")
+const ROCK := Color("b5653a")
+const ROCK_DARK := Color("8a4527")
+const CAMEL := Color("d9a35f")
+const CAMEL_DARK := Color("a8733a")
+const TUMBLEWEED := Color("a47a45")
+const PUMP := Color("3b3f45")
+const VULTURE := Color("3a2f2b")
+const VULTURE_HEAD := Color("e8a0a0")
 const CROWD := [Color("ff5a4e"), Color("3d8bfd"), Color("ffd23f"), Color("a855f7"), Color("ffffff"), Color("4d9a3f")]
 
 # Cars.

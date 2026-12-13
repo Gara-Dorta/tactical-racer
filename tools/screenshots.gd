@@ -3,6 +3,7 @@ extends SceneTree
 ## Needs a display (it renders a real window), so do not pass --headless:
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- board car
+##   ... -- map:mirage_mesa board props     (another map; images get the map name as a prefix)
 ## Views: setup, board, exit, orbit, car, props (one image per prop type). No names = all views.
 ## Images go to res://screenshots/ (ignored by git).
 
@@ -12,6 +13,8 @@ const ALL_VIEWS := ["setup", "board", "exit", "orbit", "car", "props"]
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
 var race: Race
+var _prefix := ""
+var _map_path := ""
 
 
 func _initialize() -> void:
@@ -19,9 +22,17 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var views: Array = OS.get_cmdline_user_args()
+	var views: Array = []
+	var map := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("map:"):
+			map = arg.trim_prefix("map:")
+		else:
+			views.append(arg)
 	if views.is_empty():
 		views = ALL_VIEWS
+	_prefix = map + "_" if map != "" else ""
+	_map_path = "res://maps/%s.json" % map if map != "" else ""
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	race = load("res://race/race.tscn").instantiate()
 	root.add_child(race)
@@ -62,7 +73,10 @@ func _run() -> void:
 ## Three players take a few turns with fixed dice; leaves player 1 choosing a move of 5,
 ## with a 3-square path previewed.
 func _play_scripted_race() -> void:
-	var session := race.start_race(RaceConfig.local_hot_seat(3))
+	var config := RaceConfig.local_hot_seat(3)
+	if _map_path != "":
+		config.map_path = _map_path
+	var session := race.start_race(config)
 	var dice := DICE.duplicate()
 	session.roll_dice = func() -> int: return dice.pop_front()
 	for i in 3:
@@ -96,6 +110,6 @@ func _frames(count: int) -> void:
 
 func _save(view: String) -> void:
 	await RenderingServer.frame_post_draw
-	var path := "%s/%s.png" % [OUT_DIR, view]
+	var path := "%s/%s%s.png" % [OUT_DIR, _prefix, view]
 	root.get_viewport().get_texture().get_image().save_png(path)
 	print("  " + path)

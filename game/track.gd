@@ -14,6 +14,8 @@ var colors: Array[int] = []
 var cells: Array[Vector2i] = []
 ## Scenery entries straight from the map file; only the view layer reads them.
 var props: Array = []
+## Name of the setting's look (see BoardTheme), e.g. "island" or "desert".
+var theme: String = "island"
 
 
 ## Petrol cost of a single square colour: yellow 0, red 1, blue 2 cl.
@@ -42,6 +44,7 @@ static func from_dict(data: Dictionary) -> Track:
 		track.cells.append(Vector2i(int(entry["x"]), int(entry["z"])))
 		track.colors.append(int(COLOR_CODES.get(str(entry["color"]), SquareColor.YELLOW)))
 	track.props = data.get("props", [])
+	track.theme = str(data.get("theme", track.theme))
 	return track
 
 

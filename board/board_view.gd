@@ -1,13 +1,15 @@
 class_name BoardView
 extends Node3D
-## Builds the circuit as an island diorama from a Track: sea, cliffs, grass, asphalt, kerbs,
-## the coloured squares and the map's props. Also shows which squares a player can move to.
+## Builds the circuit as a diorama from a Track: a plateau with cliffs (an island in the sea, a
+## desert mesa, ... as the map's theme says), asphalt, kerbs, the coloured squares and the props.
+## Also shows which squares a player can move to.
 ## Everything is generated from the map data, so a map builder only has to write the JSON.
 
 const TILE := 2.0
 const TILE_TOP := 0.15
 const CLIFF_HEIGHT := 3.0
-const SEA_LEVEL := -CLIFF_HEIGHT
+## Height of the sea or ground around the plateau.
+const BASE_LEVEL := -CLIFF_HEIGHT
 const ISLAND_MARGIN := 3.5 * TILE
 const SQUARE_PICK_LAYER := 2
 const SQUARE_COLORS := {
@@ -17,6 +19,7 @@ const SQUARE_COLORS := {
 }
 
 var track: Track
+var theme: BoardTheme
 ## Built props grouped by their map type, e.g. props_by_type["lighthouse"] = [Node3D].
 var props_by_type := {}
 
@@ -31,6 +34,7 @@ var _mat_path: StandardMaterial3D
 
 func build(p_track: Track) -> void:
 	track = p_track
+	theme = BoardTheme.named(track.theme)
 	_lo = Vector2(track.cells[0])
 	_hi = _lo
 	for cell in track.cells:
@@ -125,19 +129,21 @@ func _overlay_material(color: Color) -> StandardMaterial3D:
 
 func _build_island(half: Vector2) -> void:
 	var root := Node3D.new()
-	root.name = "Island"
+	root.name = "Plateau"
 	add_child(root)
 	var w := half.x * 2
 	var d := half.y * 2
-	var sea := MeshKit.box(root, Vector3(600, 0.1, 600), Vector3(0, SEA_LEVEL - 0.05, 0), Palette.SEA)
-	sea.material_override = MeshKit.mat(Palette.SEA, 0.12, 0.05)
-	MeshKit.box(root, Vector3(w + 14, 0.1, d + 14), Vector3(0, SEA_LEVEL, 0), Palette.SHALLOWS, 0.15)
-	MeshKit.box(root, Vector3(w + 2.4, 0.1, d + 2.4), Vector3(0, SEA_LEVEL + 0.02, 0), Palette.FOAM, 0.5)
-	# Cliff with a darker band of rock half way down, then sand and grass on top.
-	MeshKit.box(root, Vector3(w + 0.8, CLIFF_HEIGHT, d + 0.8), Vector3(0, -CLIFF_HEIGHT * 0.5 - 0.1, 0), Palette.CLIFF, 0.95)
-	MeshKit.box(root, Vector3(w + 0.9, 0.35, d + 0.9), Vector3(0, -CLIFF_HEIGHT * 0.55, 0), Palette.CLIFF_BAND, 0.95)
-	MeshKit.box(root, Vector3(w + 0.8, 0.2, d + 0.8), Vector3(0, -0.12, 0), Palette.SAND, 0.9)
-	MeshKit.box(root, Vector3(w - 0.6, 0.2, d - 0.6), Vector3(0, -0.1, 0), Palette.GRASS, 0.95)
+	var base := MeshKit.box(root, Vector3(600, 0.1, 600), Vector3(0, BASE_LEVEL - 0.05, 0), theme.base)
+	base.material_override = MeshKit.mat(theme.base, theme.base_roughness, theme.base_metallic)
+	MeshKit.box(root, Vector3(w + 14, 0.1, d + 14), Vector3(0, BASE_LEVEL, 0), theme.near_base, maxf(theme.base_roughness, 0.15))
+	MeshKit.box(root, Vector3(w + 2.4, 0.1, d + 2.4), Vector3(0, BASE_LEVEL + 0.02, 0), theme.edge, maxf(theme.base_roughness, 0.5))
+	# Cliff with bands of darker rock, then the rim and the top surface.
+	MeshKit.box(root, Vector3(w + 0.8, CLIFF_HEIGHT, d + 0.8), Vector3(0, -CLIFF_HEIGHT * 0.5 - 0.1, 0), theme.cliff, 0.95)
+	MeshKit.box(root, Vector3(w + 0.9, 0.35, d + 0.9), Vector3(0, -CLIFF_HEIGHT * 0.55, 0), theme.cliff_band, 0.95)
+	if theme.cliff_band_low.a > 0.0:
+		MeshKit.box(root, Vector3(w + 0.9, 0.25, d + 0.9), Vector3(0, -CLIFF_HEIGHT * 0.82, 0), theme.cliff_band_low, 0.95)
+	MeshKit.box(root, Vector3(w + 0.8, 0.2, d + 0.8), Vector3(0, -0.12, 0), theme.rim, 0.9)
+	MeshKit.box(root, Vector3(w - 0.6, 0.2, d - 0.6), Vector3(0, -0.1, 0), theme.top, 0.95)
 
 
 func _build_track() -> void:

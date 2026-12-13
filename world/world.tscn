@@ -1,4 +1,6 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://world/world.gd" id="1_world"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.4353, 0.7137, 0.902, 1)
@@ -20,6 +22,7 @@ ssao_radius = 1.2
 ssao_intensity = 1.5
 
 [node name="World" type="Node3D"]
+script = ExtResource("1_world")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")

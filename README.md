@@ -23,10 +23,12 @@ flatpak run org.godotengine.Godot --headless --path . --import   # once, after a
 flatpak run org.godotengine.Godot --headless --path . --script res://tests/run_tests.gd
 flatpak run org.godotengine.Godot --headless --path . --script res://tests/smoke_test.gd
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd [-- board car props]
+flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- map:mirage_mesa board props
 ```
 
 The screenshot tool renders fixed views (setup, board, exit menu, orbit, car, one per prop) to
-`screenshots/`, with fixed dice so images compare between runs. It needs a display.
+`screenshots/`, with fixed dice so images compare between runs. It needs a display. `map:<name>`
+renders another map, with the map name as a prefix on the images.
 
 ## Layout
 
@@ -38,11 +40,13 @@ The screenshot tool renders fixed views (setup, board, exit menu, orbit, car, on
   and submit the same actions.
 - `race/`: the main scene. `race.gd` composes everything, `RacePresenter` plays events back as
   animations, `LocalInput` turns mouse and keys into actions for the local player.
-- `board/`: the island board generated from the map, and `props/`, one file per prop type.
+- `board/`: the board generated from the map (a plateau whose look comes from the map's theme),
+  and `props/`, one file per prop type.
 - `cars/`, `camera/`: the bobblehead car and the orbit camera.
-- `art/`: `Palette` (every colour), `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
+- `art/`: `Palette` (every colour), `BoardTheme` (a setting's ground, cliffs, sky and sun),
+  `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
 - `ui/`: the in-race HUD, `SetupMenu`, `ExitMenu`, `UiKit` (shared widget builders) and
-  `theme.tres`. `world/world.tscn`: sky, ambient light and sun.
+  `theme.tres`. `world/`: sky, ambient light and sun, recoloured per theme.
 - `assets/fonts/`: Lilita One (SIL Open Font License, see `OFL.txt`).
-- `maps/*.json`: circuits (squares with grid position and colour, plus props), the format a map
-  builder will write.
+- `maps/*.json`: circuits (name, theme, laps, squares with grid position and colour, plus props),
+  the format a map builder will write. Cliffside Circuit (island) and Mirage Mesa (desert).

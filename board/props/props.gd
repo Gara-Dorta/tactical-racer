@@ -15,6 +15,12 @@ const BUILDERS := {
 	"palm": preload("res://board/props/palm_prop.gd"),
 	"rubber_duck": preload("res://board/props/rubber_duck_prop.gd"),
 	"seagull": preload("res://board/props/seagull_prop.gd"),
+	"cactus": preload("res://board/props/cactus_prop.gd"),
+	"rock": preload("res://board/props/rock_prop.gd"),
+	"pump_jack": preload("res://board/props/pump_jack_prop.gd"),
+	"camel_marshal": preload("res://board/props/camel_marshal_prop.gd"),
+	"tumbleweed": preload("res://board/props/tumbleweed_prop.gd"),
+	"dune": preload("res://board/props/dune_prop.gd"),
 }
 
 
