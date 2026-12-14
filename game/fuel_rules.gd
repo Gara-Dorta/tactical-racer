@@ -24,9 +24,14 @@ static func plain_step_costs(colors: Array) -> Array[int]:
 	return out
 
 
+## Total of a move's per-square costs.
+static func total(costs: Array[int]) -> int:
+	var sum := 0
+	for cost in costs:
+		sum += cost
+	return sum
+
+
 ## Total cost of a move over the given square colours.
 static func path_cost(colors: Array) -> int:
-	var total := 0
-	for cost in step_costs(colors):
-		total += cost
-	return total
+	return total(step_costs(colors))

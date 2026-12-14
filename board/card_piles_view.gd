@@ -13,9 +13,11 @@ const DECK_X := -0.95
 const DISCARD_X := 0.95
 ## The whole set is built a bit larger than life, so it reads from the overview camera.
 const SCALE := 1.2
-const FULL_DECK := 29
 
-var deck_count := FULL_DECK
+## One mesh for every card's slab.
+static var _slab_mesh := _make_slab_mesh()
+
+var deck_count := GameState.deck_size()
 ## Values on the discard pile, bottom first.
 var discard: Array[int] = []
 
@@ -23,6 +25,9 @@ var _deck_root: Node3D
 var _discard_root: Node3D
 ## Cards in flight (lifted, dropping, hopping), freed by reset().
 var _loose: Node3D
+## The deck's top card back and the discard pile's top face, moved onto whichever card is on top.
+var _back: Node3D
+var _face: Node3D
 
 
 func _ready() -> void:
@@ -51,7 +56,7 @@ func show_piles(deck: int, discard_values: Array[int]) -> void:
 func reset() -> void:
 	for card in _loose.get_children():
 		card.queue_free()
-	show_piles(FULL_DECK, [] as Array[int])
+	show_piles(GameState.deck_size(), [] as Array[int])
 
 
 ## The top card of the deck lifts off and tilts up towards the camera. Returns the card (still
@@ -90,7 +95,7 @@ func drop_on_discard(value: int) -> void:
 	card.queue_free()
 	discard.append(value)
 	_rebuild()
-	await _thump(_discard_root)
+	await CardFx.thump(_discard_root, Vector3(1.08, 0.85, 1.08))
 
 
 ## The discard pile is gathered up and shuffled into the empty deck: cards hop over one after
@@ -157,38 +162,86 @@ func _tilt(index: int) -> float:
 	return sin(index * 12.9898) * 0.22
 
 
+## Brings both piles to `deck_count` and `discard`: adds or removes only the cards that changed,
+## then moves each pile's face or back onto its top card.
 func _rebuild() -> void:
 	if _deck_root == null:
 		return
-	for root in [_deck_root, _discard_root]:
-		for child in root.get_children():
-			root.remove_child(child)
-			child.queue_free()
-	for i in deck_count:
-		var card := _card(0, false, i == deck_count - 1, i)
-		card.position.y = i * THICK
-		_deck_root.add_child(card)
-	for i in discard.size():
-		var card := _card(discard[i], true, i == discard.size() - 1, i)
-		card.position.y = i * THICK
-		card.rotation.y = _tilt(i)
-		_discard_root.add_child(card)
+	for dressing in [_back, _face]:
+		if dressing and dressing.get_parent():
+			dressing.get_parent().remove_child(dressing)
+	_sync_pile(_deck_root, deck_count, false)
+	_sync_pile(_discard_root, discard.size(), true)
+	if _back == null:
+		_back = _dressing(0, false)
+	if not discard.is_empty() and (_face == null or _face.get_meta("value") != discard.back()):
+		if _face:
+			_face.free()
+		_face = _dressing(discard.back(), true)
+		_face.set_meta("value", discard.back())
+	if deck_count > 0:
+		_deck_root.get_child(-1).add_child(_back)
+	if not discard.is_empty():
+		_discard_root.get_child(-1).add_child(_face)
 
 
-## One card, its bottom at the node's origin. Only a card on top (`dressed`) gets its face or
-## back drawn; the ones under it are plain slabs, a shade apart so the layers show.
-func _card(value: int, face_up: bool, dressed := true, layer := 0) -> Node3D:
+## The face or back not on a pile right now is not in the tree, so is freed by hand.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for dressing in [_back, _face]:
+			if is_instance_valid(dressing) and dressing.get_parent() == null:
+				dressing.free()
+
+
+## Adds or removes plain cards at the top of `root` until it holds `count`.
+func _sync_pile(root: Node3D, count: int, askew: bool) -> void:
+	while root.get_child_count() > count:
+		var card := root.get_child(-1)
+		root.remove_child(card)
+		card.queue_free()
+	while root.get_child_count() < count:
+		var i := root.get_child_count()
+		var card := _slab(i)
+		card.position.y = i * THICK
+		if askew:
+			card.rotation.y = _tilt(i)
+		root.add_child(card)
+
+
+## A loose card with its face or back, its bottom at the node's origin.
+func _card(value: int, face_up: bool) -> Node3D:
+	var card := _slab(0)
+	card.add_child(_dressing(value, face_up))
+	return card
+
+
+## A plain card, its bottom at the node's origin; cards in a pile are a shade apart (`layer`)
+## so the layers show.
+func _slab(layer: int) -> Node3D:
 	var card := Node3D.new()
-	var edge := Palette.PAPER if layer % 2 == 0 else Palette.PAPER.darkened(0.12)
-	MeshKit.box(card, Vector3(CARD.x, THICK * 0.9, CARD.y), Vector3(0, THICK * 0.45, 0), edge, 0.7)
-	if not dressed:
-		return card
-	var top := THICK * 0.9
+	var slab := MeshInstance3D.new()
+	slab.mesh = _slab_mesh
+	slab.position.y = THICK * 0.45
+	slab.material_override = MeshKit.mat(Palette.PAPER if layer % 2 == 0 else Palette.PAPER.darkened(0.12), 0.7)
+	card.add_child(slab)
+	return card
+
+
+static func _make_slab_mesh() -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(CARD.x, THICK * 0.9, CARD.y)
+	return mesh
+
+
+## What is drawn on top of a card: its face (value and accent) or its back, lying on the slab.
+func _dressing(value: int, face_up: bool) -> Node3D:
+	var under := Node3D.new()
+	under.position.y = THICK * 0.9
 	if face_up:
-		var accent: Color = CardView.VALUE_COLORS.get(value, Palette.SUN)
-		MeshKit.box(card, Vector3(CARD.x - 0.12, 0.006, CARD.y - 0.12), Vector3(0, top + 0.003, 0), accent, 0.6)
-		MeshKit.box(card, Vector3(CARD.x - 0.28, 0.008, CARD.y - 0.28), Vector3(0, top + 0.005, 0),
-			Palette.PAPER.lerp(accent, 0.12), 0.6)
+		var accent := CardView.accent_of(value)
+		MeshKit.box(under, Vector3(CARD.x - 0.12, 0.006, CARD.y - 0.12), Vector3(0, 0.003, 0), accent, 0.6)
+		MeshKit.box(under, Vector3(CARD.x - 0.28, 0.008, CARD.y - 0.28), Vector3(0, 0.005, 0),
+			Palette.PAPER.lerp(accent, CardView.FACE_TINT), 0.6)
 		var label := Label3D.new()
 		label.text = "+%d" % value
 		label.font = UiTheme.TITLE_FONT
@@ -199,13 +252,10 @@ func _card(value: int, face_up: bool, dressed := true, layer := 0) -> Node3D:
 		label.outline_modulate = Palette.INK
 		# Lying flat, turned so it reads upright from the isometric camera whatever the mat's turn.
 		label.rotation = Vector3(-PI * 0.5, CameraRig.ISO_YAW - rotation.y, 0)
-		label.position = Vector3(0, top + 0.012, 0)
-		card.add_child(label)
+		label.position = Vector3(0, 0.012, 0)
+		under.add_child(label)
 	else:
 		# Red back, white frame, a chequered flag in the middle.
-		var under := Node3D.new()
-		under.position.y = top
-		card.add_child(under)
 		MeshKit.box(under, Vector3(CARD.x - 0.06, 0.006, CARD.y - 0.06), Vector3(0, 0.003, 0), Palette.KERB_RED, 0.6)
 		MeshKit.box(under, Vector3(CARD.x - 0.22, 0.008, CARD.y - 0.22), Vector3(0, 0.004, 0), Palette.WHITE, 0.6)
 		MeshKit.box(under, Vector3(CARD.x - 0.32, 0.01, CARD.y - 0.32), Vector3(0, 0.005, 0), Palette.KERB_RED, 0.6)
@@ -214,11 +264,4 @@ func _card(value: int, face_up: bool, dressed := true, layer := 0) -> Node3D:
 			for z in 6:
 				MeshKit.box(under, Vector3(cell, 0.012, cell), Vector3((x - 1.5) * cell, 0.006, (z - 2.5) * cell),
 					Palette.WHITE if (x + z) % 2 == 0 else Palette.CHARCOAL, 0.6)
-	return card
-
-
-func _thump(node: Node3D) -> void:
-	var tween := create_tween()
-	tween.tween_property(node, "scale", Vector3(1.08, 0.85, 1.08), 0.07)
-	tween.tween_property(node, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await tween.finished
+	return under

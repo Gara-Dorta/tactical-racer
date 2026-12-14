@@ -53,7 +53,8 @@ func submit(action: Dictionary) -> bool:
 
 
 ## Applies a cheat or fix from the developer console (see GameState.apply_cheat). It is logged
-## like an action, so a replay ends in the same state. Returns false when it is refused.
+## as {"type": "cheat", "cheat": its type, ...}, in order with the actions, so a replay can
+## apply it at the same point. Returns false when it is refused.
 func cheat(command: Dictionary) -> bool:
 	var events := state.apply_cheat(command)
 	if events.is_empty():
@@ -74,7 +75,7 @@ func is_local_human(player: int) -> bool:
 
 ## True when seat `player` is driven by the computer.
 func is_bot(player: int) -> bool:
-	return config.seats[player].get("controller") == RaceConfig.CONTROLLER_BOT
+	return controllers[player].is_bot()
 
 
 ## Driver `player`'s name as shown on screen: default names are message ids, translated here.

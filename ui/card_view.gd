@@ -1,12 +1,16 @@
 class_name CardView
 extends Control
 ## One bonus card, drawn in code: a cream face with its value, or a red back with a chequered
-## flag. paint() is shared with PileView, which draws whole stacks of them.
+## flag. CardPilesView builds the same design in 3D from accent_of() and the Palette colours.
 
 const SIZE := Vector2(76, 108)
 const FONT := preload("res://assets/fonts/LilitaOne-Regular.ttf")
 ## Accent colour per card value.
-const VALUE_COLORS := {10: Color("e0a21a"), 9: Color("d9483b"), 8: Color("2f78d6"), 7: Color("3f9a4a")}
+const VALUE_COLORS := {10: Palette.CARD_10, 9: Palette.CARD_9, 8: Palette.CARD_8, 7: Palette.CARD_7}
+## The face's background: paper with a hint of the accent.
+const FACE_TINT := 0.12
+
+static var _boxes := {}
 
 var value := 0:
 	set(v):
@@ -62,11 +66,11 @@ static func paint(canvas: CanvasItem, origin: Vector2, card_value: int, card_fac
 				canvas.draw_rect(Rect2(flag_origin + Vector2(x, y) * cell, Vector2(cell, cell)),
 					Palette.WHITE if (x + y) % 2 == 0 else Palette.CHARCOAL)
 		return
-	var accent: Color = VALUE_COLORS.get(card_value, Palette.SUN)
+	var accent := accent_of(card_value)
 	canvas.draw_style_box(_box(Palette.PAPER, 7), inner)
 	var band := inner.grow(-5)
 	canvas.draw_style_box(_box(accent, 6), band)
-	canvas.draw_style_box(_box(Palette.PAPER.lerp(accent, 0.12), 5), band.grow(-4))
+	canvas.draw_style_box(_box(Palette.PAPER.lerp(accent, FACE_TINT), 5), band.grow(-4))
 	if card_value <= 0:
 		return  # a face-up card under the top of a pile: only its edge shows
 	var text := "+%d" % card_value
@@ -82,9 +86,18 @@ static func paint(canvas: CanvasItem, origin: Vector2, card_value: int, card_fac
 		SIZE.x - 10, small, Palette.INK)
 
 
+## Accent colour of a card of `card_value`.
+static func accent_of(card_value: int) -> Color:
+	return VALUE_COLORS.get(card_value, Palette.SUN)
+
+
+## A rounded box, shared by every card that draws it.
 static func _box(color: Color, radius: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_corner_radius_all(radius)
-	box.anti_aliasing = true
-	return box
+	var key := [color, radius]
+	if not _boxes.has(key):
+		var box := StyleBoxFlat.new()
+		box.bg_color = color
+		box.set_corner_radius_all(radius)
+		box.anti_aliasing = true
+		_boxes[key] = box
+	return _boxes[key]

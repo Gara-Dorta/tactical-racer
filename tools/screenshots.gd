@@ -139,10 +139,8 @@ func _show_cards(views: Array) -> void:
 		state.discard_pile.append(state.draw_pile.pop_back())
 	# Back to the roll, as if the move had not been rolled yet.
 	state.phase = GameState.Phase.ROLL
-	state.roll = 0
 	state.dice = 0
-	race.hud.refresh(session, true)
-	race.board.card_piles.show_piles(state.draw_pile.size(), state.discard_pile)
+	race.presenter.refresh_view(true)
 	race.input.toggle_card(2)
 	await _settle()
 	if views.has("cards"):
@@ -153,7 +151,7 @@ func _show_cards(views: Array) -> void:
 		race.input.roll()
 		for i in 400:
 			await process_frame
-			if race.hud._fly_layer.get_children().any(func(c: Node) -> bool: return c is CardView and c.face_up and c.scale.x > 2.1):
+			if race.hud.hand.fly_layer.get_children().any(func(c: Node) -> bool: return c is CardView and c.face_up and c.scale.x > 2.1):
 				break
 		await _frames(6)
 		await _save("card_draw")

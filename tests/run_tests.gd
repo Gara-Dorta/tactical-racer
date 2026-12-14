@@ -126,7 +126,7 @@ func _test_capacity() -> void:
 	_roll(g, 3)
 	check(g.legal_steps() == [1], "a full space can be neither entered nor passed")
 	g.players[1].progress = 0
-	g.roll = 3
+	g.dice = 3
 	check(g.legal_steps() == [1, 2, 3], "free again once the car has gone")
 	g.players[1].progress = 6  # space 2 on the second lap is the same place
 	check(g.legal_steps() == [1], "cars on another lap take up room too")

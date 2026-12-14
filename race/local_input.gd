@@ -68,15 +68,7 @@ func _on_hovered(screen_position: Vector2) -> void:
 	if steps == _preview_steps:
 		return
 	_preview_steps = steps
-	var state := presenter.session.state
-	presenter.board.set_preview(steps)
-	if steps > 0:
-		var parts: PackedStringArray = []
-		for cost in state.step_costs(state.current, steps):
-			parts.append(str(cost))
-		presenter.hud.set_message(tr("Move %d: %s = %d cl") % [steps, " + ".join(parts), state.move_cost(state.current, steps)])
-	else:
-		presenter.hud.refresh(presenter.session, true)
+	presenter.preview_move(steps)
 
 
 ## How many squares ahead of the current car the square under the mouse is (0 if none or illegal).

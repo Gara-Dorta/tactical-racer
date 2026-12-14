@@ -23,6 +23,9 @@ const TRACK_HALF := 0.29
 const WHEEL_RADIUS := 0.14 * CAR_SCALE
 const EXHAUST := Vector3(0, 0.22, 0.62)
 
+static var _unit_sphere := _make_unit_sphere()
+static var _flame_materials: Array[StandardMaterial3D] = [_flame_material(Palette.SUN), _flame_material(Palette.MOVE_PATH)]
+
 enum Trick { BARREL_ROLL, SPIN, WHEELIE }
 
 var _tilt: Node3D
@@ -114,15 +117,18 @@ func drive_along(points: Array[Vector3], facing: Vector3, smoke: Array[int], riv
 	if length < 0.01:
 		place(points[-1], facing)
 		return
-	var marks: Array[float] = []
+	var drive := Drive.new()
+	drive.curve = curve
+	drive.length = length
+	drive.duration = DRIVE_BASE_TIME + length / DRIVE_SPEED
 	for p in points:
-		marks.append(curve.get_closest_offset(p))
-	var duration := DRIVE_BASE_TIME + length / DRIVE_SPEED
+		drive.marks.append(curve.get_closest_offset(p))
+	drive.smoke = smoke
+	drive.rivals = rivals
+	drive.reverse = reverse
 	await _rev_up(reverse)
-	var state := {"d": 0.0, "next": 0, "braking": false, "skid": 0.0}
 	var tween := create_tween()
-	tween.tween_method(_drive_step.bind(curve, length, duration, marks, smoke, rivals, reverse, state),
-		0.0, 1.0, duration)
+	tween.tween_method(_drive_step.bind(drive), 0.0, 1.0, drive.duration)
 	await tween.finished
 	_accel = Vector2.ZERO
 	place(points[-1], facing)
@@ -148,62 +154,77 @@ func _drive_curve(points: Array[Vector3], facing: Vector3, reverse: bool) -> Cur
 	return curve
 
 
-## One frame of a drive, `u` of the way through its time.
-func _drive_step(u: float, curve: Curve3D, length: float, duration: float, marks: Array[float],
-		smoke: Array[int], rivals: Array, reverse: bool, state: Dictionary) -> void:
-	# Speed rises steadily for RAMP of the time, holds, then falls steadily to a stop.
+## A drive in progress (see drive_along): its line, what happens where, and how far it got.
+class Drive:
+	var curve: Curve3D
+	var length: float
+	var duration: float
+	## Distance along the curve of each point the drive passes through.
+	var marks: Array[float] = []
+	var smoke: Array[int] = []
+	var rivals: Array = []
+	var reverse: bool
+	var d := 0.0
+	## The next mark to overtake at and the next to puff smoke at.
+	var next_overtake := 0
+	var next_puff := 0
+	var braking := false
+	var skid := 0.0
+
+
+## Speed rises steadily for RAMP of the time, holds, then falls steadily to a stop. Returns, at
+## `u` of the time, x: the fraction of the way covered, y: the speed, z: the acceleration (all
+## relative to the whole drive).
+static func _speed_profile(u: float) -> Vector3:
 	var top := 1.0 / (1.0 - RAMP)
-	var f: float
-	var slope: float
-	var bend: float
 	if u < RAMP:
-		f = top * u * u / (2.0 * RAMP)
-		slope = top * u / RAMP
-		bend = top / RAMP
-	elif u > 1.0 - RAMP:
-		f = 1.0 - top * (1.0 - u) * (1.0 - u) / (2.0 * RAMP)
-		slope = top * (1.0 - u) / RAMP
-		bend = -top / RAMP
-	else:
-		f = top * (u - RAMP * 0.5)
-		slope = top
-		bend = 0.0
-	var d := clampf(f * length, 0.0, length)
-	var travel := d - float(state["d"])
-	state["d"] = d
-	position = curve.sample_baked(d, true)
-	var heading := _tangent(curve, d, length)
-	rotation.y = _yaw_of(-heading if reverse else heading)
+		return Vector3(top * u * u / (2.0 * RAMP), top * u / RAMP, top / RAMP)
+	if u > 1.0 - RAMP:
+		return Vector3(1.0 - top * (1.0 - u) * (1.0 - u) / (2.0 * RAMP), top * (1.0 - u) / RAMP, -top / RAMP)
+	return Vector3(top * (u - RAMP * 0.5), top, 0.0)
+
+
+## One frame of a drive, `u` of the way through its time.
+func _drive_step(u: float, drive: Drive) -> void:
+	var profile := _speed_profile(u)
+	var length := drive.length
+	var d := clampf(profile.x * length, 0.0, length)
+	var travel := d - drive.d
+	drive.d = d
+	position = drive.curve.sample_baked(d, true)
+	var heading := _tangent(drive.curve, d, length)
+	rotation.y = _yaw_of(-heading if drive.reverse else heading)
 	# How hard it speeds up or brakes, and how hard the road bends it sideways, in the car's frame.
-	var speed := length * slope / duration
-	var along := length * bend / (duration * duration)
-	var turn := (_tangent(curve, d + 0.15, length) - _tangent(curve, d - 0.15, length)) / 0.3
+	var speed := length * profile.y / drive.duration
+	var along := length * profile.z / (drive.duration * drive.duration)
+	var turn := (_tangent(drive.curve, d + 0.15, length) - _tangent(drive.curve, d - 0.15, length)) / 0.3
 	var across := turn.dot(transform.basis.x) * speed * speed
-	_accel = Vector2(-along if reverse else along, across).clamp(Vector2(-40, -40), Vector2(40, 40))
-	var sense := 1.0 if reverse else -1.0
+	_accel = Vector2(-along if drive.reverse else along, across).clamp(Vector2(-40, -40), Vector2(40, 40))
+	var sense := 1.0 if drive.reverse else -1.0
 	for wheel in _wheels:
 		wheel.rotation.x += sense * travel / WHEEL_RADIUS
 	# Braking: the rear tyres lock up and smoke.
-	if bend < 0.0:
-		if not state["braking"]:
-			state["braking"] = true
+	if profile.z < 0.0:
+		if not drive.braking:
+			drive.braking = true
 			_kick(Vector2(2.2, randf_range(-0.8, 0.8)))
-		state["skid"] = float(state["skid"]) + travel
-		if float(state["skid"]) > 0.35:
-			state["skid"] = 0.0
+		drive.skid += travel
+		if drive.skid > 0.35:
+			drive.skid = 0.0
 			for x in [-TRACK_HALF, TRACK_HALF]:
 				_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), 0.08, 0.5)
-	var next: int = state["next"]
-	while next < marks.size() and d >= marks[next] - OVERTAKE_LEAD:
-		if next < rivals.size() and not rivals[next].is_empty():
-			_overtake(rivals[next])
-		next += 1
-		state["next"] = next
-	# Petrol smoke as it reaches each space.
-	for i in marks.size():
-		if i < smoke.size() and d >= marks[i] and d - travel < marks[i]:
-			for puff in smoke[i]:
+	# Overtakes just before each point, petrol smoke on reaching it.
+	var marks := drive.marks
+	while drive.next_overtake < marks.size() and d >= marks[drive.next_overtake] - OVERTAKE_LEAD:
+		var beaten: Array = drive.rivals[drive.next_overtake] if drive.next_overtake < drive.rivals.size() else []
+		if not beaten.is_empty():
+			_overtake(beaten)
+		drive.next_overtake += 1
+	while drive.next_puff < marks.size() and d >= marks[drive.next_puff]:
+		if drive.next_puff < drive.smoke.size():
+			for puff in drive.smoke[drive.next_puff]:
 				_puff(puff)
+		drive.next_puff += 1
 
 
 func _tangent(curve: Curve3D, d: float, length: float) -> Vector3:
@@ -316,39 +337,19 @@ func _land() -> void:
 ## Nitro: a burst of fire from the exhaust.
 func _flames() -> void:
 	for i in 5:
-		var flame := MeshInstance3D.new()
-		var mesh := SphereMesh.new()
-		mesh.radius = 0.1
-		mesh.height = 0.2
-		flame.mesh = mesh
-		var m := MeshKit.glow(Palette.SUN if i % 2 == 0 else Palette.MOVE_PATH, 3.0)
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		flame.material_override = m
-		add_child(flame)
-		flame.position = EXHAUST + Vector3(randf_range(-0.05, 0.05), 0, 0)
+		var flame := _ball(self, EXHAUST + Vector3(randf_range(-0.05, 0.05), 0, 0),
+			0.1 * (1.6 - 0.15 * i), _flame_materials[i % 2])
 		var tween := flame.create_tween().set_parallel()
 		var t := 0.25 + 0.05 * i
 		tween.tween_property(flame, "position", EXHAUST + Vector3(randf_range(-0.15, 0.15), randf_range(0.0, 0.15), 0.5 + 0.15 * i), t)
-		tween.tween_property(flame, "scale", Vector3.ONE * 0.2, t).from(Vector3.ONE * (1.6 - 0.15 * i))
-		tween.tween_property(m, "albedo_color:a", 0.0, t)
+		tween.tween_property(flame, "scale", Vector3.ONE * 0.02, t)
+		tween.tween_property(flame, "transparency", 1.0, t)
 		tween.chain().tween_callback(flame.queue_free)
 
 
 ## A word that pops up over the car and floats away.
 func _shout(text: String, color: Color, delay := 0.0) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.fixed_size = true
-	label.pixel_size = 0.0015
-	label.font = UiTheme.TITLE_FONT
-	label.font_size = 40
-	label.outline_size = 16
-	label.render_priority = 11
-	label.outline_render_priority = 10
-	label.modulate = color
-	label.outline_modulate = Palette.INK
+	var label := MeshKit.billboard_label(text, 40, color, 11)
 	label.scale = Vector3.ZERO
 	label.rotation.z = randf_range(-0.25, 0.25)
 	get_parent().add_child(label)
@@ -370,23 +371,40 @@ func _puff(index: int) -> void:
 
 ## A soft ball of smoke at `where` that grows, drifts up and fades.
 func _dust(where: Vector3, radius: float, time: float, color := Palette.SMOKE, rise := Vector3(0, 0.4, 0)) -> void:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.albedo_color.a = 0.8
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	var puff := MeshInstance3D.new()
-	puff.mesh = mesh
-	puff.material_override = m
-	get_parent().add_child(puff)
+	var puff := _ball(get_parent(), Vector3.ZERO, radius, MeshKit.mat(Color(color, 0.8)))
 	puff.global_position = where
 	var tween := puff.create_tween().set_parallel()
 	tween.tween_property(puff, "global_position", where + rise, time)
-	tween.tween_property(puff, "scale", Vector3.ONE * 2.4, time)
-	tween.tween_property(m, "albedo_color:a", 0.0, time)
+	tween.tween_property(puff, "scale", Vector3.ONE * radius * 2.4, time)
+	tween.tween_property(puff, "transparency", 1.0, time)
 	tween.chain().tween_callback(puff.queue_free)
+
+
+## A ball of `radius` at `at` under `parent`, sharing one sphere mesh with every other ball. It
+## fades out through its `transparency`, so balls can share their material.
+static func _ball(parent: Node, at: Vector3, radius: float, material: Material) -> MeshInstance3D:
+	var ball := MeshInstance3D.new()
+	ball.mesh = _unit_sphere
+	ball.material_override = material
+	ball.scale = Vector3.ONE * radius
+	ball.position = at
+	parent.add_child(ball)
+	return ball
+
+
+static func _make_unit_sphere() -> SphereMesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = 16
+	mesh.rings = 8
+	return mesh
+
+
+static func _flame_material(color: Color) -> StandardMaterial3D:
+	var m := MeshKit.glow(color, 3.0)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return m
 
 
 func _yaw_of(direction: Vector3) -> float:

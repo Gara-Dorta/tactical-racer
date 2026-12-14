@@ -1,7 +1,17 @@
 class_name CardFx
-extends Control
-## Small drawn effects for the bonus cards: SixesMeter (progress towards the next card) and
-## Burst (sun rays and sparks behind a card being revealed).
+extends RefCounted
+## Small effects for the bonus cards: SixesMeter (progress towards the next card), Burst (sun
+## rays and sparks behind a card being revealed) and thump().
+
+
+## A little squash when a card lands: `node` (a Control or a Node3D) is scaled to `squash` and
+## springs back.
+static func thump(node: Node, squash: Variant) -> void:
+	var tween := node.create_tween()
+	tween.tween_property(node, "scale", squash, 0.07)
+	tween.tween_property(node, "scale", Vector2.ONE if squash is Vector2 else Vector3.ONE, 0.16) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await tween.finished
 
 
 ## Three little dice showing six: one lights up for each six towards the next card.
@@ -16,19 +26,27 @@ class SixesMeter extends Control:
 			queue_redraw()
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(DIE * 3 + GAP * 2, DIE)
+		var n := GameState.SIXES_PER_CARD
+		custom_minimum_size = Vector2(DIE * n + GAP * (n - 1), DIE)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## The die's box when lit and when not.
+	static var _on := _die_box(Palette.DICE_FACE, Palette.INK)
+	static var _off := _die_box(Color(Palette.INK, 0.18), Color(Palette.INK, 0.35))
+
+	static func _die_box(fill: Color, border: Color) -> StyleBoxFlat:
+		var box := StyleBoxFlat.new()
+		box.bg_color = fill
+		box.border_color = border
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(6)
+		return box
 
 	func _draw() -> void:
 		for i in GameState.SIXES_PER_CARD:
 			var on := i < lit
 			var rect := Rect2(Vector2(i * (DIE + GAP), 0), Vector2(DIE, DIE))
-			var box := StyleBoxFlat.new()
-			box.bg_color = Palette.DICE_FACE if on else Color(Palette.INK, 0.18)
-			box.border_color = Palette.INK if on else Color(Palette.INK, 0.35)
-			box.set_border_width_all(2)
-			box.set_corner_radius_all(6)
-			draw_style_box(box, rect)
+			draw_style_box(_on if on else _off, rect)
 			var pip := Palette.DICE_PIP if on else Color(Palette.INK, 0.3)
 			for col in 2:
 				for row in 3:

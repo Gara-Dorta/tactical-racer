@@ -45,6 +45,8 @@ var _end := Vector2.ZERO
 var _end_heading := 0.0
 var _start := Vector2.ZERO
 var _start_heading := 0.0
+## Centre-line samples for distance_to_road(), taken on first use.
+var _road_samples := PackedVector2Array()
 
 
 ## Petrol cost of a single square colour: yellow 0, red 1, blue 2 cl.
@@ -161,10 +163,12 @@ func centre_samples(step := 0.25) -> PackedVector2Array:
 
 ## Distance (map units) from `p` to the road's centre line.
 func distance_to_road(p: Vector2) -> float:
+	if _road_samples.is_empty():
+		_road_samples = centre_samples(0.2)
 	var best := INF
-	for q in centre_samples(0.2):
-		best = minf(best, p.distance_to(q))
-	return best
+	for q in _road_samples:
+		best = minf(best, p.distance_squared_to(q))
+	return sqrt(best)
 
 
 ## The rectangle the centre line spans, in map units.

@@ -56,8 +56,6 @@ var _marker_root: Node3D
 var _mat_option: StandardMaterial3D
 var _mat_path: StandardMaterial3D
 var _mat_outline: StandardMaterial3D
-## While building the road: one SurfaceTool per material.
-var _surfaces := {}
 
 
 func build(p_track: Track) -> void:
@@ -91,9 +89,15 @@ func square_position(progress: int) -> Vector3:
 ## Where a car stands in lane `lane` (0 = leftmost) of `lanes` on that space, `t` of the way
 ## through it.
 func lane_position(progress: int, lane: int, lanes: int, t := 0.5) -> Vector3:
-	var usable := ROAD_WIDTH - 2.0 * LANE_MARGIN
-	var offset := -usable * 0.5 + usable * (lane + 0.5) / lanes
+	var offset := _lane_offset(lane + 0.5, lanes)
 	return grid_to_world(track.space_point(progress, t, offset / TILE)) + Vector3.UP * TILE_TOP
+
+
+## World units right of the road's centre that are `k` lane widths in from its left (lane
+## centres at k + 0.5, the lines between lanes at whole k).
+static func _lane_offset(k: float, lanes: int) -> float:
+	var usable := ROAD_WIDTH - 2.0 * LANE_MARGIN
+	return usable * (k / lanes - 0.5)
 
 
 ## Beside the road, off the asphalt, level with that space (where a car out of petrol is pushed).
@@ -106,12 +110,6 @@ func verge_position(progress: int, side := 1.0) -> Vector3:
 func travel_direction(progress: int, t := 0.5) -> Vector3:
 	var h := track.space_heading(progress, t)
 	return Vector3(cos(h), 0, sin(h))
-
-
-## Length of that space along the road's centre, in world units.
-func space_length(progress: int) -> float:
-	var span := track.space_span(progress)
-	return (span["to"] - span["from"]) * TILE
 
 
 ## Rough size of the island, for framing the camera.
@@ -143,19 +141,7 @@ func show_options(options: Array, path_color := Palette.MOVE_PATH) -> void:
 		var pulse := brackets.create_tween().set_loops()
 		pulse.tween_property(brackets, "scale", Vector3(0.93, 1, 0.93), 0.6).set_trans(Tween.TRANS_SINE)
 		pulse.tween_property(brackets, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_SINE)
-		var label := Label3D.new()
-		label.text = "%d cl" % int(option["cost"])
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.no_depth_test = true
-		label.fixed_size = true
-		label.pixel_size = 0.0015
-		label.font = UiTheme.TITLE_FONT
-		label.font_size = 34
-		label.outline_size = 14
-		label.render_priority = 10
-		label.outline_render_priority = 9
-		label.modulate = Palette.WHITE
-		label.outline_modulate = Palette.INK
+		var label := MeshKit.billboard_label("%d cl" % int(option["cost"]), 34, Palette.WHITE)
 		label.position = pos + Vector3.UP * 0.6
 		_marker_root.add_child(label)
 		_markers.append({"steps": int(option["steps"]), "brackets": brackets, "frame": frame, "label": label})
@@ -171,19 +157,19 @@ func set_preview(steps: int) -> void:
 		(m["label"] as Label3D).modulate = Palette.SUN if m["steps"] == steps else Palette.WHITE
 
 
-## The outline a marker follows on a space, as [along from, along to, its piece] in map units and
-## the half width in world units: just inside the space, so neighbours' markers do not touch.
-func _marker_box(span: Dictionary) -> Array:
-	return [span["from"] + 0.1 / TILE, span["to"] - 0.1 / TILE, ROAD_WIDTH * 0.5 - 0.12]
+## The outline a marker follows on a space: x, y the along from and to (map units), z the half
+## width (world units). Just inside the space, so neighbours' markers do not touch.
+func _marker_box(span: Dictionary) -> Vector3:
+	return Vector3(span["from"] + 0.1 / TILE, span["to"] - 0.1 / TILE, ROAD_WIDTH * 0.5 - 0.12)
 
 
 ## Bars of four corner brackets on a space, each [along from, along to, offset from, offset to]
 ## (along in map units, offsets in world units), following the space's curve.
 func _bracket_bars(span: Dictionary) -> Array:
 	var box := _marker_box(span)
-	var a0: float = box[0]
-	var a1: float = box[1]
-	var hw: float = box[2]
+	var a0 := box.x
+	var a1 := box.y
+	var hw := box.z
 	var bar := MARK_BAR / TILE
 	var arm := minf(MARK_CORNER, (a1 - a0) * TILE * 0.4) / TILE
 	var bars := []
@@ -197,9 +183,9 @@ func _bracket_bars(span: Dictionary) -> Array:
 ## Bars of a closed frame around a space.
 func _frame_bars(span: Dictionary) -> Array:
 	var box := _marker_box(span)
-	var a0: float = box[0]
-	var a1: float = box[1]
-	var hw: float = box[2]
+	var a0 := box.x
+	var a1 := box.y
+	var hw := box.z
 	var bar := MARK_BAR / TILE
 	return [[a0, a0 + bar, -hw, hw], [a1 - bar, a1, -hw, hw], [a0, a1, -hw, -hw + MARK_BAR], [a0, a1, hw - MARK_BAR, hw]]
 
@@ -209,19 +195,12 @@ func _frame_bars(span: Dictionary) -> Array:
 func _marker_part(span: Dictionary, bars: Array, material: StandardMaterial3D, centre: Vector3) -> Node3D:
 	var holder := Node3D.new()
 	holder.position = centre
-	var saved := _surfaces
-	_surfaces = {}
+	var surfaces := {}
 	var e := MARK_EDGE
 	for b in bars:
-		_strip(_mat_outline, span["piece"], b[0] - e / TILE, b[1] + e / TILE, b[2] - e, b[3] + e, Y_PAINT + 0.03)
-		_strip(material, span["piece"], b[0], b[1], b[2], b[3], Y_PAINT + 0.045)
-	for m in _surfaces:
-		var mesh := MeshInstance3D.new()
-		mesh.mesh = (_surfaces[m] as SurfaceTool).commit()
-		mesh.material_override = m
-		mesh.position = -centre
-		holder.add_child(mesh)
-	_surfaces = saved
+		_strip(surfaces, _mat_outline, span["piece"], b[0] - e / TILE, b[1] + e / TILE, b[2] - e, b[3] + e, Y_PAINT + 0.03)
+		_strip(surfaces, material, span["piece"], b[0], b[1], b[2], b[3], Y_PAINT + 0.045)
+	_commit(surfaces, holder, -centre)
 	return holder
 
 
@@ -265,7 +244,7 @@ func _build_track() -> void:
 	var root := Node3D.new()
 	root.name = "Track"
 	add_child(root)
-	_surfaces.clear()
+	var surfaces := {}  # one SurfaceTool per material
 	var half := ROAD_WIDTH * 0.5
 	var shoulder := _flat_material(theme.rim, 0.95)
 	var asphalt := _textured_material(Palette.ASPHALT, 0.55, 1.0, 0.95)
@@ -279,12 +258,12 @@ func _build_track() -> void:
 		pads[color] = _textured_material(SQUARE_COLORS[color], 0.72, 0.94, 0.7)
 	for piece in track.pieces:
 		var length: float = piece["length"]
-		_strip(shoulder, piece, 0.0, length, -half - SHOULDER, half + SHOULDER, Y_SHOULDER)
-		_strip(asphalt, piece, 0.0, length, -half, half, Y_ROAD)
+		_strip(surfaces, shoulder, piece, 0.0, length, -half - SHOULDER, half + SHOULDER, Y_SHOULDER)
+		_strip(surfaces, asphalt, piece, 0.0, length, -half, half, Y_ROAD)
 		for edge in [-half, half]:
-			_wall(side, piece, 0.0, length, edge, Y_SHOULDER, Y_ROAD)
+			_wall(surfaces, side, piece, 0.0, length, edge, Y_SHOULDER, Y_ROAD)
 			var inner: float = edge - signf(edge) * 0.14
-			_strip(paint, piece, 0.0, length, inner - LINE * 0.5, inner + LINE * 0.5, Y_PAINT)
+			_strip(surfaces, paint, piece, 0.0, length, inner - LINE * 0.5, inner + LINE * 0.5, Y_PAINT)
 		if piece["kind"] == "curve":
 			# Kerbs on the outside of the bend: left of a right turn, right of a left one.
 			var out := -signf(piece["angle"])
@@ -293,24 +272,23 @@ func _build_track() -> void:
 				var a := length * k / count
 				var b := length * (k + 1) / count
 				var o := [out * half, out * (half + KERB_WIDTH)]
-				_strip(kerb_red if k % 2 == 0 else kerb_white, piece, a, b, minf(o[0], o[1]), maxf(o[0], o[1]), Y_KERB)
-				_wall(kerb_red if k % 2 == 0 else kerb_white, piece, a, b, out * (half + KERB_WIDTH), Y_SHOULDER, Y_KERB)
+				_strip(surfaces, kerb_red if k % 2 == 0 else kerb_white, piece, a, b, minf(o[0], o[1]), maxf(o[0], o[1]), Y_KERB)
+				_wall(surfaces, kerb_red if k % 2 == 0 else kerb_white, piece, a, b, out * (half + KERB_WIDTH), Y_SHOULDER, Y_KERB)
 	for i in track.size():
 		var span := track.space_span(i)
 		var piece: Dictionary = span["piece"]
 		var from: float = span["from"]
 		var to: float = span["to"]
 		var inset := 0.16 / TILE
-		_strip(pads[track.colors[i]], piece, from + inset, to - inset, -half + 0.3, half - 0.3, Y_PAD)
-		_strip(paint, piece, from, from + LINE / TILE, -half + 0.1, half - 0.1, Y_PAINT)
+		_strip(surfaces, pads[track.colors[i]], piece, from + inset, to - inset, -half + 0.3, half - 0.3, Y_PAD)
+		_strip(surfaces, paint, piece, from, from + LINE / TILE, -half + 0.1, half - 0.1, Y_PAINT)
 		var lanes := track.lanes[i]
-		var usable := ROAD_WIDTH - 2.0 * LANE_MARGIN
 		for k in range(1, lanes):
-			var offset := -usable * 0.5 + usable * k / lanes
+			var offset := _lane_offset(k, lanes)
 			var at := from + 0.2 / TILE
 			while at < to - 0.2 / TILE:
 				var dash_end := minf(at + DASH / TILE, to - 0.2 / TILE)
-				_strip(paint, piece, at, dash_end, offset - LINE * 0.5, offset + LINE * 0.5, Y_PAINT)
+				_strip(surfaces, paint, piece, at, dash_end, offset - LINE * 0.5, offset + LINE * 0.5, Y_PAINT)
 				at += (DASH + GAP) / TILE
 		_add_pick_body(root, i)
 	# The start line: two rows of black and white squares across the road.
@@ -319,50 +297,59 @@ func _build_track() -> void:
 	for row in 2:
 		for col in 8:
 			var a: float = start["from"] + row * cell / TILE
-			_strip(dark if (row + col) % 2 == 0 else paint, start["piece"], a, a + cell / TILE,
+			_strip(surfaces, dark if (row + col) % 2 == 0 else paint, start["piece"], a, a + cell / TILE,
 				-half + col * cell, -half + (col + 1) * cell, Y_PAINT + 0.002)
-	for material in _surfaces:
-		var mesh := MeshInstance3D.new()
-		mesh.mesh = (_surfaces[material] as SurfaceTool).commit()
-		mesh.material_override = material
-		root.add_child(mesh)
-	_surfaces.clear()
+	_commit(surfaces, root)
 
 
-## Adds a flat band to `material`'s mesh: from `a` to `b` along `piece` (map units), between
-## `o0` and `o1` world units right of the centre, at height `y`.
-func _strip(material: Material, piece: Dictionary, a: float, b: float, o0: float, o1: float, y: float) -> void:
-	var st := _surface(material)
-	var steps := _steps(piece, a, b)
-	for k in steps:
-		var t0 := lerpf(a, b, float(k) / steps)
-		var t1 := lerpf(a, b, float(k + 1) / steps)
-		var p00 := _road_point(piece, t0, o0, y)
-		var p01 := _road_point(piece, t0, o1, y)
-		var p10 := _road_point(piece, t1, o0, y)
-		var p11 := _road_point(piece, t1, o1, y)
-		for v in [p00, p10, p11, p00, p11, p01]:
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(v.x, v.z))
-			st.add_vertex(v)
+## Adds a flat band to `material`'s mesh in `surfaces`: from `a` to `b` along `piece` (map
+## units), between `o0` and `o1` world units right of the centre, at height `y`.
+func _strip(surfaces: Dictionary, material: Material, piece: Dictionary, a: float, b: float, o0: float,
+		o1: float, y: float) -> void:
+	_band(surfaces, material, piece, a, b, func(t: float, side: int) -> Vector3:
+		return _road_point(piece, t, o1 if side else o0, y))
 
 
 ## A vertical band along `piece` at `offset`, from height `y0` up to `y1` (a road or kerb side).
-func _wall(material: Material, piece: Dictionary, a: float, b: float, offset: float, y0: float, y1: float) -> void:
-	var st := _surface(material)
+func _wall(surfaces: Dictionary, material: Material, piece: Dictionary, a: float, b: float, offset: float,
+		y0: float, y1: float) -> void:
+	_band(surfaces, material, piece, a, b, func(t: float, side: int) -> Vector3:
+		return _road_point(piece, t, offset, y1 if side else y0), -signf(offset))
+
+
+## Quads from `a` to `b` along `piece`, split to follow its curve: `corner(t, side)` gives the
+## edge point at `t` on side 0 or 1. A flat band (`wall` 0) faces up with uv from x, z; a wall
+## faces right of travel times `wall` (side 0 at the bottom), with uv along and up.
+func _band(surfaces: Dictionary, material: Material, piece: Dictionary, a: float, b: float,
+		corner: Callable, wall := 0.0) -> void:
+	if not surfaces.has(material):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surfaces[material] = tool
+	var st: SurfaceTool = surfaces[material]
 	var steps := _steps(piece, a, b)
 	for k in steps:
 		var t0 := lerpf(a, b, float(k) / steps)
 		var t1 := lerpf(a, b, float(k + 1) / steps)
-		var lo0 := _road_point(piece, t0, offset, y0)
-		var lo1 := _road_point(piece, t1, offset, y0)
-		var hi0 := _road_point(piece, t0, offset, y1)
-		var hi1 := _road_point(piece, t1, offset, y1)
-		var normal := (lo1 - lo0).cross(Vector3.UP).normalized() * -signf(offset)
-		for v in [lo0, lo1, hi1, lo0, hi1, hi0]:
+		var p00: Vector3 = corner.call(t0, 0)
+		var p01: Vector3 = corner.call(t0, 1)
+		var p10: Vector3 = corner.call(t1, 0)
+		var p11: Vector3 = corner.call(t1, 1)
+		var normal := Vector3.UP if wall == 0.0 else (p10 - p00).cross(Vector3.UP).normalized() * wall
+		for v in [p00, p10, p11, p00, p11, p01]:
 			st.set_normal(normal)
-			st.set_uv(Vector2(v.x + v.z, v.y))
+			st.set_uv(Vector2(v.x, v.z) if wall == 0.0 else Vector2(v.x + v.z, v.y))
 			st.add_vertex(v)
+
+
+## One MeshInstance3D per material in `surfaces`, under `parent` at `offset`.
+func _commit(surfaces: Dictionary, parent: Node3D, offset := Vector3.ZERO) -> void:
+	for material in surfaces:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = (surfaces[material] as SurfaceTool).commit()
+		mesh.material_override = material
+		mesh.position = offset
+		parent.add_child(mesh)
 
 
 func _road_point(piece: Dictionary, along: float, offset: float, y: float) -> Vector3:
@@ -374,14 +361,6 @@ func _steps(piece: Dictionary, a: float, b: float) -> int:
 	if piece["kind"] == "straight":
 		return 1
 	return maxi(1, ceili(absf(b - a) / piece["radius"] / deg_to_rad(5.0)))
-
-
-func _surface(material: Material) -> SurfaceTool:
-	if not _surfaces.has(material):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_surfaces[material] = st
-	return _surfaces[material]
 
 
 func _flat_material(color: Color, roughness: float) -> StandardMaterial3D:

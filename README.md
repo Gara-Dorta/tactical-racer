@@ -118,7 +118,7 @@ players run `./tactical-racer.x86_64`.
 - `cars/`, `camera/`: the bobblehead car and the orbit camera.
 - `art/`: `Palette` (every colour), `BoardTheme` (a setting's ground, cliffs, sky and sun),
   `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
-- `ui/`: the in-race HUD (with the bonus card hand and the card animations; `CardView` and
+- `ui/`: the in-race HUD (with `HandView`, the bonus card hand and its card animations; `CardView` and
   `CardFx` draw the cards and the effects), the menus and `UiKit` (shared widget builders), styled by
   `theme.tres`. `SetupMenu` switches between `TitleScreen`, `SettingsMenu` and `LocalGameSetup`
   (circuit, `DriversStep`, race options); `ExitMenu` is the pause menu. `world/`: sky, ambient light and sun, recoloured per theme.

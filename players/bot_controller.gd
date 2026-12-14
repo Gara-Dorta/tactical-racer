@@ -12,6 +12,10 @@ extends PlayerController
 var think_time := 0.6
 
 
+func is_bot() -> bool:
+	return true
+
+
 func on_turn_started(state: GameState, player: int) -> void:
 	await _think()
 	if not _still_my_turn(state, player, GameState.Phase.ROLL):
@@ -56,7 +60,7 @@ static func choose_steps(state: GameState) -> int:
 		var cost := state.move_cost(state.current, steps)
 		var fuel_left := p.fuel - cost
 		var score := steps - cost * cl_weight
-		if Track.cost_of(state.track.color_at(p.progress + steps + 1)) > fuel_left:
+		if not state.can_afford_next(p.progress + steps, fuel_left):
 			score -= 1000.0  # would be stranded on the next turn
 		if score >= best_score:
 			best = steps

@@ -42,6 +42,14 @@ const DECK := {10: 8, 9: 7, 8: 7, 7: 7}
 const SIXES_PER_CARD := 3
 
 
+## Cards in a full deck.
+static func deck_size() -> int:
+	var total := 0
+	for value in DECK:
+		total += DECK[value]
+	return total
+
+
 class PlayerState:
 	var name: String = ""
 	var color: Color = Color.WHITE
@@ -59,13 +67,16 @@ var track: Track
 var players: Array[PlayerState] = []
 var current: int = 0
 var phase: Phase = Phase.ROLL
-var roll: int = 0
 var winner: int = -1
 var round_number: int = 0
 var laps: int = 3
-## The dice alone and the card played with it this turn; roll is their sum.
+## The dice alone and the card played with it this turn.
 var dice: int = 0
 var card_bonus: int = 0
+## Squares the current player may move this turn: the dice plus the card.
+var roll: int:
+	get:
+		return dice + card_bonus
 ## Card the current player marked to play with the next roll (index in their hand), -1 none.
 var selected_card: int = -1
 ## Card values; the top of the deck is the end of the array.
@@ -87,7 +98,6 @@ func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_see
 		p.fuel = start_fuel
 		players.append(p)
 	phase = Phase.ROLL
-	roll = 0
 	winner = -1
 	round_number = 0
 	dice = 0
@@ -145,10 +155,21 @@ func step_costs(player: int, steps: int) -> Array[int]:
 
 
 func move_cost(player: int, steps: int) -> int:
-	var total := 0
-	for cost in step_costs(player, steps):
-		total += cost
-	return total
+	return FuelRules.total(step_costs(player, steps))
+
+
+## True when a car at `progress` with `fuel` can afford the next square. Every move enters that
+## square first, so a car that cannot is stranded for good.
+func can_afford_next(progress: int, fuel: int) -> bool:
+	return Track.cost_of(track.color_at(progress + 1)) <= fuel
+
+
+## How many squares of the roll the current player's petrol pays for, leaving traffic aside.
+func affordable_steps() -> int:
+	var steps := 0
+	while steps < roll and move_cost(current, steps + 1) <= players[current].fuel:
+		steps += 1
+	return steps
 
 
 ## Moves the current player may make now: 1..roll squares, as far as the petrol allows and
@@ -158,11 +179,10 @@ func legal_steps() -> Array[int]:
 	if phase != Phase.MOVE:
 		return out
 	var from := players[current].progress
-	for s in range(1, roll + 1):
+	for s in range(1, affordable_steps() + 1):
 		if from + s < race_length() and is_full(from + s, current):
 			break
-		if move_cost(current, s) <= players[current].fuel:
-			out.append(s)
+		out.append(s)
 	return out
 
 
@@ -220,7 +240,6 @@ func _roll(value: int, events: Array[Dictionary]) -> void:
 		discard_pile.append(card_bonus)
 		events.append({"type": "card_played", "player": current, "card": selected_card, "value": card_bonus})
 		selected_card = -1
-	roll = dice + card_bonus
 	if value == DICE_SIDES:
 		p.sixes += 1
 		events.append({"type": "six_rolled", "player": current, "count": p.sixes})
@@ -229,11 +248,7 @@ func _roll(value: int, events: Array[Dictionary]) -> void:
 	if legal_steps().is_empty():
 		# A full space right ahead: the roll (and any card played) is lost.
 		events.append({"type": "player_blocked", "player": current})
-		roll = 0
-		dice = 0
-		card_bonus = 0
-		phase = Phase.ROLL
-		_advance_to_next_player(events)
+		_end_turn(events)
 
 
 ## Gives `player` (default: the current one) the top card, shuffling the discard pile in first
@@ -273,19 +288,7 @@ func apply_cheat(cheat: Dictionary) -> Array[Dictionary]:
 	var p := players[player]
 	match str(cheat.get("type", "")):
 		"give_card":
-			var value := int(cheat.get("value", 0))
-			if value == 0:
-				_draw_card(events, player)
-			elif DECK.has(value):
-				var source := "new"
-				if draw_pile.has(value):
-					draw_pile.erase(value)
-					source = "deck"
-				elif discard_pile.has(value):
-					discard_pile.erase(value)
-					source = "discard"
-				p.cards.append(value)
-				events.append({"type": "card_drawn", "player": player, "value": value, "source": source})
+			_give_card(player, int(cheat.get("value", 0)), events)
 		"shift_car":
 			var from := p.progress
 			p.progress = maxi(p.progress + int(cheat.get("squares", 0)), 0)
@@ -293,10 +296,7 @@ func apply_cheat(cheat: Dictionary) -> Array[Dictionary]:
 				return events
 			events.append({"type": "car_shifted", "player": player, "from": from, "to": p.progress})
 			_unstrand(player)
-			if p.progress >= race_length():
-				winner = player
-				phase = Phase.OVER
-				events.append({"type": "race_over", "winner": player})
+			_check_finish(player, events)
 		"set_fuel":
 			p.fuel = maxi(int(cheat.get("fuel", p.fuel)), 0)
 			events.append({"type": "fuel_set", "player": player, "fuel": p.fuel})
@@ -305,19 +305,33 @@ func apply_cheat(cheat: Dictionary) -> Array[Dictionary]:
 			p.sixes = maxi(int(cheat.get("sixes", p.sixes)), 0)
 			events.append({"type": "sixes_set", "player": player, "sixes": p.sixes})
 		"skip_turn":
-			roll = 0
-			dice = 0
-			card_bonus = 0
-			selected_card = -1
-			phase = Phase.ROLL
-			_advance_to_next_player(events)
+			_end_turn(events)
 	return events
+
+
+## Gives `player` a card of `value` (7..10): from the deck, else the discard pile, else a new
+## one. Value 0 draws the top card instead.
+func _give_card(player: int, value: int, events: Array[Dictionary]) -> void:
+	if value == 0:
+		_draw_card(events, player)
+		return
+	if not DECK.has(value):
+		return
+	var source := "new"
+	for pile: Array[int] in [draw_pile, discard_pile]:
+		if pile.has(value):
+			pile.erase(value)
+			source = "deck" if pile == draw_pile else "discard"
+			break
+	players[player].cards.append(value)
+	events.append({"type": "card_drawn", "player": player, "value": value, "source": source})
 
 
 ## A stranded player who can afford the next square again is back in the race.
 func _unstrand(player: int) -> void:
-	if players[player].stranded and move_cost(player, 1) <= players[player].fuel:
-		players[player].stranded = false
+	var p := players[player]
+	if p.stranded and can_afford_next(p.progress, p.fuel):
+		p.stranded = false
 
 
 ## Fisher-Yates with the state's own generator, so shuffles are reproducible.
@@ -334,21 +348,34 @@ func _move(steps: int, events: Array[Dictionary]) -> void:
 		return
 	var p := players[current]
 	var costs := step_costs(current, steps)
-	var cost := move_cost(current, steps)
+	var cost := FuelRules.total(costs)
 	var from := p.progress
 	p.progress += steps
 	p.fuel -= cost
-	roll = 0
+	events.append({"type": "car_moved", "player": current, "from": from, "to": p.progress, "cost": cost, "costs": costs})
+	if not _check_finish(current, events):
+		_end_turn(events)
+
+
+## Clears this turn's roll and card and hands the turn on.
+func _end_turn(events: Array[Dictionary]) -> void:
 	dice = 0
 	card_bonus = 0
-	events.append({"type": "car_moved", "player": current, "from": from, "to": p.progress, "cost": cost, "costs": costs})
-	if p.progress >= race_length():
-		winner = current
-		phase = Phase.OVER
-		events.append({"type": "race_over", "winner": current})
-		return
+	selected_card = -1
 	phase = Phase.ROLL
 	_advance_to_next_player(events)
+
+
+## Ends the race if `player` has covered its length. Returns true when it did.
+func _check_finish(player: int, events: Array[Dictionary]) -> bool:
+	if players[player].progress < race_length():
+		return false
+	dice = 0
+	card_bonus = 0
+	winner = player
+	phase = Phase.OVER
+	events.append({"type": "race_over", "winner": player})
+	return true
 
 
 ## Hands the turn to the next player still in the race. A player who cannot afford even the
@@ -361,7 +388,7 @@ func _advance_to_next_player(events: Array[Dictionary]) -> void:
 		var p := players[current]
 		if p.stranded:
 			continue
-		if move_cost(current, 1) > p.fuel:
+		if not can_afford_next(p.progress, p.fuel):
 			p.stranded = true
 			events.append({"type": "player_stranded", "player": current})
 			continue
@@ -400,11 +427,10 @@ static func from_dict(p_track: Track, data: Dictionary) -> GameState:
 		state.players.append(p)
 	state.current = int(data["current"])
 	state.phase = int(data["phase"]) as Phase
-	state.roll = int(data["roll"])
 	state.winner = int(data["winner"])
 	state.round_number = int(data["round"])
 	state.laps = int(data["laps"])
-	state.dice = int(data.get("dice", state.roll))
+	state.dice = int(data.get("dice", data["roll"]))
 	state.card_bonus = int(data.get("card_bonus", 0))
 	state.selected_card = int(data.get("selected_card", -1))
 	state.draw_pile = _ints(data.get("draw_pile", []))

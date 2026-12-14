@@ -20,6 +20,11 @@ func is_local_human() -> bool:
 	return false
 
 
+## True when the computer drives this seat.
+func is_bot() -> bool:
+	return false
+
+
 func on_turn_started(_state: GameState, _player: int) -> void:
 	pass
 

@@ -38,14 +38,14 @@ func begin(p_session: RaceSession) -> void:
 	session.events_applied.connect(present)
 	for controller in session.controllers:
 		controller.wait_for_view = wait_until_idle
-	_at.clear()
-	_lane.clear()
-	_off_road.clear()
-	for i in session.config.seats.size():
-		_at.append(0)
-		_lane.append(0)
-		_off_road.append(false)
-	for i in session.config.seats.size():
+	var seats := session.config.seats.size()
+	_at.resize(seats)
+	_at.fill(0)
+	_lane.resize(seats)
+	_lane.fill(0)
+	_off_road.resize(seats)
+	_off_road.fill(false)
+	for i in seats:
 		var seat: Dictionary = session.config.seats[i]
 		var car := CarView.new()
 		car.name = "Car%d" % (i + 1)
@@ -95,13 +95,22 @@ func car_spot(player: int, progress: int) -> Vector3:
 	return board.lane_position(progress, mini(_lane[player], lanes - 1), lanes)
 
 
+## The cars shown on the space reached after `progress`, leaving out `ignore`: the view's copy
+## of GameState.cars_on(), over where the cars are shown (playback lags the rules).
+func _cars_shown_on(progress: int, ignore: int) -> Array[int]:
+	var size := session.track.size()
+	var out: Array[int] = []
+	for i in _at.size():
+		if i != ignore and _at[i] > 0 and not _off_road[i] and posmod(_at[i], size) == posmod(progress, size):
+			out.append(i)
+	return out
+
+
 ## The car arrives on the space after `progress`: it takes the first lane nobody else is in.
 func _arrive(player: int, progress: int) -> void:
-	var size := session.track.size()
 	var taken := {}
-	for i in _at.size():
-		if i != player and _at[i] > 0 and not _off_road[i] and posmod(_at[i], size) == posmod(progress, size):
-			taken[_lane[i]] = true
+	for i in _cars_shown_on(progress, player):
+		taken[_lane[i]] = true
 	_lane[player] = 0
 	while taken.has(_lane[player]):
 		_lane[player] += 1
@@ -118,7 +127,7 @@ func _play() -> void:
 	busy = false
 	var state := session.state if session else null
 	if state and state.phase != GameState.Phase.OVER:
-		_refresh(session.is_local_human(state.current))
+		refresh_view(session.is_local_human(state.current))
 		if state.phase == GameState.Phase.MOVE:
 			_show_move_options()
 	idle.emit()
@@ -128,7 +137,7 @@ func _show(event: Dictionary) -> void:
 	var state := session.state
 	match event["type"]:
 		"turn_started":
-			_refresh(false)
+			refresh_view(false)
 		"card_selected":
 			await hud.show_selected_card(event["card"])
 		"dice_rolled":
@@ -151,10 +160,10 @@ func _show(event: Dictionary) -> void:
 			await _animate_shift(event["player"], event["from"], event["to"])
 		"fuel_set":
 			hud.set_message(tr("Console: %s now has %d cl") % [session.driver_name(event["player"]), event["fuel"]])
-			_refresh(false)
+			refresh_view(false)
 		"sixes_set":
 			hud.set_message(tr("Console: %s has rolled %d sixes") % [session.driver_name(event["player"]), event["sixes"]])
-			_refresh(false)
+			refresh_view(false)
 		"car_moved":
 			board.clear_options()
 			await _animate_move(event["player"], event["from"], event["to"], event["costs"])
@@ -173,15 +182,28 @@ func _show(event: Dictionary) -> void:
 			await get_tree().create_timer(1.4, false).timeout
 		"race_over":
 			var w: int = event["winner"]
-			_refresh(false)
+			refresh_view(false)
 			hud.show_game_over(tr("Nobody made it home. Everyone is out of petrol!") if w < 0
 				else tr("%s wins the %s!") % [session.driver_name(w), tr(session.track.name)])
 
 
 ## Brings the HUD and the board's card piles up to date with the rules.
-func _refresh(can_act: bool) -> void:
+func refresh_view(can_act: bool) -> void:
 	hud.refresh(session, can_act)
 	board.card_piles.show_piles(session.state.draw_pile.size(), session.state.discard_pile)
+
+
+## Previews a move of `steps` for the current player: its square lights up and the message
+## breaks down its cost. 0 ends the preview.
+func preview_move(steps: int) -> void:
+	board.set_preview(steps)
+	if steps == 0:
+		hud.restore_message()
+		return
+	var state := session.state
+	var costs := state.step_costs(state.current, steps)
+	hud.set_message(tr("Move %d: %s = %d cl") % [steps, " + ".join(PackedStringArray(costs.map(func(c: int) -> String: return str(c)))),
+		FuelRules.total(costs)])
 
 
 ## A card joins a hand: off the board's deck when it comes from there, then (for the driver
@@ -238,7 +260,10 @@ func _drive_line(player: int, from: int, to: int, costs: Array) -> Dictionary:
 	var points: Array[Vector3] = []
 	var smoke: Array[int] = []
 	var rivals: Array = []
-	var size := session.track.size()
+	var add := func(point: Vector3, burned: int, passed: Array = []) -> void:
+		points.append(point)
+		smoke.append(burned)
+		rivals.append(passed)
 	var step := 1 if to > from else -1
 	var k := 0
 	for progress in range(from + step, to + step, step):
@@ -248,24 +273,16 @@ func _drive_line(player: int, from: int, to: int, costs: Array) -> Dictionary:
 		if progress == to:
 			if lanes > 1:
 				# Into its own lane before it reaches the cars beside it.
-				points.append(board.lane_position(progress, mini(_lane[player], lanes - 1), lanes, 0.5 - 0.35 * step))
-				smoke.append(0)
-				rivals.append([])
-			points.append(car_spot(player, to))
-			smoke.append(cost)
-			rivals.append([])
+				add.call(board.lane_position(progress, mini(_lane[player], lanes - 1), lanes, 0.5 - 0.35 * step), 0)
+			add.call(car_spot(player, to), cost)
 			continue
-		var here: Array = []
-		var taken := {}
-		for i in _at.size():
-			if i != player and _at[i] > 0 and not _off_road[i] and posmod(_at[i], size) == posmod(progress, size):
-				here.append(cars[i])
-				taken[mini(_lane[i], lanes - 1)] = true
+		var here := _cars_shown_on(progress, player)
 		if here.is_empty():
-			points.append(board.square_position(progress))
-			smoke.append(cost)
-			rivals.append([])
+			add.call(board.square_position(progress), cost)
 			continue
+		var taken := {}
+		for i in here:
+			taken[mini(_lane[i], lanes - 1)] = true
 		# Squeeze by in the free lane nearest the middle.
 		var middle := (lanes - 1) * 0.5
 		var lane := -1
@@ -273,11 +290,8 @@ func _drive_line(player: int, from: int, to: int, costs: Array) -> Dictionary:
 			if not taken.has(l) and (lane < 0 or absf(l - middle) < absf(lane - middle)):
 				lane = l
 		lane = maxi(lane, 0)
-		points.append(board.lane_position(progress, lane, lanes, 0.5 - 0.3 * step))
-		smoke.append(0)
-		rivals.append(here if step > 0 else [])
-		points.append(board.lane_position(progress, lane, lanes, 0.5 + 0.3 * step))
-		smoke.append(cost)
-		rivals.append([])
+		add.call(board.lane_position(progress, lane, lanes, 0.5 - 0.3 * step), 0,
+			here.map(func(i: int) -> CarView: return cars[i]) if step > 0 else [])
+		add.call(board.lane_position(progress, lane, lanes, 0.5 + 0.3 * step), cost)
 	return {"points": points, "smoke": smoke, "rivals": rivals}
 

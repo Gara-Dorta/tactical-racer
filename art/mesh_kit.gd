@@ -27,6 +27,25 @@ static func glow(color: Color, energy := 2.0) -> StandardMaterial3D:
 	return m
 
 
+## Text floating over the board, always facing the camera at the same size on screen and drawn
+## over everything; `priority` orders labels that overlap.
+static func billboard_label(text: String, font_size: int, color: Color, priority := 10) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.fixed_size = true
+	label.pixel_size = 0.0015
+	label.font = UiTheme.TITLE_FONT
+	label.font_size = font_size
+	label.outline_size = roundi(font_size * 0.4)
+	label.render_priority = priority
+	label.outline_render_priority = priority - 1
+	label.modulate = color
+	label.outline_modulate = Palette.INK
+	return label
+
+
 static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, material: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
