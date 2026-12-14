@@ -2,6 +2,9 @@
 
 A turn-based, board-game style F1 racer in 3D (Godot 4.7).
 
+The tabletop rules it is based on are in [`docs/ruleset.md`](docs/ruleset.md). The game
+adapts them (lanes, a shared bonus card deck), so where they differ the README describes the game.
+
 ## Run
 
 ```sh
