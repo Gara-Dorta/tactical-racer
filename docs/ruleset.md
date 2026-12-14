@@ -90,7 +90,7 @@ Each circuit space is one of the following:
 | Yellow | 0 cl | — |
 | Red | 1 cl | — |
 | Blue | 2 cl | — |
-| Overtaking space | per its colour | Marked with a line crossing the space in the direction of travel; overtaking is permitted **only** here (§13) |
+| Overtaking space | per its colour | Any space with 2 or 3 lanes; overtaking is permitted **only** here (§13). A 1-lane space holds one car and cannot be passed |
 | Pit-entry / pit-exit | 0 cl | Provide access from the track to the pit spaces and back (§14) |
 | Pit space | 0 cl | 4 per circuit; players stop here to change tyres (§14) |
 | Finish line | — | Lap marker; see §6, §7 and §1 (win condition) |
@@ -101,7 +101,8 @@ Each circuit space is one of the following:
 
 - Total fuel allowance per race: **230 cl (2.3 L)**.
 - Fuel is consumed per space traversed, based on the colour of the spaces crossed during each roll (or extra move).
-- **Running out of fuel:** a player whose fuel reaches 0 cl **retires (DNF)** and is removed from the race, ranked last among retirees. There is no refuelling.
+- A player moves only as far as their fuel pays for: a roll may be cut short where the next space would cost more fuel than is left.
+- **Running out of fuel:** a player who cannot afford the next space **retires (DNF)** and is removed from the race, ranked last among retirees. A player on 0 cl can still move over yellow (0 cl) spaces. There is no refuelling.
 
 ### Consumption within a single roll (running maximum)
 
@@ -170,7 +171,8 @@ In detail:
 
 - The grid is set by practice times (§7).
 - Each player begins the race with 230 cl of fuel.
-- During the race, a player may use their starting power as **one extra roll per lap** (in addition to the normal die roll).
+- **Starting spaces:** each player starts lap 1 on the space matching their starting power (power 25 on the 25th space past the finish line, 24 on the 24th, and so on).
+- **Power boost:** from lap 2 on, on the first turn of each lap, a player may add their full starting power to the die roll. The whole move pays the normal (running-maximum) fuel cost. If it is not used on that turn, it is lost for that lap.
 
 ---
 
@@ -188,9 +190,10 @@ In detail:
 ## 11. Spins (rolls of 1)
 
 - Record every roll of 1 made during the race.
-- After **three** recorded 1s, the player must spin:
+- Every **three** recorded 1s (the 3rd, 6th, 9th, …), the player must spin:
   1. Move forward one space (for the roll of 1 that completed the trio), then
   2. Immediately move backward by the number shown on a card drawn from the shuffled **spin deck**.
+- The backward move consumes no fuel.
 - If another player occupies (blocks) a non-overtaking space during the backward move, stop on the space immediately before the blocked space.
 - Deck composition: eight cards worth 3, seven worth 2, seven worth 1, three worth 0 (25 cards total).
 
@@ -210,10 +213,10 @@ In detail:
 
 ## 13. Overtaking and blocking
 
-- Overtaking is permitted **only** on overtaking spaces (marked with a line crossing the space in the direction of travel).
+- Overtaking is permitted **only** on overtaking spaces: spaces with 2 or 3 lanes, each lane holding one car.
 - If a player overtakes another on an overtaking-permitted **red or blue** space, the fuel consumption for that roll is doubled.
-- On non-overtaking spaces, players block: a following player cannot pass and (during spins) must stop before the blocked space.
-- Cars that are off track (§12) do not block and may be passed anywhere.
+- Non-overtaking spaces have 1 lane and hold one car. On them, players block: a following player cannot pass and (during spins) must stop before the blocked space.
+- Cars that are off track (§12) do not block and may be passed anywhere. Passing an off-track car is not an overtake: it never doubles the fuel consumption.
 - **Pit spaces and pit-entry/exit spaces are exempt from blocking:** with more than four players, two players may share a pit space without conflict; each simply serves their one-turn stop there.
 
 ---
@@ -223,6 +226,8 @@ In detail:
 - Before the race, each player selects **one of the four pit spaces** on the circuit. With more than four players, two players may share a pit space (no conflict — see §13).
 - Every roll that consumes **6 cl or more** counts as one **skid** (excessive tyre wear).
 - After **five skids**, the player must enter the pits upon reaching the next pit-entry space.
+- A player may also choose to enter the pits at any pit-entry space, with fewer than five skids.
+- A pit stop (tyre change) resets the player's skid count to zero.
 - Pit procedure:
   1. Advance through pit-entry and pit-exit spaces **one roll at a time** until reaching the assigned pit space.
   2. Remain in the pit space for **one full turn without playing** (tyre change).
