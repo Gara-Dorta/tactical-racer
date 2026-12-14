@@ -61,7 +61,15 @@ flatpak run org.godotengine.Godot --headless --path . --script res://tests/run_t
 flatpak run org.godotengine.Godot --headless --path . --script res://tests/smoke_test.gd
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd [-- board car props]
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- map:mirage_mesa board props
+python3 tools/design_circuit.py maps/cliffside.json             # check a circuit, draw its top view
+python3 tools/design_circuit.py maps/cliffside.json --solve 10 12  # close the lap after an edit
 ```
+
+`design_circuit.py` checks a circuit file without Godot: that the road closes, how long each
+piece's spaces are (suggesting a count when they are off), and that props and the card piles are
+clear of the road. It draws a top view with a grid in map units, piece numbers and lane counts to
+`screenshots/<map>_layout.svg`. After changing a piece, `--solve A B` recomputes straights A and
+B (two that do not run parallel) so the lap closes again, and saves the map.
 
 The screenshot tool renders fixed views (title screen, the three setup steps, board, bonus cards, a card being drawn, exit menu, orbit, car, one per prop) to
 `screenshots/`, with fixed dice so images compare between runs. It needs a display. `map:<name>`
