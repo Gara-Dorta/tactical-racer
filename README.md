@@ -17,8 +17,17 @@ time, it follows the system language), the display mode (windowed, borderless or
 fullscreen) and the window resolution. The game opens on a title screen. Create local game sets a race up in three steps: the circuit
 (shown in full beside the menu), the drivers (name, colour, human or bot), then laps and
 starting petrol. It remembers the last setup. Create online game, Join online game and Create
-new circuit are placeholders for now. Esc or the Menu button pauses with Resume, Restart race,
-Back to setup and Quit game.
+new circuit are greyed out for now. Esc or the Menu button pauses with Resume, Save game,
+Restart race, Back to setup and Quit game.
+
+Races can be saved part-way in one of four slots: Save game in the pause menu lists them (circuit,
+lap and time of each save); pick one and press Save (over an earlier save a pop-up asks first).
+Load game on the title screen lists them too, to load or delete one (deleting asks first). Back
+to setup or Quit game on a race that changed since it was last saved offers to save it first, and
+so does closing the window. Saves are `saved_game_1.json` to `saved_game_4.json` in Godot's user
+data folder for the project, e.g. `~/.local/share/godot/app_userdata/Tactical Racer/` on Linux
+(`~/.var/app/org.godotengine.Godot/data/godot/app_userdata/Tactical Racer/` when run from the
+Godot flatpak) or `%APPDATA%\Godot\app_userdata\Tactical Racer\` on Windows.
 
 Circuits are roads of straights and curves of any angle, cut into spaces. Each space has a cost
 colour (a painted pad) and room for 1, 2 or 3 cars, shown by its dashed lane lines; the 2- and
@@ -152,8 +161,11 @@ players run `./tactical-racer.x86_64`.
   `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
 - `ui/`: the in-race HUD (with `HandView`, the bonus card hand and its card animations; `CardView` and
   `CardFx` draw the cards and the effects), the menus and `UiKit` (shared widget builders), styled by
-  `theme.tres`. `SetupMenu` switches between `TitleScreen`, `SettingsMenu` and `LocalGameSetup`
-  (circuit, `DriversStep`, race options); `ExitMenu` is the pause menu. `world/`: sky, ambient light and sun, recoloured per theme.
+  `theme.tres`. `SetupMenu` switches between `TitleScreen`, `SettingsMenu`, the load slots and
+  `LocalGameSetup` (circuit, `DriversStep`, race options); `ExitMenu` is the pause menu, with the
+  save slots and the save-before-leaving prompt. `SaveSlots` is the slot list (saving or loading)
+  and `ConfirmPopup` the pop-up that asks before overwriting or deleting a save; the save files
+  themselves are `game/SavedGame` (setup plus `GameState.to_dict()`, as JSON). `world/`: sky, ambient light and sun, recoloured per theme.
 - `locale/`: translations (gettext). `messages.pot` is the template of every English string,
   `es.po` the Spanish. Fixed captions are English message ids that controls translate
   themselves; text built from values goes through `tr()`. After changing text, run

@@ -90,117 +90,125 @@ msgstr "Tina Turbo"
 msgid "Max Muffler"
 msgstr "Manolo Escape"
 
-#: race/race_presenter.gd:164
+#: race/race.gd:111
+msgid "The saved game could not be loaded."
+msgstr "No se pudo cargar la partida guardada."
+
+#: race/race_presenter.gd:176
 msgid "%s's tyres are worn out: into the pits at the next entry!"
 msgstr "¡%s tiene los neumáticos gastados: a boxes en la próxima entrada!"
 
-#: race/race_presenter.gd:168
+#: race/race_presenter.gd:180
 msgid "%s waits in the pit box: new tyres"
 msgstr "%s espera en su box: neumáticos nuevos"
 
-#: race/race_presenter.gd:169
+#: race/race_presenter.gd:181
 msgid "New tyres!"
 msgstr "¡Neumáticos nuevos!"
 
-#: race/race_presenter.gd:172
+#: race/race_presenter.gd:184
 msgid "%s adds their power: +%d squares"
 msgstr "%s suma su potencia: +%d casillas"
 
-#: race/race_presenter.gd:186
+#: race/race_presenter.gd:198
 msgid "%s rolled a 1: a spin after this move!"
 msgstr "%s ha sacado un 1: ¡trompo después de este movimiento!"
 
-#: race/race_presenter.gd:187
+#: race/race_presenter.gd:199
 msgid "%s rolled a 1 (%d of 3 towards a spin)"
 msgstr "%s ha sacado un 1 (%d de 3 para un trompo)"
 
-#: race/race_presenter.gd:190
+#: race/race_presenter.gd:202
 msgid "%s skids: %d of %d"
 msgstr "%s derrapa: %d de %d"
 
-#: race/race_presenter.gd:195
+#: race/race_presenter.gd:207
 msgid "%s goes off track! They move the six next turn"
 msgstr "¡%s se sale de la pista! Moverá el seis en su próximo turno"
 
-#: race/race_presenter.gd:205
+#: race/race_presenter.gd:217
 msgid "%s is back on track with a roll of %d"
 msgstr "%s vuelve a la pista con una tirada de %d"
 
-#: race/race_presenter.gd:208
+#: race/race_presenter.gd:220
 msgid "The spin deck is empty: shuffling it"
 msgstr "El mazo de trompos está vacío: se baraja"
 
-#: race/race_presenter.gd:214
+#: race/race_presenter.gd:226
 msgid "%s spins and goes back %d squares"
 msgstr "%s hace un trompo y retrocede %d casillas"
 
-#: race/race_presenter.gd:223
+#: race/race_presenter.gd:235
 msgid "%s finishes in place %d!"
 msgstr "¡%s termina en el puesto %d!"
 
-#: race/race_presenter.gd:228
+#: race/race_presenter.gd:240
 msgid "The deck is empty: shuffling the discard pile"
 msgstr "El mazo está vacío: se barajan los descartes"
 
-#: race/race_presenter.gd:235
+#: race/race_presenter.gd:247
 msgid "Console: %s moves %+d squares"
 msgstr "Consola: %s se mueve %+d casillas"
 
-#: race/race_presenter.gd:238
+#: race/race_presenter.gd:250
 msgid "Console: %s now has %d cl"
 msgstr "Consola: %s tiene ahora %d cl"
 
-#: race/race_presenter.gd:241
+#: race/race_presenter.gd:253
 msgid "Console: %s has rolled %d sixes"
 msgstr "Consola: %s lleva %d seises"
 
-#: race/race_presenter.gd:244
+#: race/race_presenter.gd:256
 msgid "Console: %s has rolled %d ones"
 msgstr "Consola: %s ha sacado %d unos"
 
-#: race/race_presenter.gd:244
+#: race/race_presenter.gd:256
 msgid "Console: %s has %d skids"
 msgstr "Consola: %s lleva %d derrapes"
 
-#: race/race_presenter.gd:245
+#: race/race_presenter.gd:257
 msgid "Console: %s has %d power"
 msgstr "Consola: %s tiene %d de potencia"
 
-#: race/race_presenter.gd:253
+#: race/race_presenter.gd:265
 msgid "%s is out of petrol!"
 msgstr "¡%s se ha quedado sin gasolina!"
 
-#: race/race_presenter.gd:262
+#: race/race_presenter.gd:274
 msgid "%s is blocked by a full space and loses the turn"
 msgstr "%s está bloqueado por una casilla llena y pierde el turno"
 
-#: race/race_presenter.gd:270
+#: race/race_presenter.gd:282
 msgid "finished"
 msgstr "en meta"
 
-#: race/race_presenter.gd:270 ui/hud.gd:133
+#: race/race_presenter.gd:282 ui/hud.gd:133
 msgid "out of petrol"
 msgstr "sin gasolina"
 
-#: race/race_presenter.gd:271
+#: race/race_presenter.gd:283
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr "Nadie llegó a la meta. ¡Todos se han quedado sin gasolina!"
 
-#: race/race_presenter.gd:272
+#: race/race_presenter.gd:284
 msgid "%s wins the %s!"
 msgstr "¡%s gana la carrera en %s!"
 
-#: race/race_presenter.gd:291
+#: race/race_presenter.gd:303
 msgid "Move %d: %s = %d cl"
 msgstr "Mover %d: %s = %d cl"
 
-#: race/race_presenter.gd:300
+#: race/race_presenter.gd:312
 msgid "Console: %s gets a +%d card"
 msgstr "Consola: %s recibe una carta +%d"
 
-#: race/race_presenter.gd:301
+#: race/race_presenter.gd:313
 msgid "Another three sixes: %s draws a bonus card!"
 msgstr "¡Otros tres seises: %s roba una carta extra!"
+
+#: ui/confirm_popup.gd:34 ui/exit_menu.gd:80
+msgid "Cancel"
+msgstr "Cancelar"
 
 #: ui/drivers_step.gd:10
 msgid "Human (this computer)"
@@ -222,29 +230,53 @@ msgstr "Haz clic en un color para cambiarlo. Cada coche lo puede conducir una pe
 msgid "Change colour"
 msgstr "Cambiar color"
 
-#: ui/exit_menu.gd:28
+#: ui/exit_menu.gd:56
 msgid "Paused"
 msgstr "Pausa"
 
-#: ui/exit_menu.gd:29
+#: ui/exit_menu.gd:57
 msgid "Resume"
 msgstr "Continuar"
 
-#: ui/exit_menu.gd:30
+#: ui/exit_menu.gd:58 ui/exit_menu.gd:77 ui/save_slots.gd:43
+msgid "Save game"
+msgstr "Guardar partida"
+
+#: ui/exit_menu.gd:60
 msgid "Restart race"
 msgstr "Reiniciar carrera"
 
-#: ui/exit_menu.gd:31 ui/hud.gd:379
+#: ui/exit_menu.gd:61 ui/exit_menu.gd:126 ui/hud.gd:379
 msgid "Back to setup"
 msgstr "Volver a la preparación"
 
-#: ui/exit_menu.gd:32
+#: ui/exit_menu.gd:62 ui/exit_menu.gd:126
 msgid "Quit game"
 msgstr "Salir del juego"
 
-#: ui/exit_menu.gd:33
+#: ui/exit_menu.gd:63
 msgid "Esc to resume"
 msgstr "Esc para continuar"
+
+#: ui/exit_menu.gd:76
+msgid "This race has not been saved. Save it before you leave?"
+msgstr "Esta carrera no se ha guardado. ¿Quieres guardarla antes de salir?"
+
+#: ui/exit_menu.gd:100
+msgid "Quit game?"
+msgstr "¿Salir del juego?"
+
+#: ui/exit_menu.gd:100
+msgid "Back to setup?"
+msgstr "¿Volver a la preparación?"
+
+#: ui/exit_menu.gd:101
+msgid "Quit without saving"
+msgstr "Salir sin guardar"
+
+#: ui/exit_menu.gd:101
+msgid "Leave without saving"
+msgstr "Salir sin guardar"
 
 #: ui/hand_view.gd:31
 msgid "Every third six wins a card. Play it before rolling to add it to the dice. Every third 1 spins the car back."
@@ -438,7 +470,7 @@ msgstr "vueltas"
 msgid "Title screen"
 msgstr "Pantalla de inicio"
 
-#: ui/local_game_setup.gd:139 ui/settings_menu.gd:51
+#: ui/local_game_setup.gd:139 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:51
 msgid "Back"
 msgstr "Atrás"
 
@@ -478,6 +510,54 @@ msgstr "%d casillas por vuelta: %d amarillas, %d rojas, %d azules. %d vueltas po
 msgid "%s, %d laps."
 msgstr "%s, %d vueltas."
 
+#: ui/save_slots.gd:65
+msgid "Save"
+msgstr "Guardar"
+
+#: ui/save_slots.gd:74 ui/save_slots.gd:167
+msgid "Delete"
+msgstr "Borrar"
+
+#: ui/save_slots.gd:76
+msgid "Load"
+msgstr "Cargar"
+
+#: ui/save_slots.gd:105
+msgid "Saved!"
+msgstr "¡Guardada!"
+
+#: ui/save_slots.gd:105
+msgid "Not saved"
+msgstr "No guardada"
+
+#: ui/save_slots.gd:152
+msgid "Overwrite save?"
+msgstr "¿Sobrescribir partida?"
+
+#: ui/save_slots.gd:153
+msgid "Slot %d already holds a saved race. Replace it with this one?"
+msgstr "La ranura %d ya tiene una carrera guardada. ¿Reemplazarla por esta?"
+
+#: ui/save_slots.gd:154
+msgid "Overwrite"
+msgstr "Sobrescribir"
+
+#: ui/save_slots.gd:166
+msgid "Delete save?"
+msgstr "¿Borrar partida?"
+
+#: ui/save_slots.gd:167
+msgid "Delete the race saved in slot %d? This cannot be undone."
+msgstr "¿Borrar la carrera guardada en la ranura %d? No se puede deshacer."
+
+#: ui/save_slots.gd:197
+msgid "Slot %d: empty"
+msgstr "Ranura %d: vacía"
+
+#: ui/save_slots.gd:201
+msgid "Slot %d: %s, lap %d of %d, %s"
+msgstr "Ranura %d: %s, vuelta %d de %d, %s"
+
 #: ui/settings_menu.gd:12
 msgid "Windowed"
 msgstr "Ventana"
@@ -490,7 +570,7 @@ msgstr "Pantalla completa sin bordes"
 msgid "Exclusive fullscreen"
 msgstr "Pantalla completa exclusiva"
 
-#: ui/settings_menu.gd:26 ui/title_screen.gd:22
+#: ui/settings_menu.gd:26 ui/title_screen.gd:27
 msgid "Settings"
 msgstr "Ajustes"
 
@@ -510,41 +590,49 @@ msgstr "Resolución"
 msgid "Only used in windowed mode"
 msgstr "Solo se usa en modo ventana"
 
-#: ui/title_screen.gd:16
+#: ui/title_screen.gd:19
 msgid "Tactical Racer"
 msgstr "Carrera Táctica"
 
-#: ui/title_screen.gd:17
+#: ui/title_screen.gd:20
 msgid "Roll, pick a square, mind the petrol."
 msgstr "Tira, elige casilla y vigila la gasolina."
 
-#: ui/title_screen.gd:18
+#: ui/title_screen.gd:21
 msgid "Create local game"
 msgstr "Crear partida local"
 
-#: ui/title_screen.gd:19
+#: ui/title_screen.gd:22
+msgid "Load game"
+msgstr "Cargar partida"
+
+#: ui/title_screen.gd:24
 msgid "Create online game"
 msgstr "Crear partida en línea"
 
-#: ui/title_screen.gd:19 ui/title_screen.gd:20
+#: ui/title_screen.gd:24 ui/title_screen.gd:25
 msgid "Online games are coming soon."
 msgstr "Las partidas en línea llegarán pronto."
 
-#: ui/title_screen.gd:20
+#: ui/title_screen.gd:25
 msgid "Join online game"
 msgstr "Unirse a partida en línea"
 
-#: ui/title_screen.gd:21
+#: ui/title_screen.gd:26
 msgid "Create new circuit"
 msgstr "Crear circuito nuevo"
 
-#: ui/title_screen.gd:21
+#: ui/title_screen.gd:26
 msgid "The circuit editor is coming soon."
 msgstr "El editor de circuitos llegará pronto."
 
-#: ui/title_screen.gd:23
+#: ui/title_screen.gd:28
 msgid "Quit"
 msgstr "Salir"
+
+#: ui/title_screen.gd:35
+msgid "No saved game yet: save one from the race menu (Esc)."
+msgstr "Aún no hay partida guardada: guarda una desde el menú de carrera (Esc)."
 
 #: maps/cliffside.json
 msgid "Cliffside Circuit"

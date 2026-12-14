@@ -2,13 +2,40 @@ class_name ExitMenu
 extends CanvasLayer
 ## The in-race menu, opened with Esc (or the HUD's Menu button). It pauses the game while open.
 ## Emits what the player chose; the race decides what that means.
+##
+## It has three views: the menu itself, the save slots (SaveSlots: they stay open after a save,
+## showing it worked) and, when quitting or going back to setup from a race that is not saved,
+## a prompt offering to save it first (ask_before_leaving).
 
+signal save_requested(slot: int)
 signal restart_requested
+## Back to setup / Quit game were pressed: the race either does it or calls ask_before_leaving.
 signal setup_requested
 signal quit_requested
+## Leave for real: chosen in the prompt, or after saving from it.
+signal setup_confirmed
+signal quit_confirmed
+
+enum View { MENU, SLOTS, LEAVE_PROMPT }
+## Ways to leave a race.
+enum Leave { SETUP, QUIT }
 
 ## Only during a race; the setup screen has its own Quit button.
 var enabled := false
+## Set by the race: returns whether there is a race to save now. Unset means never.
+var can_save: Callable
+var save_button: Button
+## The save slots, shown in place of the menu after Save game.
+var slots: SaveSlots
+var view: View = View.MENU
+
+## How the player is leaving, while the prompt (or the slots opened from it) is up.
+var leaving: Leave = Leave.QUIT
+
+var _main: VBoxContainer
+var _leave_prompt: VBoxContainer
+var _prompt_title: Label
+var _leave_button: Button
 
 
 func _ready() -> void:
@@ -22,23 +49,62 @@ func _ready() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(dim)
 	var panel := UiKit.center_panel(root)
-	var box := UiKit.vbox(12)
-	box.custom_minimum_size = Vector2(320, 0)
-	panel.add_child(box)
-	box.add_child(UiKit.label("Paused", &"Title"))
-	box.add_child(UiKit.button("Resume", close, 0, &"BigButton"))
-	box.add_child(UiKit.button("Restart race", func() -> void: _choose(restart_requested)))
-	box.add_child(UiKit.button("Back to setup", func() -> void: _choose(setup_requested)))
-	box.add_child(UiKit.button("Quit game", func() -> void: _choose(quit_requested)))
-	box.add_child(UiKit.label("Esc to resume", &"Small", true))
+
+	_main = UiKit.vbox(12)
+	_main.custom_minimum_size = Vector2(320, 0)
+	panel.add_child(_main)
+	_main.add_child(UiKit.label("Paused", &"Title"))
+	_main.add_child(UiKit.button("Resume", close, 0, &"BigButton"))
+	save_button = UiKit.button("Save game", _open_slots.bind(false))
+	_main.add_child(save_button)
+	_main.add_child(UiKit.button("Restart race", func() -> void: _choose(restart_requested)))
+	_main.add_child(UiKit.button("Back to setup", setup_requested.emit))
+	_main.add_child(UiKit.button("Quit game", quit_requested.emit))
+	_main.add_child(UiKit.label("Esc to resume", &"Small", true))
+
+	slots = SaveSlots.new(true)
+	slots.slot_chosen.connect(save_requested.emit)
+	slots.back_requested.connect(_show.bind(View.MENU))
+	slots.leave_requested.connect(_leave)
+	panel.add_child(slots)
+
+	_leave_prompt = UiKit.vbox(12)
+	_leave_prompt.custom_minimum_size = Vector2(360, 0)
+	panel.add_child(_leave_prompt)
+	_prompt_title = UiKit.label("", &"Title")
+	_leave_prompt.add_child(_prompt_title)
+	_leave_prompt.add_child(UiKit.paragraph("This race has not been saved. Save it before you leave?", &""))
+	_leave_prompt.add_child(UiKit.button("Save game", _open_slots.bind(true), 0, &"BigButton"))
+	_leave_button = UiKit.button("", _leave)
+	_leave_prompt.add_child(_leave_button)
+	_leave_prompt.add_child(UiKit.button("Cancel", _show.bind(View.MENU)))
+
+	_show(View.MENU)
 	visible = false
 
 
 func open() -> void:
 	if not enabled:
 		return
+	save_button.disabled = not (can_save.is_valid() and can_save.call())
+	_show(View.MENU)
 	visible = true
 	get_tree().paused = true
+
+
+## Opens (or switches to) the prompt offering to save before leaving the race `how`.
+func ask_before_leaving(how: Leave) -> void:
+	if not visible:
+		open()
+	leaving = how
+	_prompt_title.text = tr("Quit game?") if how == Leave.QUIT else tr("Back to setup?")
+	_leave_button.text = tr("Quit without saving") if how == Leave.QUIT else tr("Leave without saving")
+	_show(View.LEAVE_PROMPT)
+
+
+## Shows how a save went, in the slot list.
+func show_save_result(saved: bool, slot: int) -> void:
+	slots.show_result(saved, slot)
 
 
 func close() -> void:
@@ -53,6 +119,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			open()
 		get_viewport().set_input_as_handled()
+
+
+## The slot list; `from_prompt`: reached from the leave prompt, so a save offers to go on leaving.
+func _open_slots(from_prompt: bool) -> void:
+	slots.leave_text = "" if not from_prompt else tr("Quit game") if leaving == Leave.QUIT else tr("Back to setup")
+	slots.reset()
+	_show(View.SLOTS)
+
+
+func _show(to: View) -> void:
+	view = to
+	_main.visible = to == View.MENU
+	slots.visible = to == View.SLOTS
+	_leave_prompt.visible = to == View.LEAVE_PROMPT
+
+
+func _leave() -> void:
+	_choose(quit_confirmed if leaving == Leave.QUIT else setup_confirmed)
 
 
 func _choose(choice: Signal) -> void:

@@ -6,7 +6,7 @@ captions passed to the UiKit helpers. This script finds:
   - tr("...") calls,
   - the first string argument of UiKit.button / toggle / label / paragraph / field,
   - "label": "..." entries, STEP_NAMES, WINDOW_MODE_NAMES and DEFAULT_NAMES,
-  - coming_soon.bind("...") notes and tooltip_text = "..." assignments,
+  - both strings of TitleScreen._placeholder("...", "...") and tooltip_text = "..." assignments,
   - circuit names from maps/*.json.
 
 Existing translations are kept, new strings are added with an empty msgstr (fill them in),
@@ -28,7 +28,8 @@ PATTERNS = [
     rf'\btr\(\s*{JOINED}',
     rf'\bUiKit\.(?:button|toggle|label|paragraph|field)\(\s*{JOINED}',
     rf'"label":\s*{JOINED}',
-    rf'\bcoming_soon\.bind\(\s*{JOINED}',
+    rf'\b_placeholder\(\s*{JOINED}',
+    rf'\b_placeholder\(\s*{STRING}\s*,\s*{JOINED}',
     rf'tooltip_text\s*=\s*{JOINED}',
 ]
 # Constant tables of display text: step names and the default driver names.

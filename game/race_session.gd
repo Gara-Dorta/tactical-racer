@@ -33,19 +33,24 @@ var forced_dice: Array[int] = []
 var _rng := RandomNumberGenerator.new()
 
 
-func _init(p_config: RaceConfig, p_track: Track) -> void:
+## `saved_state` (GameState.to_dict, e.g. from SavedGame) carries on a saved race instead of
+## drawing a new grid; call resume() rather than start() then.
+func _init(p_config: RaceConfig, p_track: Track, saved_state := {}) -> void:
 	config = p_config
 	track = p_track
 	_rng.randomize()
 	roll_dice = _rng.randi_range.bind(1, GameState.DICE_SIDES)
-	state = GameState.new()
-	var roster: Array[Dictionary] = []
-	var grid := draw_grid(config.seats.size(), track.size(), _rng)
-	for i in config.seats.size():
-		var entry: Dictionary = config.seats[i].duplicate()
-		entry.merge(grid[i], true)
-		roster.append(entry)
-	state.setup(track, roster, config.start_fuel, config.laps, _rng.randi())
+	if not saved_state.is_empty():
+		state = GameState.from_dict(track, saved_state)
+	else:
+		state = GameState.new()
+		var roster: Array[Dictionary] = []
+		var grid := draw_grid(config.seats.size(), track.size(), _rng)
+		for i in config.seats.size():
+			var entry: Dictionary = config.seats[i].duplicate()
+			entry.merge(grid[i], true)
+			roster.append(entry)
+		state.setup(track, roster, config.start_fuel, config.laps, _rng.randi())
 	for seat in config.seats:
 		var controller := _make_controller(str(seat.get("controller", RaceConfig.CONTROLLER_LOCAL_HUMAN)))
 		controller.submit = submit
@@ -70,6 +75,19 @@ static func draw_grid(count: int, spaces: int, rng: RandomNumberGenerator) -> Ar
 
 func start() -> void:
 	_broadcast(state.start())
+
+
+## Carries on a restored race (see _init): tells the screen whose turn it is and hands the turn
+## back to that seat's controller, before or after its roll.
+func resume() -> void:
+	if state.phase == GameState.Phase.OVER:
+		return
+	var player := state.current
+	events_applied.emit([{"type": "turn_started", "player": player}] as Array[Dictionary])
+	if state.phase == GameState.Phase.ROLL:
+		controllers[player].on_turn_started.call_deferred(state, player)
+	else:
+		controllers[player].on_dice_rolled.call_deferred(state, player, state.dice)
 
 
 ## Applies an action from any seat. Returns false when it is refused.

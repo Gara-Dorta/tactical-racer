@@ -41,22 +41,34 @@ func begin(p_session: RaceSession) -> void:
 	for controller in session.controllers:
 		controller.wait_for_view = wait_until_idle
 	var seats := session.config.seats.size()
+	var players := session.state.players
 	_at.resize(seats)
-	for i in seats:
-		_at[i] = session.state.players[i].progress
+	_at.fill(0)
 	_lane.resize(seats)
 	_lane.fill(0)
 	_off_road.resize(seats)
-	_off_road.fill(false)
 	_in_pit.resize(seats)
-	_in_pit.fill(false)
+	for i in seats:
+		var p := players[i]
+		# All false at the start; a restored race (RaceSession.resume) can be anywhere.
+		_off_road[i] = p.finished or p.stranded or p.off_track
+		_in_pit[i] = p.in_pit
+	# Cars sharing a space take its lanes in the order they got there.
+	var by_arrival := range(seats)
+	by_arrival.sort_custom(func(a: int, b: int) -> bool: return players[a].arrived < players[b].arrived)
+	for i: int in by_arrival:
+		if players[i].progress > 0:
+			_arrive(i, players[i].progress)
 	for i in seats:
 		var seat: Dictionary = session.config.seats[i]
 		var car := CarView.new()
 		car.name = "Car%d" % (i + 1)
 		board.add_child(car)
 		car.build(seat["color"], seat["helmet"])
-		car.place(car_spot(i, _at[i]), board.travel_direction(_at[i]))
+		var spot := car_spot(i, _at[i])
+		if _off_road[i]:
+			spot = board.verge_position(_at[i], 1.0 if players[i].off_track else -1.0)
+		car.place(spot, board.travel_direction(_at[i]))
 		cars.append(car)
 	board.card_piles.show_piles(session.state.draw_pile.size(), session.state.discard_pile)
 	board.card_piles.show_spin_piles(session.state.spin_pile.size(), session.state.spin_discard)

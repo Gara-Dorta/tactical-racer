@@ -8,7 +8,10 @@ const RACE_SCENE := preload("res://race/race.tscn")
 
 func _ready() -> void:
 	UserSettings.apply()
+	# Closing the window asks Race first, so it can offer to save the race.
+	get_tree().auto_accept_quit = false
 	var race: Race = RACE_SCENE.instantiate()
 	race.initial_config = RaceConfig.load_last()
 	race.remembers_setups = true
+	race.save_dir = SavedGame.DIR
 	add_child(race)

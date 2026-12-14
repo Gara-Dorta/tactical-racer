@@ -1,13 +1,16 @@
 class_name TitleScreen
 extends VBoxContainer
-## The title screen's content: start a local game, the online and circuit editor placeholders,
-## settings and quit. Placeholder buttons only show a "coming soon" note for now.
+## The title screen's content: start a local game, load a saved one (SaveSlots), settings and quit. The
+## online and circuit editor buttons are greyed out until those screens exist.
 
 signal local_requested
+signal load_requested
 signal settings_requested
 signal quit_requested
 
 var note: Label
+## Opens the save slots; greyed out when no slot holds a save (see set_can_load).
+var load_button: Button
 
 
 func _ready() -> void:
@@ -16,15 +19,25 @@ func _ready() -> void:
 	add_child(UiKit.label("Tactical Racer", &"Title", true))
 	add_child(UiKit.label("Roll, pick a square, mind the petrol.", &"Small", true))
 	add_child(UiKit.expand(UiKit.button("Create local game", local_requested.emit, 0, &"BigButton")))
-	add_child(UiKit.expand(UiKit.button("Create online game", coming_soon.bind("Online games are coming soon."))))
-	add_child(UiKit.expand(UiKit.button("Join online game", coming_soon.bind("Online games are coming soon."))))
-	add_child(UiKit.expand(UiKit.button("Create new circuit", coming_soon.bind("The circuit editor is coming soon."))))
+	load_button = UiKit.expand(UiKit.button("Load game", load_requested.emit))
+	add_child(load_button)
+	add_child(_placeholder("Create online game", "Online games are coming soon."))
+	add_child(_placeholder("Join online game", "Online games are coming soon."))
+	add_child(_placeholder("Create new circuit", "The circuit editor is coming soon."))
 	add_child(UiKit.expand(UiKit.button("Settings", settings_requested.emit)))
 	add_child(UiKit.expand(UiKit.button("Quit", quit_requested.emit)))
 	note = UiKit.label("", &"Small", true)
 	add_child(note)
 
 
-## Placeholder for buttons whose screens do not exist yet.
-func coming_soon(text: String) -> void:
-	note.text = text
+func set_can_load(can_load: bool) -> void:
+	load_button.disabled = not can_load
+	load_button.tooltip_text = "" if can_load else tr("No saved game yet: save one from the race menu (Esc).")
+
+
+## A greyed-out button for a screen that does not exist yet; hovering it says so.
+func _placeholder(text: String, why: String) -> Button:
+	var b: Button = UiKit.expand(UiKit.button(text, func() -> void: pass))
+	b.disabled = true
+	b.tooltip_text = why
+	return b

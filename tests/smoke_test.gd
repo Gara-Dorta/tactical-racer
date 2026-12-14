@@ -31,6 +31,7 @@ func _run() -> void:
 	await _test_cards(race)
 	await _test_console(race)
 	await _test_exit_menu(race)
+	await _test_save_load(race)
 	await _test_bot_race(race)
 	await _test_spanish(race)
 	print("smoke test: %d checks, %d failed" % [_checks, _failures])
@@ -42,8 +43,8 @@ func _test_setup_menu(race: Race) -> void:
 	check(menu.visible and race.session == null, "the game opens on the setup menu")
 	check(not race.exit_menu.enabled, "no exit menu on the setup screen")
 	check(menu.page == SetupMenu.Page.TITLE and menu.title.is_visible_in_tree(), "the menu opens on the title screen")
-	menu.title.coming_soon("soon")
-	check(menu.page == SetupMenu.Page.TITLE and menu.title.note.text == "soon", "placeholder buttons only show a note")
+	var greyed := menu.title.get_children().filter(func(c: Node) -> bool: return c is Button and c.disabled)
+	check(greyed.size() == 4, "the placeholder buttons and Load game (no save) are greyed out")
 	menu.go_to(SetupMenu.Page.SETTINGS)
 	check(menu.settings.is_visible_in_tree() and not menu.title.is_visible_in_tree() and not menu.local.is_visible_in_tree(),
 		"settings has its own screen")
@@ -207,10 +208,146 @@ func _test_exit_menu(race: Race) -> void:
 	check(not paused, "restart unpauses")
 	race.input.roll()
 	await _settle(race)
-	race.exit_menu._choose(race.exit_menu.setup_requested)
+	# No save folder here, so nothing to offer: it leaves straight away (see _test_save_load).
+	race.exit_menu.setup_requested.emit()
 	check(race.setup_menu.visible and race.session == null and race.presenter.cars.is_empty(),
 		"back to setup ends the race")
 	check(not race.presenter.busy, "nothing left playing after leaving the race")
+
+
+## Save game in the pause menu picks a slot; Load game on the title screen lists the slots and
+## carries on the race saved in the one picked.
+func _test_save_load(race: Race) -> void:
+	race.save_dir = OS.get_user_data_dir().path_join("smoke_test_saves")
+	DirAccess.make_dir_recursive_absolute(race.save_dir)
+	_clear_saves(race.save_dir)
+	var session := race.start_race(RaceConfig.local_hot_seat(3))
+	await _settle(race)
+	for i in 4:
+		race.input.roll()
+		await _settle(race)
+		if session.state.phase == GameState.Phase.MOVE:
+			race.input.move(session.state.legal_steps().max())
+			await _settle(race)
+	race.input.roll()
+	await _settle(race)
+	var menu := race.exit_menu
+	check(race.needs_saving(), "a race that has started needs saving")
+	race.request_quit()
+	check(menu.visible and menu.view == ExitMenu.View.LEAVE_PROMPT, "quitting an unsaved race offers to save it first")
+	menu._show(ExitMenu.View.MENU)
+	check(not menu.save_button.disabled, "a race in progress can be saved")
+	menu.save_button.pressed.emit()
+	check(menu.slots.visible and menu.slots.buttons.size() == SavedGame.SLOTS, "Save game lists the slots")
+	check(menu.slots.buttons.all(func(b: Button) -> bool: return not b.disabled and b.text.contains("empty")),
+		"every slot can be saved to, and shows it is empty")
+	check(not menu.slots.stamp.visible and not menu.slots.leave_button.visible, "no stamp before saving")
+	check(menu.slots.save_button.disabled, "Save waits for a slot to be picked")
+	menu.slots.buttons[2].pressed.emit()
+	check(not SavedGame.exists(SavedGame.slot_path(race.save_dir, 2)) and not menu.slots.save_button.disabled,
+		"picking a slot only selects it")
+	menu.slots.save_button.pressed.emit()
+	check(SavedGame.exists(SavedGame.slot_path(race.save_dir, 2)), "Save saves to an empty slot straight away")
+	check(menu.slots.visible and menu.slots.stamp.visible and menu.slots.note.text == "Saved!"
+		and menu.slots.stamp.get_parent() == menu.slots.buttons[2],
+		"the slot list stays open and says the game was saved")
+	check(menu.slots.buttons[2].text.contains(session.track.name), "the slot shows the saved circuit")
+	check(not menu.slots.leave_button.visible, "no Quit button when not quitting")
+	check(not race.needs_saving(), "a saved race needs no saving")
+	menu.close()
+	var saved := session.state.to_dict()
+	race.show_setup()
+	var title := race.setup_menu.title
+	check(not title.load_button.disabled, "Load game is on once a slot holds a save")
+	title.load_button.pressed.emit()
+	var slots := race.setup_menu.load_slots
+	check(race.setup_menu.page == SetupMenu.Page.LOAD and slots.is_visible_in_tree(), "Load game shows the slots")
+	check(slots.buttons[0].disabled and not slots.buttons[2].disabled, "only the full slots can be picked")
+	check(slots.load_button.disabled and slots.delete_button.disabled, "Load and Delete wait for a slot to be picked")
+	slots.buttons[2].pressed.emit()
+	check(slots.selected == 2 and slots.buttons[2].button_pressed and not slots.load_button.disabled,
+		"clicking a slot selects it")
+	check(race.session == null, "selecting a slot does not load it yet")
+	slots.load_button.pressed.emit()
+	await _settle(race)
+	var loaded := race.session
+	check(loaded != null and loaded != session and not race.setup_menu.visible, "loading a slot starts its race")
+	check(loaded.state.to_dict() == saved, "the loaded race is where it was saved")
+	check(race.presenter.cars.size() == 3 and race.exit_menu.enabled, "with its cars on the board")
+	for i in 3:
+		var p := loaded.state.players[i]
+		# A car that went off track waits on the verge for its next turn.
+		var spot := race.board.verge_position(p.progress, 1.0) if p.off_track \
+			else race.presenter.car_spot(i, p.progress)
+		check(race.presenter.cars[i].position.distance_to(spot) < 0.05,
+			"car %d stands where it was saved" % (i + 1))
+	check(not race.needs_saving(), "a race just loaded needs no saving")
+	if loaded.state.phase == GameState.Phase.MOVE:
+		race.input.move(loaded.state.legal_steps().max())
+	else:
+		race.input.roll()
+	await _settle(race)
+	check(loaded.action_log.size() >= 1, "and play carries on")
+	check(race.needs_saving(), "a move after loading needs saving again")
+	race.request_quit()
+	check(menu.view == ExitMenu.View.LEAVE_PROMPT, "so quitting offers to save")
+	menu._open_slots(true)
+	var before := FileAccess.get_file_as_string(SavedGame.slot_path(race.save_dir, 2))
+	menu.slots.buttons[2].pressed.emit()
+	menu.slots.save_button.pressed.emit()
+	check(menu.slots.confirm.visible and menu.slots.confirm.title.text == "Overwrite save?"
+		and not menu.slots.stamp.visible
+		and FileAccess.get_file_as_string(SavedGame.slot_path(race.save_dir, 2)) == before,
+		"saving over a full slot asks in a pop-up first")
+	menu.slots.confirm.close()
+	check(not menu.slots.confirm.visible and not menu.slots.stamp.visible
+		and FileAccess.get_file_as_string(SavedGame.slot_path(race.save_dir, 2)) == before,
+		"Cancel keeps the old save")
+	menu.slots.save_button.pressed.emit()
+	menu.slots.confirm.confirm_button.pressed.emit()
+	check(not menu.slots.confirm.visible and menu.slots.stamp.visible
+		and FileAccess.get_file_as_string(SavedGame.slot_path(race.save_dir, 2)) != before,
+		"confirming overwrites it")
+	check(menu.slots.leave_button.visible and menu.slots.leave_button.text == "Quit game",
+		"saving from the quit prompt offers to quit")
+	menu.close()
+	if race.session.state.phase == GameState.Phase.MOVE:
+		race.input.move(race.session.state.legal_steps().max())
+	else:
+		race.input.roll()
+	await _settle(race)
+	race.request_setup()
+	check(menu.view == ExitMenu.View.LEAVE_PROMPT and menu._prompt_title.text == "Back to setup?",
+		"back to setup asks too")
+	menu._open_slots(true)
+	menu.slots.buttons[2].pressed.emit()
+	menu.slots.save_button.pressed.emit()
+	menu.slots.confirm.confirm_button.pressed.emit()
+	check(menu.slots.leave_button.visible and menu.slots.leave_button.text == "Back to setup",
+		"and after saving offers to go on to the setup")
+	menu.slots.leave_button.pressed.emit()
+	check(race.session == null and race.setup_menu.visible, "which leaves the race")
+	race.start_race(RaceConfig.local_hot_seat(2))
+	await _settle(race)
+	# Delete asks once, then deletes; the slot empties and Load game greys out.
+	race.show_setup()
+	title.load_button.pressed.emit()
+	slots.buttons[2].pressed.emit()
+	slots.delete_button.pressed.emit()
+	var path := SavedGame.slot_path(race.save_dir, 2)
+	check(SavedGame.exists(path) and slots.confirm.visible and slots.confirm.title.text == "Delete save?",
+		"Delete asks in a pop-up first")
+	slots.confirm.confirm_button.pressed.emit()
+	check(not SavedGame.exists(path) and slots.buttons[2].disabled and slots.selected == -1
+		and slots.load_button.disabled and not slots.confirm.visible, "confirming deletes the save")
+	slots.back_requested.emit()
+	check(title.load_button.disabled, "Load game is greyed out with no save")
+	_clear_saves(race.save_dir)
+
+
+func _clear_saves(dir: String) -> void:
+	for slot in SavedGame.SLOTS:
+		DirAccess.remove_absolute(SavedGame.slot_path(dir, slot))
 
 
 ## Three bots race to the end with no help: checks the bots and the pacing between them.

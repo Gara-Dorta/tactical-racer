@@ -23,8 +23,19 @@ var initial_config := RaceConfig.new()
 ## Whether starting a race from the menu saves its setup for next time (on in the game, off
 ## in tools and tests).
 var remembers_setups := false
+## The folder of the save slots (app/boot.gd sets SavedGame.DIR). Empty: no saving, so tools
+## and tests leave the player's saves alone unless they pick a folder.
+var save_dir := "":
+	set(value):
+		save_dir = value
+		if exit_menu:
+			exit_menu.slots.dir = value
+			setup_menu.load_slots.dir = value
+			setup_menu.title.set_can_load(SavedGame.any(value))
 
 var _map_path := ""
+## Something happened in the race since it was started, loaded or last saved.
+var _unsaved := false
 
 
 func _ready() -> void:
@@ -55,29 +66,66 @@ func _ready() -> void:
 	hud.pit_requested.connect(input.toggle_pit)
 	hud.menu_requested.connect(exit_menu.open)
 	hud.restart_requested.connect(restart_race)
-	hud.setup_requested.connect(show_setup)
+	hud.setup_requested.connect(request_setup)
 	hud.camera_requested.connect(rig.run_action)
 	setup_menu.start_requested.connect(_start_from_menu)
 	setup_menu.quit_requested.connect(quit_game)
+	setup_menu.load_requested.connect(load_game)
 	setup_menu.map_selected.connect(_preview_map)
 	setup_menu.page_changed.connect(func(_p: SetupMenu.Page) -> void: _frame_menu_view())
+	save_dir = save_dir  # Hands it to the menus' slot lists.
+	exit_menu.can_save = func() -> bool: return session != null and not save_dir.is_empty() \
+		and session.state.phase != GameState.Phase.OVER
+	exit_menu.save_requested.connect(save_game)
 	exit_menu.restart_requested.connect(restart_race)
-	exit_menu.setup_requested.connect(show_setup)
-	exit_menu.quit_requested.connect(quit_game)
+	exit_menu.setup_requested.connect(request_setup)
+	exit_menu.setup_confirmed.connect(show_setup)
+	exit_menu.quit_requested.connect(request_quit)
+	exit_menu.quit_confirmed.connect(quit_game)
 	setup_menu.open(initial_config)
 
 
 ## Starts a race. Returns the session, e.g. for tests and tools to drive.
 func start_race(config: RaceConfig) -> RaceSession:
+	_begin_session(config, {})
+	session.start()
+	return session
+
+
+## Saves the race to save slot `slot`, replacing what was there. Returns whether it worked.
+func save_game(slot: int) -> bool:
+	var path := SavedGame.slot_path(save_dir, slot)
+	var saved := session != null and not path.is_empty() and SavedGame.write(path, session)
+	if saved:
+		_unsaved = false
+	exit_menu.show_save_result(saved, slot)
+	return saved
+
+
+## Carries on the race saved in slot `slot`. Returns the session, or null when there is no
+## save there (or it is for a circuit that no longer exists).
+func load_game(slot: int) -> RaceSession:
+	var saved := SavedGame.read(SavedGame.slot_path(save_dir, slot))
+	if saved.is_empty() or MapCatalog.find((saved["config"] as RaceConfig).map_path) == null:
+		setup_menu.go_to(SetupMenu.Page.TITLE)
+		setup_menu.title.note.text = tr("The saved game could not be loaded.")
+		return null
+	initial_config = saved["config"]
+	_begin_session(saved["config"], saved["state"])
+	session.resume()
+	_unsaved = false
+	return session
+
+
+func _begin_session(config: RaceConfig, saved_state: Dictionary) -> void:
 	presenter.clear()
 	_show_map(config.map_path)
 	setup_menu.visible = false
 	exit_menu.enabled = true
-	session = RaceSession.new(config, track)
+	session = RaceSession.new(config, track, saved_state)
+	session.events_applied.connect(func(_events: Array[Dictionary]) -> void: _unsaved = true)
 	presenter.begin(session)
 	rig.reset_view()
-	session.start()
-	return session
 
 
 ## Same drivers and settings, from the start line.
@@ -115,8 +163,36 @@ func _start_from_menu(config: RaceConfig) -> void:
 	start_race(config)
 
 
+## Quits, but first offers to save a race that has changed since it was last saved.
+func request_quit() -> void:
+	if needs_saving():
+		exit_menu.ask_before_leaving(ExitMenu.Leave.QUIT)
+	else:
+		quit_game()
+
+
+## Back to the setup screen, but first offers to save the race, as request_quit.
+func request_setup() -> void:
+	if needs_saving():
+		exit_menu.ask_before_leaving(ExitMenu.Leave.SETUP)
+	else:
+		exit_menu.close()
+		show_setup()
+
+
+## A race is on, can be saved, and has changed since it was started, loaded or saved.
+func needs_saving() -> bool:
+	return _unsaved and exit_menu.can_save.call()
+
+
 func quit_game() -> void:
 	get_tree().quit()
+
+
+## Closing the window goes through request_quit too (app/boot.gd turns off auto_accept_quit).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not get_tree().auto_accept_quit:
+		request_quit()
 
 
 ## Builds the board for circuit `path` (from MapCatalog) unless it is already showing. An
