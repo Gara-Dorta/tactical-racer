@@ -28,6 +28,10 @@ static var _flame_materials: Array[StandardMaterial3D] = [_flame_material(Palett
 
 enum Trick { BARREL_ROLL, SPIN, WHEELIE }
 
+## The trick shown at the next overtake (a Trick), or -1 for a random one. Used by the
+## animation showcase (tools/animation_showcase.gd).
+var next_trick := -1
+
 var _tilt: Node3D
 var _trick: Node3D
 var _body: Node3D
@@ -259,7 +263,8 @@ func _overtake(beaten: Array) -> void:
 	for car in beaten:
 		if is_instance_valid(car):
 			car.get_overtaken(self)
-	var trick: int = randi() % Trick.size()
+	var trick: int = next_trick if next_trick >= 0 else randi() % Trick.size()
+	next_trick = -1
 	var shouts: Dictionary = {
 		Trick.BARREL_ROLL: [tr("Woohoo!"), tr("Yeehaw!")],
 		Trick.SPIN: [tr("Wheee!"), tr("Ta-da!")],

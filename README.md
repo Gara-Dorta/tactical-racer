@@ -100,6 +100,7 @@ flatpak run org.godotengine.Godot --headless --path . --script res://tests/run_t
 flatpak run org.godotengine.Godot --headless --path . --script res://tests/smoke_test.gd
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd [-- board car props]
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- map:mirage_mesa board props
+flatpak run org.godotengine.Godot --path . --script res://tools/animation_showcase.gd [-- shots]
 python3 tools/design_circuit.py maps/cliffside.json             # check a circuit, draw its top view
 python3 tools/design_circuit.py maps/cliffside.json --solve 10 12  # close the lap after an edit
 ```
@@ -113,6 +114,13 @@ B (two that do not run parallel) so the lap closes again, and saves the map.
 The screenshot tool renders fixed views (title screen, the three setup steps, board, bonus cards, a card being drawn, exit menu, orbit, car, one per prop) to
 `screenshots/`, with fixed dice so images compare between runs. It needs a display. `map:<name>`
 renders another map, with the map name as a prefix on the images.
+
+The animation showcase opens a test race with a scrollable list of every animation down the left
+(dice roll, sixes and ones meters, driving, the three overtake tricks, spins, going off track,
+reversing, the pit lane, card play, draw and reshuffle, results). Click one to play it, again to
+replay; a caption on top names it and says what to watch for. Each starts from the same staged
+scene, fed straight to the presenter, so the rules never see it. `-- shots` plays them all and
+saves a picture of each to `screenshots/showcase_*.png`. It needs a display.
 
 ## Building a distributable
 
