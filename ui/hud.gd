@@ -15,6 +15,11 @@ signal menu_requested
 signal restart_requested
 signal setup_requested
 signal camera_requested(action: StringName)
+## The starting grid card was closed (Start button or its time ran out).
+signal grid_closed
+
+## How long the starting grid card stays up unless Start is pressed first.
+var grid_card_seconds := 6.0
 
 var _root: Control
 var _game_widgets: Array[Control] = []
@@ -29,6 +34,10 @@ var _dice_label: Label
 var _message: Label
 var _over: PanelContainer
 var _over_label: Label
+var _grid_card: PanelContainer
+var _grid_rows: GridContainer
+## Counts grid cards shown, so an old card's timer cannot close a new one.
+var _grids_shown := 0
 var _bonus_label: Label
 ## The squares the bonus label shows.
 var _bonus := 0
@@ -52,12 +61,14 @@ func _ready() -> void:
 	_build_message()
 	_build_camera_panel()
 	_build_game_over()
+	_build_grid_card()
 	_root.add_child(fly_layer)
 	hide_game()
 
 
 func hide_game() -> void:
 	_over.visible = false
+	_grid_card.visible = false
 	for child in hand.fly_layer.get_children():
 		child.queue_free()
 	for w in _game_widgets:
@@ -322,6 +333,59 @@ func _build_game_over() -> void:
 	buttons.add_child(UiKit.button("Back to setup", func() -> void: setup_requested.emit(), 180))
 	box.add_child(buttons)
 	_over.add_child(box)
+
+
+## Shows the starting grid until Start is pressed or grid_card_seconds pass. Each row:
+## {"color", "name", "time" (ms), "power"}, first on the grid first.
+func show_grid(rows: Array[Dictionary]) -> void:
+	for child in _grid_rows.get_children():
+		_grid_rows.remove_child(child)
+		child.queue_free()
+	for i in rows.size():
+		var row := rows[i]
+		var dot := ColorRect.new()
+		dot.color = row["color"]
+		dot.custom_minimum_size = Vector2(16, 16)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_grid_rows.add_child(dot)
+		_grid_rows.add_child(UiKit.label("%d. %s" % [i + 1, row["name"]]))
+		_grid_rows.add_child(UiKit.label(format_time(row["time"])))
+		_grid_rows.add_child(UiKit.label(tr("power %d") % row["power"]))
+	_grid_card.visible = true
+	_grids_shown += 1
+	var shown := _grids_shown
+	get_tree().create_timer(grid_card_seconds, false).timeout.connect(func() -> void:
+		if shown == _grids_shown:  # not a timer left from an earlier race
+			_close_grid())
+	await grid_closed
+
+
+func _close_grid() -> void:
+	if _grid_card.visible:
+		_grid_card.visible = false
+		grid_closed.emit()
+
+
+## A lap time as minutes:seconds.thousandths, e.g. 1:04.250.
+static func format_time(ms: int) -> String:
+	@warning_ignore("integer_division")
+	return "%d:%02d.%03d" % [ms / 60000, (ms / 1000) % 60, ms % 1000]
+
+
+func _build_grid_card() -> void:
+	_grid_card = UiKit.panel(_root, Control.PRESET_CENTER, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BOTH)
+	var box := UiKit.vbox(14)
+	box.custom_minimum_size = Vector2(460, 0)
+	box.add_child(UiKit.label("Starting grid", &"Title"))
+	box.add_child(UiKit.paragraph("Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."))
+	_grid_rows = GridContainer.new()
+	_grid_rows.columns = 4
+	_grid_rows.add_theme_constant_override("h_separation", 18)
+	_grid_rows.add_theme_constant_override("v_separation", 6)
+	box.add_child(_grid_rows)
+	box.add_child(UiKit.button("Start!", _close_grid, 180, &"BigButton"))
+	_grid_card.add_child(box)
+	_grid_card.visible = false
 
 
 ## Shows the squares added to the dice (power and card), hidden when none.

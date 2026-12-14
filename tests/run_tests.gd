@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_test_ruleset_defaults()
 	_test_console_commands()
 	_test_session_rolls_the_dice()
+	_test_grid_draw()
 	await _test_session_notifies_controllers()
 	_test_bot_choices()
 	_test_translations()
@@ -567,56 +568,100 @@ func _test_ruleset_defaults() -> void:
 	check(RaceConfig.local_hot_seat(8).seats.size() == 8, "eight seats with default names")
 
 
+## A 50-square loop (one blue square), long enough for cars starting on squares 24 and 25.
+func _session_track() -> Track:
+	var track := Track.ring("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYBYYYYYYYYYYYYYYYYYYYY", "", 12.0)
+	track.laps = 3
+	return track
+
+
 func _test_console_commands() -> void:
-	var session := RaceSession.new(RaceConfig.local_hot_seat(2), _small_track(3))
+	var session := RaceSession.new(RaceConfig.local_hot_seat(2), _session_track())
 	session.start()
+	var me := session.state.current
+	var other := 1 - me
 	var console := ConsoleCommands.new()
 	check(console.run("help", session).contains("card"), "help lists the commands")
 	check(console.run("fly", session).begins_with("!"), "unknown commands are errors")
 	check(console.run("players", null).begins_with("!"), "no race, no cheats")
-	check(ConsoleCommands.find_player("p2", session) == 1 and ConsoleCommands.find_player("me", session) == 0,
+	check(ConsoleCommands.find_player("p2", session) == 1 and ConsoleCommands.find_player("me", session) == me,
 		"players by seat or me")
 	var second := session.driver_name(1)
 	check(ConsoleCommands.find_player(second.split(" ")[-1].to_lower(), session) == 1, "players by name")
 	check(ConsoleCommands.find_player("p9", session) == -1, "no seat 9")
 	console.run("card 9", session)
-	check(session.state.players[0].cards == [9], "card 9 gives me a 9")
-	console.run("card p2", session)
-	check(session.state.players[1].cards.size() == 1, "card p2 gives the second driver a card")
+	check(session.state.players[me].cards == [9], "card 9 gives me a 9")
+	console.run("card p%d" % (other + 1), session)
+	check(session.state.players[other].cards.size() == 1, "card pN gives another driver a card")
 	check(console.run("card 4", session).begins_with("!"), "card values are checked")
+	var start_me := session.state.players[me].progress
+	var start_other := session.state.players[other].progress
 	console.run("move 3", session)
-	console.run("move -1 p2", session)
-	console.run("move 2 p2", session)
-	check(session.state.players[0].progress == 3 and session.state.players[1].progress == 2, "move me and others")
+	console.run("move -1 p%d" % (other + 1), session)
+	console.run("move 2 p%d" % (other + 1), session)
+	check(session.state.players[me].progress == start_me + 3 and session.state.players[other].progress == start_other + 1,
+		"move me and others")
 	console.run("fuel 50", session)
 	console.run("fuel -8", session)
-	console.run("fuel +3 p2", session)
-	check(session.state.players[0].fuel == 42 and session.state.players[1].fuel == session.config.start_fuel + 3,
+	console.run("fuel +3 p%d" % (other + 1), session)
+	check(session.state.players[me].fuel == 42 and session.state.players[other].fuel == session.config.start_fuel + 3,
 		"set, take and add petrol")
 	check(console.run("move", session).begins_with("!"), "move needs a number")
 	console.run("dice 5 2", session)
-	session.submit({"type": "roll", "player": 0})
+	session.submit({"type": "roll", "player": me})
 	check(session.state.dice == 5 and session.forced_dice == [2], "dice forces the next rolls")
 	console.run("skip", session)
-	check(session.state.current == 1, "skip ends the turn")
-	session.submit({"type": "roll", "player": 1})
+	check(session.state.current == other, "skip ends the turn")
+	session.submit({"type": "roll", "player": other})
 	check(session.state.dice == 2, "the second forced roll")
 	check(session.action_log.any(func(a: Dictionary) -> bool: return a["type"] == "cheat"), "cheats are logged")
 
 
 func _test_session_rolls_the_dice() -> void:
 	var config := RaceConfig.local_hot_seat(2)
-	var session := RaceSession.new(config, _small_track())
+	var session := RaceSession.new(config, _session_track())
 	var heard: Array[Dictionary] = []
 	session.events_applied.connect(func(events: Array[Dictionary]) -> void: heard.append_array(events))
 	session.roll_dice = func() -> int: return 4
 	session.start()
-	check(session.submit({"type": "roll", "player": 0, "value": 6}), "session accepts a roll request")
+	var first := session.state.current
+	check(session.submit({"type": "roll", "player": first, "value": 6}), "session accepts a roll request")
 	check(session.state.roll == 4, "the session decides the dice, not the request")
-	check(not session.submit({"type": "move", "player": 1, "steps": 1}), "session refuses the wrong player")
-	check(session.submit({"type": "move", "player": 0, "steps": 2}), "session applies a move")
+	check(not session.submit({"type": "move", "player": 1 - first, "steps": 1}), "session refuses the wrong player")
+	check(session.submit({"type": "move", "player": first, "steps": 2}), "session applies a move")
 	check(session.action_log.size() == 2 and session.action_log[0]["value"] == 4, "accepted actions are logged")
-	check(heard.size() == 4, "every event is broadcast")
+	check(heard.size() == 5 and heard[0]["type"] == "grid_formed", "every event is broadcast, the grid first")
+	# A six comes with its off-track check roll.
+	var dice := [6, 1]
+	session.roll_dice = func() -> int: return dice.pop_front()
+	session.submit({"type": "roll", "player": session.state.current})
+	check(session.action_log.back()["check"] == 1 and session.state.players[1 - first].off_track,
+		"after a six the session rolls the check too")
+
+
+func _test_grid_draw() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var grid := RaceSession.draw_grid(8, 64, rng)
+	var powers := grid.map(func(row: Dictionary) -> int: return row["power"])
+	powers.sort()
+	check(powers == [18, 19, 20, 21, 22, 23, 24, 25], "powers 25 down, one per driver")
+	var fastest: Dictionary = grid[0]
+	for row in grid:
+		check(absi(row["time"] - 64000) <= RaceSession.QUALIFYING_SPREAD_MS, "times are near the 1:04.000 benchmark")
+		if row["time"] < fastest["time"]:
+			fastest = row
+	check(fastest["power"] == 25, "the fastest time gets power 25")
+	var session := RaceSession.new(RaceConfig.local_hot_seat(3), _session_track())
+	var state := session.state
+	for p in state.players:
+		check(p.progress == p.power and p.power >= 23 and p.qualifying_ms > 0, "each car starts on its power's square")
+	var events := state.start()
+	check(events[0]["type"] == "grid_formed" and events[0]["grid"][0]["power"] == 25, "the grid is announced, pole first")
+	check(state.current == events[0]["grid"][0]["player"], "pole position rolls first")
+	check(Hud.format_time(64250) == "1:04.250" and Hud.format_time(59005) == "0:59.005", "lap times read m:ss.mmm")
+	var copy := GameState.from_dict(state.track, JSON.parse_string(JSON.stringify(state.to_dict())))
+	check(copy.starting_grid() == state.starting_grid(), "the grid is saved with the state")
 
 
 ## Records what a controller is told.
@@ -629,13 +674,14 @@ class SpyController extends PlayerController:
 
 func _test_session_notifies_controllers() -> void:
 	var config := RaceConfig.local_hot_seat(2)
-	var session := RaceSession.new(config, _small_track())
+	var session := RaceSession.new(config, _session_track())
+	var first := session.state.ranking()[0]
 	var spy := SpyController.new()
-	session.controllers[0] = spy
+	session.controllers[first] = spy
 	session.start()
 	check(spy.heard.is_empty(), "controllers hear about events after the broadcast, not inside it")
 	await process_frame
-	check(spy.heard == ["turn 0"], "the current player's controller is told its turn started")
+	check(spy.heard == ["turn %d" % first], "the current player's controller is told its turn started")
 
 
 ## A 6-square loop, 0 Y, 1 Y, 2 Y, 3 B, 4 Y, 5 R, for bot decisions.

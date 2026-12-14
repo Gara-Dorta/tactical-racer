@@ -78,91 +78,91 @@ msgstr "Tina Turbo"
 msgid "Max Muffler"
 msgstr "Manolo Escape"
 
-#: race/race_presenter.gd:147
+#: race/race_presenter.gd:155
 msgid "%s adds their power: +%d squares"
 msgstr "%s suma su potencia: +%d casillas"
 
-#: race/race_presenter.gd:160
+#: race/race_presenter.gd:168
 msgid "%s rolled a 1: a spin after this move!"
 msgstr "%s ha sacado un 1: ¡trompo después de este movimiento!"
 
-#: race/race_presenter.gd:161
+#: race/race_presenter.gd:169
 msgid "%s rolled a 1 (%d of 3 towards a spin)"
 msgstr "%s ha sacado un 1 (%d de 3 para un trompo)"
 
-#: race/race_presenter.gd:164
+#: race/race_presenter.gd:172
 msgid "%s skids: %d of %d"
 msgstr "%s derrapa: %d de %d"
 
-#: race/race_presenter.gd:169
+#: race/race_presenter.gd:177
 msgid "%s goes off track! They move the six next turn"
 msgstr "¡%s se sale de la pista! Moverá el seis en su próximo turno"
 
-#: race/race_presenter.gd:176
+#: race/race_presenter.gd:184
 msgid "%s is back on track with a roll of %d"
 msgstr "%s vuelve a la pista con una tirada de %d"
 
-#: race/race_presenter.gd:179
+#: race/race_presenter.gd:187
 msgid "The spin deck is empty: shuffling it"
 msgstr "El mazo de trompos está vacío: se baraja"
 
-#: race/race_presenter.gd:183
+#: race/race_presenter.gd:191
 msgid "%s spins and goes back %d squares"
 msgstr "%s hace un trompo y retrocede %d casillas"
 
-#: race/race_presenter.gd:189
+#: race/race_presenter.gd:197
 msgid "%s finishes in place %d!"
 msgstr "¡%s termina en el puesto %d!"
 
-#: race/race_presenter.gd:194
+#: race/race_presenter.gd:202
 msgid "The deck is empty: shuffling the discard pile"
 msgstr "El mazo está vacío: se barajan los descartes"
 
-#: race/race_presenter.gd:201
+#: race/race_presenter.gd:209
 msgid "Console: %s moves %+d squares"
 msgstr "Consola: %s se mueve %+d casillas"
 
-#: race/race_presenter.gd:204
+#: race/race_presenter.gd:212
 msgid "Console: %s now has %d cl"
 msgstr "Consola: %s tiene ahora %d cl"
 
-#: race/race_presenter.gd:207
+#: race/race_presenter.gd:215
 msgid "Console: %s has rolled %d sixes"
 msgstr "Consola: %s lleva %d seises"
 
-#: race/race_presenter.gd:214
+#: race/race_presenter.gd:222
 msgid "%s is out of petrol!"
 msgstr "¡%s se ha quedado sin gasolina!"
 
-#: race/race_presenter.gd:223
+#: race/race_presenter.gd:231
 msgid "%s is blocked by a full space and loses the turn"
 msgstr "%s está bloqueado por una casilla llena y pierde el turno"
 
-#: race/race_presenter.gd:228
+#: race/race_presenter.gd:236
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr "Nadie llegó a la meta. ¡Todos se han quedado sin gasolina!"
 
-#: race/race_presenter.gd:229
+#: race/race_presenter.gd:237
 msgid "%s wins the %s!"
 msgstr "¡%s gana la carrera en %s!"
 
-#: race/race_presenter.gd:233
+#: race/race_presenter.gd:241 ui/hud.gd:351
 msgid "%d. %s"
 msgstr "%d. %s"
 
-#: race/race_presenter.gd:234
+#: race/race_presenter.gd:242
 msgid "%d. %s (out of petrol)"
 msgstr "%d. %s (sin gasolina)"
 
-#: race/race_presenter.gd:253
+#: race/race_presenter.gd:261
 msgid "Move %d: %s = %d cl"
 msgstr "Mover %d: %s = %d cl"
 
-#: race/race_presenter.gd:262
+#: race/race_presenter.gd:270
 msgid "Console: %s gets a +%d card"
 msgstr "Consola: %s recibe una carta +%d"
 
-#: race/race_presenter.gd:263
+#: race/race_presenter.gd:271
 msgid "Another three sixes: %s draws a bonus card!"
 msgstr "¡Otros tres seises: %s roba una carta extra!"
 
@@ -198,7 +198,7 @@ msgstr "Continuar"
 msgid "Restart race"
 msgstr "Reiniciar carrera"
 
-#: ui/exit_menu.gd:31 ui/hud.gd:322
+#: ui/exit_menu.gd:31 ui/hud.gd:333
 msgid "Back to setup"
 msgstr "Volver a la preparación"
 
@@ -218,113 +218,129 @@ msgstr "Cada tercer seis gana una carta. Úsala antes de tirar para sumarla al d
 msgid "Sixes"
 msgstr "Seises"
 
-#: ui/hud.gd:86
+#: ui/hud.gd:97
 msgid "%s's turn · Lap %d/%d"
 msgstr "Turno de %s · Vuelta %d/%d"
 
-#: ui/hud.gd:87
+#: ui/hud.gd:98
 msgid "Fuel · %d cl"
 msgstr "Gasolina · %d cl"
 
-#: ui/hud.gd:98
+#: ui/hud.gd:109
 msgid "lap %d · %d cl"
 msgstr "vuelta %d · %d cl"
 
-#: ui/hud.gd:100
+#: ui/hud.gd:111
 msgid "finished · place %d"
 msgstr "en meta · puesto %d"
 
-#: ui/hud.gd:102
+#: ui/hud.gd:113
 msgid "out of petrol"
 msgstr "sin gasolina"
 
-#: ui/hud.gd:104
+#: ui/hud.gd:115
 msgid "off track"
 msgstr "fuera de pista"
 
-#: ui/hud.gd:106
+#: ui/hud.gd:117
 msgid "skids: %d"
 msgstr "derrapes: %d"
 
-#: ui/hud.gd:108
+#: ui/hud.gd:119
 msgid "cards: %d"
 msgstr "cartas: %d"
 
-#: ui/hud.gd:109 ui/local_game_setup.gd:201
+#: ui/hud.gd:120 ui/local_game_setup.gd:201
 msgid "(bot)"
 msgstr "(bot)"
 
-#: ui/hud.gd:115
+#: ui/hud.gd:126
 msgid "Power +%d"
 msgstr "Potencia +%d"
 
-#: ui/hud.gd:129
+#: ui/hud.gd:140
 msgid "%s is thinking…"
 msgstr "%s está pensando…"
 
-#: ui/hud.gd:131
+#: ui/hud.gd:142
 msgid "Card +%d ready: roll the dice  (Space)"
 msgstr "Carta +%d lista: tira el dado  (Espacio)"
 
-#: ui/hud.gd:133
+#: ui/hud.gd:144
 msgid "Power +%d ready: roll the dice  (Space)"
 msgstr "Potencia +%d lista: tira el dado  (Espacio)"
 
-#: ui/hud.gd:135
+#: ui/hud.gd:146
 msgid "First turn of the lap: add your power (+%d) to the roll, then roll  (Space)"
 msgstr "Primer turno de la vuelta: suma tu potencia (+%d) a la tirada y tira  (Espacio)"
 
-#: ui/hud.gd:137
+#: ui/hud.gd:148
 msgid "Roll the dice  (Space), or click a card to add it first"
 msgstr "Tira el dado  (Espacio), o pulsa antes una carta para sumarla"
 
-#: ui/hud.gd:138
+#: ui/hud.gd:149
 msgid "Roll the dice  (Space)"
 msgstr "Tira el dado  (Espacio)"
 
-#: ui/hud.gd:142
+#: ui/hud.gd:153
 msgid "%s rolled %d and is picking a square…"
 msgstr "%s ha sacado un %d y está eligiendo casilla…"
 
-#: ui/hud.gd:144
+#: ui/hud.gd:155
 msgid "Rolled %d: click a lit square, or press 1-%d"
 msgstr "Has sacado un %d: elige una casilla iluminada o pulsa 1-%d"
 
-#: ui/hud.gd:146
+#: ui/hud.gd:157
 msgid "%d + power %d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr "%d + potencia %d + carta %d = %d: pulsa una casilla iluminada. Las casillas de la carta cuestan solo su propio color"
 
-#: ui/hud.gd:149
+#: ui/hud.gd:160
 msgid "%d + power %d = %d: click a lit square"
 msgstr "%d + potencia %d = %d: pulsa una casilla iluminada"
 
-#: ui/hud.gd:151
+#: ui/hud.gd:162
 msgid "%d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr "%d + carta %d = %d: pulsa una casilla iluminada. Las casillas de la carta cuestan solo su propio color"
 
-#: ui/hud.gd:155
+#: ui/hud.gd:166
 msgid "(petrol for %d at most)"
 msgstr "(gasolina para %d como mucho)"
 
-#: ui/hud.gd:227
+#: ui/hud.gd:238
 msgid "Menu (Esc)"
 msgstr "Menú (Esc)"
 
-#: ui/hud.gd:265
+#: ui/hud.gd:276
 msgid "Once a lap, from lap 2, on its first turn: add your starting power to the roll"
 msgstr "Una vez por vuelta, desde la vuelta 2, en su primer turno: suma tu potencia de salida a la tirada"
 
-#: ui/hud.gd:268
+#: ui/hud.gd:279
 msgid "Roll 1d6"
 msgstr "Tirar 1d6"
 
-#: ui/hud.gd:304
+#: ui/hud.gd:315
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: reset"
 msgstr "Arrastrar: girar · Rueda: zoom · Clic dcho. / WASD: mover · R: inicio"
 
-#: ui/hud.gd:321
+#: ui/hud.gd:332
 msgid "Race again"
 msgstr "Otra carrera"
+
+#: ui/hud.gd:353
+msgid "power %d"
+msgstr "potencia %d"
+
+#: ui/hud.gd:379
+msgid "Starting grid"
+msgstr "Parrilla de salida"
+
+#: ui/hud.gd:380
+msgid "Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."
+msgstr "La clasificación decide la potencia: el más rápido sale en la casilla 25 con potencia 25, el siguiente en la 24, y así sucesivamente."
+
+#: ui/hud.gd:386
+msgid "Start!"
+msgstr "¡Salida!"
 
 #: ui/local_game_setup.gd:19
 msgid "Circuit"

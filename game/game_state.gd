@@ -9,6 +9,8 @@ extends RefCounted
 ##       "check" is the off-track check roll, needed when value is 6 (the session rolls both).
 ##   {"type": "move", "player": 0, "steps": 1..roll}
 ## It returns the events that happened, in order (empty when the action is illegal):
+##   {"type": "grid_formed", "grid": [{"player", "time", "power"}, ...]}   (at the start, fastest
+##       first; only when the drivers have power)
 ##   {"type": "turn_started", "player": p}
 ##   {"type": "card_selected", "player": p, "card": i}
 ##   {"type": "power_selected", "player": p, "on": bool}
@@ -92,6 +94,8 @@ class PlayerState:
 	var color: Color = Color.WHITE
 	## Starting power: an extra move of this many squares once a lap from lap 2.
 	var power: int = 0
+	## Qualifying time in milliseconds (0: none), which decided the power.
+	var qualifying_ms: int = 0
 	## Squares travelled since the start line; lap = progress / track size + 1.
 	var progress: int = 0
 	var fuel: int = 0
@@ -154,8 +158,9 @@ var _arrivals: int = 0
 var _deck_rng := RandomNumberGenerator.new()
 
 
-## roster: Array of {"name": String, "color": Color, "power": int (optional)}. Each car starts
-## on the square matching its power (0: the grid behind the line). laps 0 keeps the track's
+## roster: Array of {"name": String, "color": Color, "power": int, "time": int ms} (power and
+## time optional). Each car starts on the square matching its power (0: the grid behind the
+## line). laps 0 keeps the track's
 ## own lap count. deck_seed decides the order of both decks.
 func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_seed := 0) -> void:
 	track = p_track
@@ -166,6 +171,7 @@ func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_see
 		p.name = entry["name"]
 		p.color = entry["color"]
 		p.power = int(entry.get("power", 0))
+		p.qualifying_ms = int(entry.get("time", 0))
 		p.progress = p.power
 		p.fuel = start_fuel
 		players.append(p)
@@ -194,9 +200,22 @@ func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_see
 ## Begins the race with the leader's turn.
 func start() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
+	var grid := starting_grid()
+	if grid.any(func(row: Dictionary) -> bool: return row["power"] > 0):
+		events.append({"type": "grid_formed", "grid": grid})
 	turn_index = -1
 	_advance_to_next_player(events)
 	return events
+
+
+## The starting grid, most power first: [{"player", "time" (ms), "power"}, ...].
+func starting_grid() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in players.size():
+		out.append({"player": i, "time": players[i].qualifying_ms, "power": players[i].power})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["power"] > b["power"] if a["power"] != b["power"] else a["player"] < b["player"])
+	return out
 
 
 func current_player() -> PlayerState:
@@ -673,7 +692,8 @@ func _back_on_track(events: Array[Dictionary]) -> void:
 func to_dict() -> Dictionary:
 	var roster := []
 	for p in players:
-		roster.append({"name": p.name, "color": p.color.to_html(), "power": p.power, "progress": p.progress,
+		roster.append({"name": p.name, "color": p.color.to_html(), "power": p.power,
+			"time": p.qualifying_ms, "progress": p.progress,
 			"fuel": p.fuel, "stranded": p.stranded, "finished": p.finished, "place": p.place,
 			"sixes": p.sixes, "ones": p.ones, "skids": p.skids, "cards": p.cards.duplicate(),
 			"off_track": p.off_track, "held": p.held.duplicate(), "arrived": p.arrived,
@@ -699,6 +719,7 @@ static func from_dict(p_track: Track, data: Dictionary) -> GameState:
 		p.name = entry["name"]
 		p.color = Color.html(entry["color"])
 		p.power = int(entry.get("power", 0))
+		p.qualifying_ms = int(entry.get("time", 0))
 		p.progress = int(entry["progress"])
 		p.fuel = int(entry["fuel"])
 		p.stranded = bool(entry["stranded"])

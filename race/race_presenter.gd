@@ -137,6 +137,14 @@ func _play() -> void:
 func _show(event: Dictionary) -> void:
 	var state := session.state
 	match event["type"]:
+		"grid_formed":
+			refresh_view(false)
+			var rows: Array[Dictionary] = []
+			for row: Dictionary in event["grid"]:
+				var p: int = row["player"]
+				rows.append({"color": state.players[p].color, "name": session.driver_name(p),
+					"time": row["time"], "power": row["power"]})
+			await hud.show_grid(rows)
 		"turn_started":
 			refresh_view(false)
 		"card_selected":

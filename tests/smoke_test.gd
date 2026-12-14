@@ -125,6 +125,7 @@ func _test_cards(race: Race) -> void:
 	await _settle(race)
 	var piles := race.board.card_piles
 	var deck_before := piles.deck_count
+	var start := session.state.players[0].progress
 	for i in 3:
 		race.input.roll()
 		await _settle(race)
@@ -149,13 +150,16 @@ func _test_cards(race: Race) -> void:
 	check(hud._bonus_label.visible and hud.hand.cards.get_child_count() == 0, "the bonus shows by the dice")
 	race.input.move(session.state.legal_steps().max())
 	await _settle(race)
-	check(p.progress == 3 + 2 + value, "the car moves dice + card")
+	check(p.progress == start + 3 + 2 + value, "the car moves dice + card")
 
 
 ## Ctrl+Shift+T opens the console; commands change the race and the board follows.
 func _test_console(race: Race) -> void:
 	var session := race.start_race(RaceConfig.local_hot_seat(2))
 	await _settle(race)
+	var me := session.state.current
+	var other := 1 - me
+	var other_start := session.state.players[other].progress
 	var console := race.console
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_T
@@ -167,13 +171,14 @@ func _test_console(race: Race) -> void:
 	await process_frame
 	check(console.visible, "Ctrl+Shift+T opens the console")
 	console.execute("card 10")
-	console.execute("move 4 p2")
+	console.execute("move 4 p%d" % (other + 1))
 	console.execute("fuel 7")
 	await _settle(race)
-	check(session.state.players[0].cards.has(10) and race.hud.hand.cards.get_child_count() == 1, "the card is in my hand")
-	check(session.state.players[1].progress == 4, "the other car moved")
-	var car: CarView = race.presenter.cars[1]
-	check(car.position.distance_to(race.presenter.car_spot(1, 4)) < 0.05, "and its model is on its new square")
+	check(session.state.players[me].cards.has(10) and race.hud.hand.cards.get_child_count() == 1, "the card is in my hand")
+	check(session.state.players[other].progress == other_start + 4, "the other car moved")
+	var car: CarView = race.presenter.cars[other]
+	check(car.position.distance_to(race.presenter.car_spot(other, other_start + 4)) < 0.05,
+		"and its model is on its new square")
 	check(race.hud._fuel_label.text.contains("7"), "the HUD shows the new petrol")
 	check(console.log_view.get_parsed_text().contains("gets a +10 card"), "the console replies")
 	console.execute("bogus")
@@ -198,7 +203,7 @@ func _test_exit_menu(race: Race) -> void:
 	race.exit_menu.open()
 	race.exit_menu._choose(race.exit_menu.restart_requested)
 	check(race.session != old_session and race.session.state.players.all(
-		func(p: GameState.PlayerState) -> bool: return p.progress == 0), "restart puts everyone back on the line")
+		func(p: GameState.PlayerState) -> bool: return p.progress == p.power), "restart puts everyone back on the grid")
 	check(not paused, "restart unpauses")
 	race.input.roll()
 	await _settle(race)
@@ -262,7 +267,9 @@ func _test_spanish(race: Race) -> void:
 	await _settle(race)
 	_check_translated(race.hud, english, "the HUD")
 	check(race.hud._message.text.begins_with("Tira el dado"), "the HUD speaks Spanish")
-	check(race.hud._turn_label.text.begins_with("Turno de Paco Pistones"), "default driver names are translated")
+	var turn := race.hud._turn_label.text
+	check(turn.begins_with("Turno de Paco Pistones") or turn.begins_with("Turno de Lola Llantas"),
+		"default driver names are translated")
 	race.exit_menu.open()
 	_check_translated(race.exit_menu, english, "the pause menu")
 	race.exit_menu.close()

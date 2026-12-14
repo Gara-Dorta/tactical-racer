@@ -23,11 +23,14 @@ Back to setup and Quit game.
 Circuits are roads of straights and curves of any angle, cut into spaces. Each space has a cost
 colour (a painted pad) and room for 1, 2 or 3 cars, shown by its dashed lane lines; the 2- and
 3-lane spaces are the overtaking spaces. A full space can be neither entered nor passed, so a move
-stops before it; a roll that leaves no move at all loses the turn. Every car fits on the starting
-grid, and a car out of petrol, finished or off track is moved off the road so it blocks nobody.
+stops before it; a roll that leaves no move at all loses the turn. A car out of petrol, finished or
+off track is moved off the road so it blocks nobody.
 
 The rules follow [`docs/ruleset.md`](docs/ruleset.md): up to 8 drivers with 230 cl of petrol
-each, and by default the lap count closest to 250 spaces. Each round the race leader moves first
+each, and by default the lap count closest to 250 spaces. There is no practice lap: each driver
+gets a random qualifying time near the circuit's benchmark (one second a space), shown on a
+starting grid card. The fastest gets starting power 25, the next 24, and so on, and each car
+starts on the space matching its power. Each round the race leader moves first
 (level cars in the order they got there). A move pays the most expensive colour entered so far
 on every square; passing a car on a red or blue square doubles it, and a move of 6 cl or more is
 a skid. A car moves only as far as its petrol pays for and retires when it cannot afford the next

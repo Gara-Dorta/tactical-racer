@@ -77,91 +77,91 @@ msgstr ""
 msgid "Max Muffler"
 msgstr ""
 
-#: race/race_presenter.gd:147
+#: race/race_presenter.gd:155
 msgid "%s adds their power: +%d squares"
 msgstr ""
 
-#: race/race_presenter.gd:160
+#: race/race_presenter.gd:168
 msgid "%s rolled a 1: a spin after this move!"
 msgstr ""
 
-#: race/race_presenter.gd:161
+#: race/race_presenter.gd:169
 msgid "%s rolled a 1 (%d of 3 towards a spin)"
 msgstr ""
 
-#: race/race_presenter.gd:164
+#: race/race_presenter.gd:172
 msgid "%s skids: %d of %d"
 msgstr ""
 
-#: race/race_presenter.gd:169
+#: race/race_presenter.gd:177
 msgid "%s goes off track! They move the six next turn"
 msgstr ""
 
-#: race/race_presenter.gd:176
+#: race/race_presenter.gd:184
 msgid "%s is back on track with a roll of %d"
 msgstr ""
 
-#: race/race_presenter.gd:179
+#: race/race_presenter.gd:187
 msgid "The spin deck is empty: shuffling it"
 msgstr ""
 
-#: race/race_presenter.gd:183
+#: race/race_presenter.gd:191
 msgid "%s spins and goes back %d squares"
 msgstr ""
 
-#: race/race_presenter.gd:189
+#: race/race_presenter.gd:197
 msgid "%s finishes in place %d!"
 msgstr ""
 
-#: race/race_presenter.gd:194
+#: race/race_presenter.gd:202
 msgid "The deck is empty: shuffling the discard pile"
 msgstr ""
 
-#: race/race_presenter.gd:201
+#: race/race_presenter.gd:209
 msgid "Console: %s moves %+d squares"
 msgstr ""
 
-#: race/race_presenter.gd:204
+#: race/race_presenter.gd:212
 msgid "Console: %s now has %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:207
+#: race/race_presenter.gd:215
 msgid "Console: %s has rolled %d sixes"
 msgstr ""
 
-#: race/race_presenter.gd:214
+#: race/race_presenter.gd:222
 msgid "%s is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:223
+#: race/race_presenter.gd:231
 msgid "%s is blocked by a full space and loses the turn"
 msgstr ""
 
-#: race/race_presenter.gd:228
+#: race/race_presenter.gd:236
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:229
+#: race/race_presenter.gd:237
 msgid "%s wins the %s!"
 msgstr ""
 
-#: race/race_presenter.gd:233
+#: race/race_presenter.gd:241 ui/hud.gd:351
 msgid "%d. %s"
 msgstr ""
 
-#: race/race_presenter.gd:234
+#: race/race_presenter.gd:242
 msgid "%d. %s (out of petrol)"
 msgstr ""
 
-#: race/race_presenter.gd:253
+#: race/race_presenter.gd:261
 msgid "Move %d: %s = %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:262
+#: race/race_presenter.gd:270
 msgid "Console: %s gets a +%d card"
 msgstr ""
 
-#: race/race_presenter.gd:263
+#: race/race_presenter.gd:271
 msgid "Another three sixes: %s draws a bonus card!"
 msgstr ""
 
@@ -197,7 +197,7 @@ msgstr ""
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:31 ui/hud.gd:322
+#: ui/exit_menu.gd:31 ui/hud.gd:333
 msgid "Back to setup"
 msgstr ""
 
@@ -217,112 +217,128 @@ msgstr ""
 msgid "Sixes"
 msgstr ""
 
-#: ui/hud.gd:86
+#: ui/hud.gd:97
 msgid "%s's turn · Lap %d/%d"
 msgstr ""
 
-#: ui/hud.gd:87
+#: ui/hud.gd:98
 msgid "Fuel · %d cl"
 msgstr ""
 
-#: ui/hud.gd:98
+#: ui/hud.gd:109
 msgid "lap %d · %d cl"
 msgstr ""
 
-#: ui/hud.gd:100
+#: ui/hud.gd:111
 msgid "finished · place %d"
 msgstr ""
 
-#: ui/hud.gd:102
+#: ui/hud.gd:113
 msgid "out of petrol"
 msgstr ""
 
-#: ui/hud.gd:104
+#: ui/hud.gd:115
 msgid "off track"
 msgstr ""
 
-#: ui/hud.gd:106
+#: ui/hud.gd:117
 msgid "skids: %d"
 msgstr ""
 
-#: ui/hud.gd:108
+#: ui/hud.gd:119
 msgid "cards: %d"
 msgstr ""
 
-#: ui/hud.gd:109 ui/local_game_setup.gd:201
+#: ui/hud.gd:120 ui/local_game_setup.gd:201
 msgid "(bot)"
 msgstr ""
 
-#: ui/hud.gd:115
+#: ui/hud.gd:126
 msgid "Power +%d"
 msgstr ""
 
-#: ui/hud.gd:129
+#: ui/hud.gd:140
 msgid "%s is thinking…"
 msgstr ""
 
-#: ui/hud.gd:131
+#: ui/hud.gd:142
 msgid "Card +%d ready: roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:133
+#: ui/hud.gd:144
 msgid "Power +%d ready: roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:135
+#: ui/hud.gd:146
 msgid "First turn of the lap: add your power (+%d) to the roll, then roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:137
+#: ui/hud.gd:148
 msgid "Roll the dice  (Space), or click a card to add it first"
 msgstr ""
 
-#: ui/hud.gd:138
+#: ui/hud.gd:149
 msgid "Roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:142
+#: ui/hud.gd:153
 msgid "%s rolled %d and is picking a square…"
 msgstr ""
 
-#: ui/hud.gd:144
+#: ui/hud.gd:155
 msgid "Rolled %d: click a lit square, or press 1-%d"
 msgstr ""
 
-#: ui/hud.gd:146
+#: ui/hud.gd:157
 msgid "%d + power %d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:149
+#: ui/hud.gd:160
 msgid "%d + power %d = %d: click a lit square"
 msgstr ""
 
-#: ui/hud.gd:151
+#: ui/hud.gd:162
 msgid "%d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:155
+#: ui/hud.gd:166
 msgid "(petrol for %d at most)"
 msgstr ""
 
-#: ui/hud.gd:227
+#: ui/hud.gd:238
 msgid "Menu (Esc)"
 msgstr ""
 
-#: ui/hud.gd:265
+#: ui/hud.gd:276
 msgid "Once a lap, from lap 2, on its first turn: add your starting power to the roll"
 msgstr ""
 
-#: ui/hud.gd:268
+#: ui/hud.gd:279
 msgid "Roll 1d6"
 msgstr ""
 
-#: ui/hud.gd:304
+#: ui/hud.gd:315
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: reset"
 msgstr ""
 
-#: ui/hud.gd:321
+#: ui/hud.gd:332
 msgid "Race again"
+msgstr ""
+
+#: ui/hud.gd:353
+msgid "power %d"
+msgstr ""
+
+#: ui/hud.gd:379
+msgid "Starting grid"
+msgstr ""
+
+#: ui/hud.gd:380
+msgid "Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."
+msgstr ""
+
+#: ui/hud.gd:386
+msgid "Start!"
 msgstr ""
 
 #: ui/local_game_setup.gd:19
