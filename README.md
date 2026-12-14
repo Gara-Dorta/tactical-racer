@@ -17,7 +17,17 @@ starting petrol. It remembers the last setup. Create online game, Join online ga
 new circuit are placeholders for now. Esc or the Menu button pauses with Resume, Restart race,
 Back to setup and Quit game.
 
-Controls: Space rolls, click a lit square (or press 1-6) to move. Left-drag orbits the camera,
+Bonus cards: every third six a driver rolls (the 3rd, 6th, 9th, ... with no limit) wins the top
+card of a shared deck of 29 (eight 10s and seven each of 9, 8 and 7). The card goes to the
+driver's hand at the bottom of the screen. Before rolling, click a card to mark it (click again
+to unmark); the roll then adds its value to the dice, and that move costs the plain sum of each
+square's own cost instead of the usual carry-over rule. Played cards go on the discard pile,
+which is shuffled back into the deck when the deck runs out. The deck and discard pile are stacks
+of cards on a felt mat in the infield (where the map's `card_piles` entry says, or else a free
+spot); the dice meter beside the hand counts sixes towards the next card. Bots
+play their best card as soon as they have one.
+
+Controls: Space rolls, click a card in the hand to play it with the roll, click a lit square (or press 1-6) to move. Left-drag orbits the camera,
 the wheel or +/- zooms, right-drag, WASD or the arrows pan, Q/E turn 45°, R snaps back to the
 isometric view. Keys are input actions in the project settings.
 
@@ -31,7 +41,7 @@ flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd [
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- map:mirage_mesa board props
 ```
 
-The screenshot tool renders fixed views (title screen, the three setup steps, board, exit menu, orbit, car, one per prop) to
+The screenshot tool renders fixed views (title screen, the three setup steps, board, bonus cards, a card being drawn, exit menu, orbit, car, one per prop) to
 `screenshots/`, with fixed dice so images compare between runs. It needs a display. `map:<name>`
 renders another map, with the map name as a prefix on the images.
 
@@ -71,12 +81,14 @@ players run `./tactical-racer.x86_64`.
   acting); online peers will subclass `PlayerController` and submit the same actions.
 - `race/`: the race scene. `race.gd` composes everything, `RacePresenter` plays events back as
   animations, `LocalInput` turns mouse and keys into actions for the local player.
-- `board/`: the board generated from the map (a plateau whose look comes from the map's theme),
+- `board/`: the board generated from the map (a plateau whose look comes from the map's theme,
+  and `CardPilesView`, the bonus card deck and discard pile),
   and `props/`, one file per prop type.
 - `cars/`, `camera/`: the bobblehead car and the orbit camera.
 - `art/`: `Palette` (every colour), `BoardTheme` (a setting's ground, cliffs, sky and sun),
   `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
-- `ui/`: the in-race HUD, the menus and `UiKit` (shared widget builders), styled by
+- `ui/`: the in-race HUD (with the bonus card hand and the card animations; `CardView` and
+  `CardFx` draw the cards and the effects), the menus and `UiKit` (shared widget builders), styled by
   `theme.tres`. `SetupMenu` switches between `TitleScreen`, `SettingsMenu` and `LocalGameSetup`
   (circuit, `DriversStep`, race options); `ExitMenu` is the pause menu. `world/`: sky, ambient light and sun, recoloured per theme.
 - `locale/`: translations (gettext). `messages.pot` is the template of every English string,
@@ -88,5 +100,5 @@ players run `./tactical-racer.x86_64`.
   Strings that disappear from the code are kept as obsolete (`#~`) entries rather than deleted.
   The chosen language is kept in `user://settings.cfg` (`UserSettings`).
 - `assets/fonts/`: Lilita One (SIL Open Font License, see `OFL.txt`).
-- `maps/*.json`: circuits (name, theme, laps, squares with grid position and colour, plus props),
+- `maps/*.json`: circuits (name, theme, laps, squares with grid position and colour, props, and where the card piles go),
   the format a map builder will write. Cliffside Circuit (island) and Mirage Mesa (desert).

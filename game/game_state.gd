@@ -3,20 +3,36 @@ extends RefCounted
 ## The rules and the state of one race, with no visuals.
 ##
 ## Every change goes through apply_action() with a plain Dictionary naming the acting player:
+##   {"type": "select_card", "player": 0, "card": index in hand, or -1 for none}  (before rolling)
 ##   {"type": "roll", "player": 0, "value": 1..6}
 ##   {"type": "move", "player": 0, "steps": 1..roll}
 ## It returns the events that happened, in order (empty when the action is illegal):
 ##   {"type": "turn_started", "player": p}
+##   {"type": "card_selected", "player": p, "card": i}
 ##   {"type": "dice_rolled", "player": p, "value": v}
-##   {"type": "car_moved", "player": p, "from": a, "to": b, "cost": c}
+##   {"type": "card_played", "player": p, "card": i, "value": v}   (the card marked before rolling)
+##   {"type": "six_rolled", "player": p, "count": sixes so far}
+##   {"type": "deck_reshuffled", "count": n}   (the discard pile becomes the deck)
+##   {"type": "card_drawn", "player": p, "value": v}
+##   {"type": "car_moved", "player": p, "from": a, "to": b, "cost": c, "costs": [per square]}
 ##   {"type": "player_stranded", "player": p}
 ##   {"type": "race_over", "winner": p}     (winner -1: every car ran out of petrol)
 ## Actions and events are plain data, so they can be logged, replayed or sent over a network.
 ## to_dict() / from_dict() save and restore the whole state.
+##
+## Bonus cards: every third six a player rolls (3rd, 6th, 9th, ...) gives them the top card of
+## the deck. Before rolling they may mark one card; its value is added to the dice, and that
+## move costs the plain sum of each square's own cost (no carry-over). Played cards go to the
+## discard pile, which is shuffled back into the deck when the deck runs out. The shuffles use
+## a seeded generator kept in the state, so a race replays the same from its actions.
 
 enum Phase { ROLL, MOVE, OVER }
 
 const DICE_SIDES := 6
+## Bonus cards: value -> how many of them are in the deck.
+const DECK := {10: 8, 9: 7, 8: 7, 7: 7}
+## A card is drawn on every SIXES_PER_CARD-th six a player rolls.
+const SIXES_PER_CARD := 3
 
 
 class PlayerState:
@@ -27,6 +43,9 @@ class PlayerState:
 	var fuel: int = 0
 	## Out of petrol: cannot afford even one square, so out of the race.
 	var stranded: bool = false
+	## Sixes rolled so far, and the bonus cards held (their values).
+	var sixes: int = 0
+	var cards: Array[int] = []
 
 
 var track: Track
@@ -37,10 +56,20 @@ var roll: int = 0
 var winner: int = -1
 var round_number: int = 0
 var laps: int = 3
+## The dice alone and the card played with it this turn; roll is their sum.
+var dice: int = 0
+var card_bonus: int = 0
+## Card the current player marked to play with the next roll (index in their hand), -1 none.
+var selected_card: int = -1
+## Card values; the top of the deck is the end of the array.
+var draw_pile: Array[int] = []
+var discard_pile: Array[int] = []
+var _deck_rng := RandomNumberGenerator.new()
 
 
 ## roster: Array of {"name": String, "color": Color}. laps 0 keeps the track's own lap count.
-func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0) -> void:
+## deck_seed decides the order of the bonus cards.
+func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_seed := 0) -> void:
 	track = p_track
 	laps = p_laps if p_laps > 0 else track.laps
 	players.clear()
@@ -54,6 +83,16 @@ func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0) -> void:
 	roll = 0
 	winner = -1
 	round_number = 0
+	dice = 0
+	card_bonus = 0
+	selected_card = -1
+	_deck_rng.seed = deck_seed
+	draw_pile.clear()
+	discard_pile.clear()
+	for value in DECK:
+		for _i in DECK[value]:
+			draw_pile.append(value)
+	_shuffle(draw_pile)
 	current = players.size() - 1
 
 
@@ -87,8 +126,22 @@ func path_colors(player: int, steps: int) -> Array[int]:
 	return out
 
 
+## True while `player` is moving with a card: each square then costs only its own colour.
+func plays_card(player: int) -> bool:
+	return player == current and phase == Phase.MOVE and card_bonus > 0
+
+
+## Cost of each square of a move of `steps`, in order, under the rule that applies now.
+func step_costs(player: int, steps: int) -> Array[int]:
+	var colors := path_colors(player, steps)
+	return FuelRules.plain_step_costs(colors) if plays_card(player) else FuelRules.step_costs(colors)
+
+
 func move_cost(player: int, steps: int) -> int:
-	return FuelRules.path_cost(path_colors(player, steps))
+	var total := 0
+	for cost in step_costs(player, steps):
+		total += cost
+	return total
 
 
 ## Moves the current player may make now: 1..roll squares, as far as the petrol allows.
@@ -109,6 +162,8 @@ func apply_action(action: Dictionary) -> Array[Dictionary]:
 	if phase == Phase.OVER or int(action.get("player", -1)) != current:
 		return events
 	match str(action.get("type", "")):
+		"select_card":
+			_select_card(int(action.get("card", -1)), events)
 		"roll":
 			_roll(int(action.get("value", 0)), events)
 		"move":
@@ -116,24 +171,72 @@ func apply_action(action: Dictionary) -> Array[Dictionary]:
 	return events
 
 
+func _select_card(card: int, events: Array[Dictionary]) -> void:
+	if phase != Phase.ROLL or card < -1 or card >= players[current].cards.size():
+		return
+	selected_card = card
+	events.append({"type": "card_selected", "player": current, "card": card})
+
+
 func _roll(value: int, events: Array[Dictionary]) -> void:
 	if phase != Phase.ROLL or value < 1 or value > DICE_SIDES:
 		return
-	roll = value
+	var p := players[current]
+	dice = value
+	card_bonus = 0
 	phase = Phase.MOVE
 	events.append({"type": "dice_rolled", "player": current, "value": value})
+	if selected_card >= 0:
+		card_bonus = p.cards[selected_card]
+		p.cards.remove_at(selected_card)
+		discard_pile.append(card_bonus)
+		events.append({"type": "card_played", "player": current, "card": selected_card, "value": card_bonus})
+		selected_card = -1
+	roll = dice + card_bonus
+	if value == DICE_SIDES:
+		p.sixes += 1
+		events.append({"type": "six_rolled", "player": current, "count": p.sixes})
+		if p.sixes % SIXES_PER_CARD == 0:
+			_draw_card(events)
+
+
+## Gives the current player the top card, shuffling the discard pile in first if the deck is
+## empty. Nothing happens when every card is in someone's hand.
+func _draw_card(events: Array[Dictionary]) -> void:
+	if draw_pile.is_empty() and not discard_pile.is_empty():
+		draw_pile = discard_pile.duplicate()
+		discard_pile.clear()
+		_shuffle(draw_pile)
+		events.append({"type": "deck_reshuffled", "count": draw_pile.size()})
+	if draw_pile.is_empty():
+		return
+	var value: int = draw_pile.pop_back()
+	players[current].cards.append(value)
+	events.append({"type": "card_drawn", "player": current, "value": value})
+
+
+## Fisher-Yates with the state's own generator, so shuffles are reproducible.
+func _shuffle(cards: Array[int]) -> void:
+	for i in range(cards.size() - 1, 0, -1):
+		var j := _deck_rng.randi_range(0, i)
+		var swap := cards[i]
+		cards[i] = cards[j]
+		cards[j] = swap
 
 
 func _move(steps: int, events: Array[Dictionary]) -> void:
 	if not legal_steps().has(steps):
 		return
 	var p := players[current]
+	var costs := step_costs(current, steps)
 	var cost := move_cost(current, steps)
 	var from := p.progress
 	p.progress += steps
 	p.fuel -= cost
 	roll = 0
-	events.append({"type": "car_moved", "player": current, "from": from, "to": p.progress, "cost": cost})
+	dice = 0
+	card_bonus = 0
+	events.append({"type": "car_moved", "player": current, "from": from, "to": p.progress, "cost": cost, "costs": costs})
 	if p.progress >= race_length():
 		winner = current
 		phase = Phase.OVER
@@ -168,9 +271,12 @@ func to_dict() -> Dictionary:
 	var roster := []
 	for p in players:
 		roster.append({"name": p.name, "color": p.color.to_html(), "progress": p.progress,
-			"fuel": p.fuel, "stranded": p.stranded})
+			"fuel": p.fuel, "stranded": p.stranded, "sixes": p.sixes, "cards": p.cards.duplicate()})
+	# The generator state is a 64-bit integer, too big for a JSON number: kept as text.
 	return {"players": roster, "current": current, "phase": phase, "roll": roll,
-		"winner": winner, "round": round_number, "laps": laps}
+		"winner": winner, "round": round_number, "laps": laps, "dice": dice,
+		"card_bonus": card_bonus, "selected_card": selected_card, "draw_pile": draw_pile.duplicate(),
+		"discard_pile": discard_pile.duplicate(), "deck_rng": str(_deck_rng.state)}
 
 
 ## Rebuilds a state saved with to_dict(); the track is passed in, not saved.
@@ -184,6 +290,8 @@ static func from_dict(p_track: Track, data: Dictionary) -> GameState:
 		p.progress = int(entry["progress"])
 		p.fuel = int(entry["fuel"])
 		p.stranded = bool(entry["stranded"])
+		p.sixes = int(entry.get("sixes", 0))
+		p.cards = _ints(entry.get("cards", []))
 		state.players.append(p)
 	state.current = int(data["current"])
 	state.phase = int(data["phase"]) as Phase
@@ -191,4 +299,18 @@ static func from_dict(p_track: Track, data: Dictionary) -> GameState:
 	state.winner = int(data["winner"])
 	state.round_number = int(data["round"])
 	state.laps = int(data["laps"])
+	state.dice = int(data.get("dice", state.roll))
+	state.card_bonus = int(data.get("card_bonus", 0))
+	state.selected_card = int(data.get("selected_card", -1))
+	state.draw_pile = _ints(data.get("draw_pile", []))
+	state.discard_pile = _ints(data.get("discard_pile", []))
+	state._deck_rng.state = str(data.get("deck_rng", "0")).to_int()
 	return state
+
+
+## JSON gives numbers back as floats.
+static func _ints(values: Array) -> Array[int]:
+	var out: Array[int] = []
+	for v in values:
+		out.append(int(v))
+	return out

@@ -21,19 +21,27 @@ msgstr ""
 msgid "Dotty Diesel"
 msgstr ""
 
-#: race/local_input.gd:69
+#: race/local_input.gd:77
 msgid "Move %d: %s = %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:108
+#: race/race_presenter.gd:115
+msgid "The deck is empty: shuffling the discard pile"
+msgstr ""
+
+#: race/race_presenter.gd:118
+msgid "Another three sixes: %s draws a bonus card!"
+msgstr ""
+
+#: race/race_presenter.gd:127
 msgid "%s is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:113
+#: race/race_presenter.gd:132
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:114
+#: race/race_presenter.gd:133
 msgid "%s wins the %s!"
 msgstr ""
 
@@ -69,7 +77,7 @@ msgstr ""
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:31 ui/hud.gd:207
+#: ui/exit_menu.gd:31 ui/hud.gd:278
 msgid "Back to setup"
 msgstr ""
 
@@ -81,59 +89,83 @@ msgstr ""
 msgid "Esc to resume"
 msgstr ""
 
-#: ui/hud.gd:65
+#: ui/hud.gd:86
 msgid "%s's turn · Lap %d/%d"
 msgstr ""
 
-#: ui/hud.gd:66
+#: ui/hud.gd:87
 msgid "Fuel · %d cl"
 msgstr ""
 
-#: ui/hud.gd:72
+#: ui/hud.gd:93
 msgid "out of petrol"
 msgstr ""
 
-#: ui/hud.gd:72
+#: ui/hud.gd:93
 msgid "lap %d · %d cl"
 msgstr ""
 
-#: ui/hud.gd:73 ui/local_game_setup.gd:201
+#: ui/hud.gd:95
+msgid "cards: %d"
+msgstr ""
+
+#: ui/hud.gd:96 ui/local_game_setup.gd:201
 msgid "(bot)"
 msgstr ""
 
-#: ui/hud.gd:78
-msgid "Roll the dice  (Space)"
-msgstr ""
-
-#: ui/hud.gd:78
+#: ui/hud.gd:106
 msgid "%s is thinking…"
 msgstr ""
 
-#: ui/hud.gd:81
+#: ui/hud.gd:108
+msgid "Card +%d ready: roll the dice  (Space)"
+msgstr ""
+
+#: ui/hud.gd:110
+msgid "Roll the dice  (Space), or click a card to add it first"
+msgstr ""
+
+#: ui/hud.gd:112
+msgid "Roll the dice  (Space)"
+msgstr ""
+
+#: ui/hud.gd:115
 msgid "%s rolled %d and is picking a square…"
 msgstr ""
 
-#: ui/hud.gd:85
+#: ui/hud.gd:119
 msgid "Rolled %d: click a lit square, or press 1-%d"
 msgstr ""
 
-#: ui/hud.gd:87
+#: ui/hud.gd:121
+msgid "%d + card %d = %d: click a lit square. Each square costs only its own colour"
+msgstr ""
+
+#: ui/hud.gd:124
 msgid "(petrol for %d at most)"
 msgstr ""
 
-#: ui/hud.gd:133
+#: ui/hud.gd:172
 msgid "Menu (Esc)"
 msgstr ""
 
-#: ui/hud.gd:165
+#: ui/hud.gd:208
 msgid "Roll 1d6"
 msgstr ""
 
-#: ui/hud.gd:189
+#: ui/hud.gd:228
+msgid "Every third six wins a card. Play it before rolling to add it to the dice."
+msgstr ""
+
+#: ui/hud.gd:230
+msgid "Sixes"
+msgstr ""
+
+#: ui/hud.gd:260
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: reset"
 msgstr ""
 
-#: ui/hud.gd:206
+#: ui/hud.gd:277
 msgid "Race again"
 msgstr ""
 

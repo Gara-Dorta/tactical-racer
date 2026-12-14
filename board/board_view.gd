@@ -2,7 +2,7 @@ class_name BoardView
 extends Node3D
 ## Builds the circuit as a diorama from a Track: a plateau with cliffs (an island in the sea, a
 ## desert mesa, ... as the map's theme says), asphalt, kerbs, the coloured squares and the props.
-## Also shows which squares a player can move to.
+## Also shows which squares a player can move to, and holds the bonus card piles.
 ## Everything is generated from the map data, so a map builder only has to write the JSON.
 
 const TILE := 2.0
@@ -28,6 +28,8 @@ var track: Track
 var theme: BoardTheme
 ## Built props grouped by their map type, e.g. props_by_type["lighthouse"] = [Node3D].
 var props_by_type := {}
+## The bonus card deck and discard pile.
+var card_piles: CardPilesView
 
 var _center := Vector2.ZERO
 var _lo := Vector2.ZERO
@@ -55,6 +57,7 @@ func build(p_track: Track) -> void:
 	_build_island(half)
 	_build_track()
 	_build_props()
+	_build_card_piles()
 	_marker_root = Node3D.new()
 	_marker_root.name = "MoveMarkers"
 	add_child(_marker_root)
@@ -270,6 +273,39 @@ func _add_pick_body(root: Node3D, index: int, ground: Vector3) -> void:
 	shape.shape = box
 	body.add_child(shape)
 	root.add_child(body)
+
+
+## Puts the card piles where the map says, or else on the free grid point of the infield
+## nearest its middle (clear of squares and props).
+func _build_card_piles() -> void:
+	card_piles = CardPilesView.new()
+	card_piles.name = "CardPiles"
+	var spot := Vector2(float(track.card_piles.get("x", NAN)), float(track.card_piles.get("z", NAN)))
+	if is_nan(spot.x) or is_nan(spot.y):
+		spot = _free_spot()
+	card_piles.position = grid_to_world(spot)
+	card_piles.rotation.y = deg_to_rad(float(track.card_piles.get("rot", 0.0)))
+	add_child(card_piles)
+
+
+func _free_spot() -> Vector2:
+	var best := _center
+	var best_distance := INF
+	for x2 in range(int(_lo.x) * 2, int(_hi.x) * 2 + 1):
+		for z2 in range(int(_lo.y) * 2, int(_hi.y) * 2 + 1):
+			var p := Vector2(x2, z2) * 0.5
+			var clear := true
+			for cell in track.cells:
+				if absf(p.x - cell.x) < 1.6 and absf(p.y - cell.y) < 1.3:
+					clear = false
+					break
+			for entry in track.props:
+				if clear and p.distance_to(Vector2(float(entry.get("x", 0)), float(entry.get("z", 0)))) < 2.0:
+					clear = false
+			if clear and p.distance_to(_center) < best_distance:
+				best = p
+				best_distance = p.distance_to(_center)
+	return best
 
 
 func _build_props() -> void:

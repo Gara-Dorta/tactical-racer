@@ -39,6 +39,7 @@ func begin(p_session: RaceSession) -> void:
 		car.build(seat["color"], seat["helmet"])
 		car.place(car_spot(i, 0), board.travel_direction(0))
 		cars.append(car)
+	board.card_piles.show_piles(session.state.draw_pile.size(), session.state.discard_pile)
 	hud.set_fuel_capacity(session.config.start_fuel)
 	hud.show_game()
 
@@ -54,6 +55,7 @@ func clear() -> void:
 	cars.clear()
 	_queue.clear()
 	board.clear_options()
+	board.card_piles.reset()
 
 
 ## Returns once everything queued so far has been shown (straight away when nothing is).
@@ -88,7 +90,7 @@ func _play() -> void:
 	busy = false
 	var state := session.state if session else null
 	if state and state.phase != GameState.Phase.OVER:
-		hud.refresh(session, session.is_local_human(state.current))
+		_refresh(session.is_local_human(state.current))
 		if state.phase == GameState.Phase.MOVE:
 			_show_move_options()
 	idle.emit()
@@ -98,20 +100,43 @@ func _show(event: Dictionary) -> void:
 	var state := session.state
 	match event["type"]:
 		"turn_started":
-			hud.refresh(session, false)
+			_refresh(false)
+		"card_selected":
+			await hud.show_selected_card(event["card"])
 		"dice_rolled":
 			await hud.animate_roll(event["value"])
+		"card_played":
+			var drop := board.card_piles.screen_spot(board.card_piles.discard_drop_point())
+			await hud.animate_play_card(event["card"], event["value"], drop["center"], drop["scale"])
+			await board.card_piles.drop_on_discard(event["value"])
+		"six_rolled":
+			await hud.animate_six(event["count"])
+		"deck_reshuffled":
+			hud.set_message(tr("The deck is empty: shuffling the discard pile"))
+			await board.card_piles.animate_reshuffle(event["count"])
+		"card_drawn":
+			hud.set_message(tr("Another three sixes: %s draws a bonus card!") % session.driver_name(event["player"]))
+			var card := await board.card_piles.take_from_deck()
+			var lift := board.card_piles.screen_spot(card.global_position)
+			card.queue_free()
+			await hud.animate_draw_card(event["value"], lift["center"], lift["scale"])
 		"car_moved":
 			board.clear_options()
-			await _animate_move(event["player"], event["from"], event["to"])
+			await _animate_move(event["player"], event["from"], event["to"], event["costs"])
 		"player_stranded":
 			hud.set_message(tr("%s is out of petrol!") % session.driver_name(event["player"]))
 			await get_tree().create_timer(1.2, false).timeout
 		"race_over":
 			var w: int = event["winner"]
-			hud.refresh(session, false)
+			_refresh(false)
 			hud.show_game_over(tr("Nobody made it home. Everyone is out of petrol!") if w < 0
 				else tr("%s wins the %s!") % [session.driver_name(w), tr(session.track.name)])
+
+
+## Brings the HUD and the board's card piles up to date with the rules.
+func _refresh(can_act: bool) -> void:
+	hud.refresh(session, can_act)
+	board.card_piles.show_piles(session.state.draw_pile.size(), session.state.discard_pile)
 
 
 func _show_move_options() -> void:
@@ -123,12 +148,12 @@ func _show_move_options() -> void:
 	board.show_options(options, state.current_player().color)
 
 
-func _animate_move(player: int, from: int, to: int) -> void:
+func _animate_move(player: int, from: int, to: int, costs: Array) -> void:
 	var points: Array[Vector3] = []
 	var directions: Array[Vector3] = []
-	var colors: Array[int] = []
 	for progress in range(from + 1, to + 1):
 		points.append(car_spot(player, progress))
 		directions.append(board.travel_direction(progress))
-		colors.append(session.track.color_at(progress))
-	await cars[player].hop_along(points, directions, FuelRules.step_costs(colors))
+	var step_costs: Array[int] = []
+	step_costs.assign(costs)
+	await cars[player].hop_along(points, directions, step_costs)

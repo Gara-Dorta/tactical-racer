@@ -26,7 +26,7 @@ func _init(p_config: RaceConfig, p_track: Track) -> void:
 	_rng.randomize()
 	roll_dice = _rng.randi_range.bind(1, GameState.DICE_SIDES)
 	state = GameState.new()
-	state.setup(track, config.seats, config.start_fuel, config.laps)
+	state.setup(track, config.seats, config.start_fuel, config.laps, _rng.randi())
 	for seat in config.seats:
 		var controller := _make_controller(str(seat.get("controller", RaceConfig.CONTROLLER_LOCAL_HUMAN)))
 		controller.submit = submit

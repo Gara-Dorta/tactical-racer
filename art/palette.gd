@@ -18,6 +18,10 @@ const SQUARE_BLUE := Color("2f78d6")
 const MOVE_OPTION := Color("fffaf0")
 const MOVE_PATH := Color(1.0, 0.55, 0.1)
 
+# The felt mat the bonus card piles sit on, and its rim.
+const CARD_MAT := Color("2f7a55")
+const CARD_MAT_EDGE := Color("6b4a2f")
+
 # Circuit.
 const ASPHALT := Color("4a4d52")
 const KERB_RED := Color("d63a2f")

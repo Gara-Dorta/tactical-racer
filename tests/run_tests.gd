@@ -17,6 +17,10 @@ func _initialize() -> void:
 	_test_laps_override()
 	_test_stranded()
 	_test_save_and_load()
+	_test_deck()
+	_test_sixes_earn_cards()
+	_test_playing_a_card()
+	_test_reshuffle()
 	_test_session_rolls_the_dice()
 	await _test_session_notifies_controllers()
 	_test_bot_choices()
@@ -68,6 +72,7 @@ func _test_fuel_example() -> void:
 	check(FuelRules.step_costs([Y, R, Y, B, Y]) == [0, 1, 1, 2, 2], "step costs of the rules example")
 	check(FuelRules.path_cost([Y, R, Y, B, Y]) == 6, "rules example costs 6 cl")
 	check(FuelRules.path_cost([]) == 0, "empty move is free")
+	check(FuelRules.plain_step_costs([Y, R, Y, B, Y]) == [0, 1, 0, 2, 0], "with a card each square costs its own colour")
 
 
 func _test_map_loads() -> void:
@@ -103,7 +108,7 @@ func _test_events() -> void:
 	check(g.start() == [{"type": "turn_started", "player": 0}], "start announces player 0")
 	check(_roll(g, 2) == [{"type": "dice_rolled", "player": 0, "value": 2}], "roll event")
 	check(_move(g, 2) == [
-		{"type": "car_moved", "player": 0, "from": 0, "to": 2, "cost": 2},
+		{"type": "car_moved", "player": 0, "from": 0, "to": 2, "cost": 2, "costs": [1, 1]},
 		{"type": "turn_started", "player": 1},
 	], "move then next turn")
 
@@ -164,6 +169,101 @@ func _test_save_and_load() -> void:
 	var loaded := GameState.from_dict(track, saved)
 	check(loaded.to_dict() == g.to_dict(), "state survives a JSON round trip")
 	check(loaded.legal_steps() == g.legal_steps(), "loaded state allows the same moves")
+	g.players[1].cards.assign([8, 10])
+	g.players[0].sixes = 2
+	var copy := GameState.from_dict(track, JSON.parse_string(JSON.stringify(g.to_dict())))
+	check(copy.to_dict() == g.to_dict() and copy.players[1].cards == [8, 10], "hands and piles are saved")
+	g.discard_pile.assign(g.draw_pile)
+	g.draw_pile.clear()
+	copy = GameState.from_dict(track, JSON.parse_string(JSON.stringify(g.to_dict())))
+	copy.current = g.current
+	g._draw_card([])
+	copy._draw_card([])
+	check(copy.draw_pile == g.draw_pile, "a loaded state shuffles the same way")
+
+
+func _test_deck() -> void:
+	var g := _game(_small_track())
+	check(g.draw_pile.size() == 29 and g.discard_pile.is_empty(), "the deck has 29 cards")
+	for value in GameState.DECK:
+		check(g.draw_pile.count(value) == GameState.DECK[value], "%d cards of %d" % [GameState.DECK[value], value])
+	var again := GameState.new()
+	again.setup(_small_track(), [{"name": "A", "color": Color.WHITE}], 10, 0, 0)
+	check(again.draw_pile == g.draw_pile, "the same seed deals the same deck")
+	var other := GameState.new()
+	other.setup(_small_track(), [{"name": "A", "color": Color.WHITE}], 10, 0, 1234)
+	check(other.draw_pile != g.draw_pile, "another seed shuffles differently")
+
+
+## Player 0 rolls `value`, then moves one square, so it is player 0's turn again (one player).
+func _turn(g: GameState, value: int) -> Array[Dictionary]:
+	var events := _roll(g, value)
+	_move(g, 1)
+	return events
+
+
+func _test_sixes_earn_cards() -> void:
+	var g := _game(_small_track(20), 1000, 1)
+	var top: int = g.draw_pile.back()
+	_turn(g, 6)
+	_turn(g, 3)
+	var events := _turn(g, 6)
+	check(g.players[0].sixes == 2 and g.players[0].cards.is_empty(), "two sixes: no card yet")
+	check(events.has({"type": "six_rolled", "player": 0, "count": 2}), "sixes are counted")
+	events = _turn(g, 6)
+	check(g.players[0].cards == [top], "the third six gives the top card")
+	check(events.has({"type": "card_drawn", "player": 0, "value": top}), "card drawn event")
+	check(g.draw_pile.size() == 28, "the card left the deck")
+	for i in 6:
+		_turn(g, 6)
+	check(g.players[0].sixes == 9 and g.players[0].cards.size() == 3, "a card on every third six")
+	_turn(g, 6)
+	check(g.players[0].cards.size() == 3, "not on the tenth")
+	for i in 30:
+		_turn(g, 6)
+	check(g.players[0].cards.size() == 13, "it never stops: a card every third six")
+
+
+func _test_playing_a_card() -> void:
+	var g := _game(_small_track(), 10, 2)
+	g.players[0].cards.assign([9, 7])
+	check(g.apply_action({"type": "select_card", "player": 0, "card": 2}).is_empty(), "only cards in the hand")
+	check(g.apply_action({"type": "select_card", "player": 1, "card": 0}).is_empty(), "only on your turn")
+	var events := g.apply_action({"type": "select_card", "player": 0, "card": 1})
+	check(events == [{"type": "card_selected", "player": 0, "card": 1}], "a card is marked")
+	events = _roll(g, 2)
+	check(events.has({"type": "card_played", "player": 0, "card": 1, "value": 7}), "the marked card is played")
+	check(g.roll == 9 and g.dice == 2 and g.card_bonus == 7, "its value is added to the dice")
+	check(g.players[0].cards == [9] and g.discard_pile == [7], "it goes to the discard pile")
+	check(g.legal_steps().max() == 9, "the move can go up to dice + card")
+	# 0 Y, 1 R, 2 Y, 3 B: R, Y, B, Y costs 1 + 0 + 2 + 0 with a card (1 + 1 + 2 + 2 without).
+	check(g.move_cost(0, 4) == 3, "with a card the cost is the plain sum")
+	check(g.apply_action({"type": "select_card", "player": 0, "card": 0}).is_empty(), "no marking after the roll")
+	events = _move(g, 4)
+	check(g.players[0].fuel == 7 and events[0]["costs"] == [1, 0, 2, 0], "the move is charged the plain sum")
+	check(g.card_bonus == 0 and g.selected_card == -1, "the card is spent")
+	_roll(g, 2)
+	_move(g, 2)
+	_roll(g, 3)
+	check(g.roll == 3 and g.move_cost(0, 3) == FuelRules.path_cost(g.path_colors(0, 3)),
+		"without a card the usual rule is back")
+
+
+func _test_reshuffle() -> void:
+	var g := _game(_small_track(50), 1000, 1)
+	g.discard_pile.assign(g.draw_pile)
+	g.draw_pile.clear()
+	g.players[0].sixes = 2
+	var events := _roll(g, 6)
+	check(events.has({"type": "deck_reshuffled", "count": 29}), "an empty deck takes the discard pile back")
+	check(g.draw_pile.size() == 28 and g.discard_pile.is_empty() and g.players[0].cards.size() == 1,
+		"then the card is drawn from it")
+	_move(g, 1)
+	g.discard_pile.clear()
+	g.draw_pile.clear()
+	g.players[0].sixes = 5
+	events = _roll(g, 6)
+	check(not events.any(func(e: Dictionary) -> bool: return e["type"] == "card_drawn"), "no card when none are left")
 
 
 func _test_session_rolls_the_dice() -> void:
@@ -215,6 +315,10 @@ func _bot_game(fuel: int, roll: int, progress := 0, laps := 3) -> GameState:
 
 func _test_bot_choices() -> void:
 	check(BotController.choose_steps(_bot_game(100, 5)) == 5, "with plenty of petrol the bot goes all the way")
+	var with_cards := _game(_small_track(), 10, 1)
+	check(BotController.choose_card(with_cards) == -1, "no card to play")
+	with_cards.players[0].cards.assign([7, 10, 8])
+	check(BotController.choose_card(with_cards) == 1, "the bot plays its best card")
 	check(BotController.choose_steps(_bot_game(3, 5)) == 2, "short of petrol it stops before the blue square")
 	check(BotController.choose_steps(_bot_game(100, 6, 2, 1)) == 4, "it takes the move that finishes the race")
 	# 2 cl left, roll 2 from square 3: Y costs 0, then R costs 1 and leaves 1 cl for the Y after it.

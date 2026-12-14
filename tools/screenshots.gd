@@ -6,12 +6,13 @@ extends SceneTree
 ##   ... -- map:mirage_mesa board props     (another map; images get the map name as a prefix)
 ##   ... -- lang:es setup circuit           (another language; images get it as a prefix)
 ## Views: setup (title screen), settings, circuit, drivers, options (the local game steps), board,
-## markers (close-up of the move markers), exit,
+## markers (close-up of the move markers), cards (a hand with a card marked) and card_draw
+## (a bonus card being revealed), piles (close-up of the deck and discard pile on the board), exit,
 ## orbit, car, props (one image per prop type). No names = all views.
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "board", "markers", "exit", "orbit", "car", "props"]
+const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "board", "markers", "cards", "card_draw", "piles", "exit", "orbit", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -65,6 +66,8 @@ func _run() -> void:
 		await _save("markers")
 		race.rig.reset_view()
 		await _frames(10)
+	if views.has("cards") or views.has("card_draw") or views.has("piles"):
+		await _show_cards(views)
 	if views.has("exit"):
 		race.exit_menu.open()
 		await _frames(5)
@@ -110,6 +113,51 @@ func _play_scripted_race() -> void:
 	race.input.roll()
 	await _settle()
 	race.board.set_preview(3)
+
+
+## Player 1 holds three cards with one marked, a few are on the discard pile; then (for
+## card_draw) rolls a third six and the image is taken while the new card is revealed.
+func _show_cards(views: Array) -> void:
+	var session := race.session
+	var state := session.state
+	await _settle()
+	race.board.clear_options()
+	state.players[0].cards.assign([10, 8])
+	state.players[2].cards.assign([9])
+	var p := state.current_player()
+	p.cards.assign([9, 7, 10])
+	p.sixes = 2
+	for i in 5:
+		state.discard_pile.append(state.draw_pile.pop_back())
+	# Back to the roll, as if the move had not been rolled yet.
+	state.phase = GameState.Phase.ROLL
+	state.roll = 0
+	state.dice = 0
+	race.hud.refresh(session, true)
+	race.board.card_piles.show_piles(state.draw_pile.size(), state.discard_pile)
+	race.input.toggle_card(2)
+	await _settle()
+	if views.has("cards"):
+		await _frames(10)
+		await _save("cards")
+	if views.has("card_draw"):
+		session.roll_dice = func() -> int: return 6
+		race.input.roll()
+		for i in 400:
+			await process_frame
+			if race.hud._fly_layer.get_children().any(func(c: Node) -> bool: return c is CardView and c.face_up and c.scale.x > 2.1):
+				break
+		await _frames(6)
+		await _save("card_draw")
+		await _settle()
+		await _frames(10)
+		await _save("card_drawn")
+	if views.has("piles"):
+		race.rig.frame(race.board.card_piles.global_position, 7.0, CameraRig.ISO_YAW, CameraRig.ISO_PITCH, true)
+		await _frames(10)
+		await _save("piles")
+		race.rig.reset_view()
+		await _frames(10)
 
 
 func _visual_bounds(node: Node3D) -> AABB:

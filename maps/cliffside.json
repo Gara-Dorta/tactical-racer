@@ -184,6 +184,7 @@
    "color": "Y"
   }
  ],
+ "card_piles": {"x": 3.0, "z": 3.0, "rot": 90},
  "props": [
   {
    "type": "grandstand",

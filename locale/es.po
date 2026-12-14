@@ -22,19 +22,27 @@ msgstr "Bruno Bujía"
 msgid "Dotty Diesel"
 msgstr "Dolores Diésel"
 
-#: race/local_input.gd:69
+#: race/local_input.gd:77
 msgid "Move %d: %s = %d cl"
 msgstr "Mover %d: %s = %d cl"
 
-#: race/race_presenter.gd:108
+#: race/race_presenter.gd:115
+msgid "The deck is empty: shuffling the discard pile"
+msgstr "El mazo está vacío: se barajan los descartes"
+
+#: race/race_presenter.gd:118
+msgid "Another three sixes: %s draws a bonus card!"
+msgstr "¡Otros tres seises: %s roba una carta extra!"
+
+#: race/race_presenter.gd:127
 msgid "%s is out of petrol!"
 msgstr "¡%s se ha quedado sin gasolina!"
 
-#: race/race_presenter.gd:113
+#: race/race_presenter.gd:132
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr "Nadie llegó a la meta. ¡Todos se han quedado sin gasolina!"
 
-#: race/race_presenter.gd:114
+#: race/race_presenter.gd:133
 msgid "%s wins the %s!"
 msgstr "¡%s gana la carrera en %s!"
 
@@ -70,7 +78,7 @@ msgstr "Continuar"
 msgid "Restart race"
 msgstr "Reiniciar carrera"
 
-#: ui/exit_menu.gd:31 ui/hud.gd:207
+#: ui/exit_menu.gd:31 ui/hud.gd:278
 msgid "Back to setup"
 msgstr "Volver a la preparación"
 
@@ -82,59 +90,83 @@ msgstr "Salir del juego"
 msgid "Esc to resume"
 msgstr "Esc para continuar"
 
-#: ui/hud.gd:65
+#: ui/hud.gd:86
 msgid "%s's turn · Lap %d/%d"
 msgstr "Turno de %s · Vuelta %d/%d"
 
-#: ui/hud.gd:66
+#: ui/hud.gd:87
 msgid "Fuel · %d cl"
 msgstr "Gasolina · %d cl"
 
-#: ui/hud.gd:72
+#: ui/hud.gd:93
 msgid "out of petrol"
 msgstr "sin gasolina"
 
-#: ui/hud.gd:72
+#: ui/hud.gd:93
 msgid "lap %d · %d cl"
 msgstr "vuelta %d · %d cl"
 
-#: ui/hud.gd:73 ui/local_game_setup.gd:201
+#: ui/hud.gd:95
+msgid "cards: %d"
+msgstr "cartas: %d"
+
+#: ui/hud.gd:96 ui/local_game_setup.gd:201
 msgid "(bot)"
 msgstr "(bot)"
 
-#: ui/hud.gd:78
-msgid "Roll the dice  (Space)"
-msgstr "Tira el dado  (Espacio)"
-
-#: ui/hud.gd:78
+#: ui/hud.gd:106
 msgid "%s is thinking…"
 msgstr "%s está pensando…"
 
-#: ui/hud.gd:81
+#: ui/hud.gd:108
+msgid "Card +%d ready: roll the dice  (Space)"
+msgstr "Carta +%d lista: tira el dado  (Espacio)"
+
+#: ui/hud.gd:110
+msgid "Roll the dice  (Space), or click a card to add it first"
+msgstr "Tira el dado  (Espacio), o pulsa antes una carta para sumarla"
+
+#: ui/hud.gd:112
+msgid "Roll the dice  (Space)"
+msgstr "Tira el dado  (Espacio)"
+
+#: ui/hud.gd:115
 msgid "%s rolled %d and is picking a square…"
 msgstr "%s ha sacado un %d y está eligiendo casilla…"
 
-#: ui/hud.gd:85
+#: ui/hud.gd:119
 msgid "Rolled %d: click a lit square, or press 1-%d"
 msgstr "Has sacado un %d: elige una casilla iluminada o pulsa 1-%d"
 
-#: ui/hud.gd:87
+#: ui/hud.gd:121
+msgid "%d + card %d = %d: click a lit square. Each square costs only its own colour"
+msgstr "%d + carta %d = %d: pulsa una casilla iluminada. Cada casilla cuesta solo su propio color"
+
+#: ui/hud.gd:124
 msgid "(petrol for %d at most)"
 msgstr "(gasolina para %d como mucho)"
 
-#: ui/hud.gd:133
+#: ui/hud.gd:172
 msgid "Menu (Esc)"
 msgstr "Menú (Esc)"
 
-#: ui/hud.gd:165
+#: ui/hud.gd:208
 msgid "Roll 1d6"
 msgstr "Tirar 1d6"
 
-#: ui/hud.gd:189
+#: ui/hud.gd:228
+msgid "Every third six wins a card. Play it before rolling to add it to the dice."
+msgstr "Cada tercer seis gana una carta. Úsala antes de tirar para sumarla al dado."
+
+#: ui/hud.gd:230
+msgid "Sixes"
+msgstr "Seises"
+
+#: ui/hud.gd:260
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: reset"
 msgstr "Arrastrar: girar · Rueda: zoom · Clic dcho. / WASD: mover · R: inicio"
 
-#: ui/hud.gd:206
+#: ui/hud.gd:277
 msgid "Race again"
 msgstr "Otra carrera"
 

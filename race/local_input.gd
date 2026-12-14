@@ -1,7 +1,7 @@
 class_name LocalInput
 extends Node
 ## Turns the mouse and keyboard of this computer into actions for the local human whose turn
-## it is: roll (Space or the HUD button), move (click a lit square or press 1-6) and the move
+## it is: mark a bonus card (click it in the hand), roll (Space or the HUD button), move (click a lit square or press 1-6) and the move
 ## preview while hovering. Ignored while it is not a local human's turn or the presenter is busy.
 
 var presenter: RacePresenter
@@ -30,6 +30,14 @@ func can_act() -> bool:
 func roll() -> void:
 	if can_act() and presenter.session.state.phase == GameState.Phase.ROLL:
 		presenter.session.submit({"type": "roll", "player": presenter.session.state.current})
+
+
+## Marks card `index` of the current hand to play with the roll, or unmarks it if it already is.
+func toggle_card(index: int) -> void:
+	var state := presenter.session.state if presenter.session else null
+	if can_act() and state.phase == GameState.Phase.ROLL:
+		presenter.session.submit({"type": "select_card", "player": state.current,
+			"card": -1 if state.selected_card == index else index})
 
 
 func move(steps: int) -> void:
@@ -64,7 +72,7 @@ func _on_hovered(screen_position: Vector2) -> void:
 	presenter.board.set_preview(steps)
 	if steps > 0:
 		var parts: PackedStringArray = []
-		for cost in FuelRules.step_costs(state.path_colors(state.current, steps)):
+		for cost in state.step_costs(state.current, steps):
 			parts.append(str(cost))
 		presenter.hud.set_message(tr("Move %d: %s = %d cl") % [steps, " + ".join(parts), state.move_cost(state.current, steps)])
 	else:

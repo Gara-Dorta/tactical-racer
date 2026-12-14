@@ -46,6 +46,7 @@ func _ready() -> void:
 	exit_menu = ExitMenu.new()
 	add_child(exit_menu)
 	hud.roll_requested.connect(input.roll)
+	hud.card_clicked.connect(input.toggle_card)
 	hud.menu_requested.connect(exit_menu.open)
 	hud.restart_requested.connect(restart_race)
 	hud.setup_requested.connect(show_setup)

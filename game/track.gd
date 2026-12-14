@@ -14,6 +14,9 @@ var colors: Array[int] = []
 var cells: Array[Vector2i] = []
 ## Scenery entries straight from the map file; only the view layer reads them.
 var props: Array = []
+## Where the bonus card piles sit: {"x", "z" (grid, fractions allowed), "rot" (degrees)}.
+## Empty: the board picks a free spot in the infield.
+var card_piles: Dictionary = {}
 ## Name of the setting's look (see BoardTheme), e.g. "island" or "desert".
 var theme: String = "island"
 ## The file it was loaded from ("" when built in code).
@@ -48,6 +51,7 @@ static func from_dict(data: Dictionary) -> Track:
 		track.cells.append(Vector2i(int(entry["x"]), int(entry["z"])))
 		track.colors.append(int(COLOR_CODES.get(str(entry["color"]), SquareColor.YELLOW)))
 	track.props = data.get("props", [])
+	track.card_piles = data.get("card_piles", {})
 	track.theme = str(data.get("theme", track.theme))
 	return track
 

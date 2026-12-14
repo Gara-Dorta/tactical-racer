@@ -4,7 +4,9 @@ extends PlayerController
 ## against petrol spent, given how much petrol it has left for the rest of the race:
 ## - a move that finishes the race always wins;
 ## - it never makes a move that leaves it unable to afford the next square (stranded);
-## - with plenty of petrol it goes as far as it can, when short it avoids pricey squares.
+## - with plenty of petrol it goes as far as it can, when short it avoids pricey squares;
+## - it plays its best bonus card as soon as it has one (a card only adds options and makes
+##   the move cheaper).
 
 ## Seconds the bot "thinks" before each action, so people can follow it.
 var think_time := 0.6
@@ -12,8 +14,23 @@ var think_time := 0.6
 
 func on_turn_started(state: GameState, player: int) -> void:
 	await _think()
-	if _still_my_turn(state, player, GameState.Phase.ROLL):
-		submit.call({"type": "roll", "player": player})
+	if not _still_my_turn(state, player, GameState.Phase.ROLL):
+		return
+	var card := choose_card(state)
+	if card >= 0 and state.selected_card != card:
+		submit.call({"type": "select_card", "player": player, "card": card})
+		await _think()
+		if not _still_my_turn(state, player, GameState.Phase.ROLL):
+			return
+	submit.call({"type": "roll", "player": player})
+
+
+## The card the current player should play with this roll (index in hand), -1 for none.
+static func choose_card(state: GameState) -> int:
+	var cards := state.current_player().cards
+	if cards.is_empty():
+		return -1
+	return cards.find(cards.max())
 
 
 func on_dice_rolled(state: GameState, player: int, _value: int) -> void:

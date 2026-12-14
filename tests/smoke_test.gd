@@ -28,6 +28,7 @@ func _run() -> void:
 	await process_frame
 	await _test_setup_menu(race)
 	await _test_racing(race)
+	await _test_cards(race)
 	await _test_exit_menu(race)
 	await _test_bot_race(race)
 	await _test_spanish(race)
@@ -104,6 +105,44 @@ func _test_racing(race: Race) -> void:
 	check(moved == TURNS and session.action_log.size() == TURNS * 2, "%d turns played" % TURNS)
 
 
+## Three sixes in a row win a card, which flies into the hand; clicking it marks it, and the
+## next roll plays it onto the discard pile.
+func _test_cards(race: Race) -> void:
+	var config := RaceConfig.local_hot_seat(1)
+	config.start_fuel = 200
+	var session := race.start_race(config)
+	session.roll_dice = func() -> int: return 6
+	var hud := race.hud
+	await _settle(race)
+	var piles := race.board.card_piles
+	var deck_before := piles.deck_count
+	for i in 3:
+		race.input.roll()
+		await _settle(race)
+		race.input.move(1)
+		await _settle(race)
+	var p := session.state.players[0]
+	check(p.sixes == 3 and p.cards.size() == 1, "the third six wins a card")
+	check(piles.deck_count == deck_before - 1 and hud._hand.get_child_count() == 1, "the card left the deck pile for the hand")
+	check(piles.get_node("Deck").get_child_count() == deck_before - 1, "the 3D deck lost a card")
+	check(hud._fly_layer.get_child_count() == 0, "no card left flying")
+	var value := p.cards[0]
+	hud.card_clicked.emit(0)
+	await _settle(race)
+	check(session.state.selected_card == 0, "clicking the card marks it")
+	check((hud._hand.get_child(0).get_child(0) as CardView).glow, "the marked card glows")
+	session.roll_dice = func() -> int: return 2
+	race.input.roll()
+	await _settle(race)
+	check(session.state.roll == 2 + value and p.cards.is_empty(), "the card adds to the dice")
+	check(piles.discard == [value] and piles.get_node("Discard").get_child_count() == 1, "the card is on the 3D discard pile")
+	check(piles.get_node("Loose").get_child_count() == 0, "no 3D card left in the air")
+	check(hud._bonus_label.visible and hud._hand.get_child_count() == 0, "the bonus shows by the dice")
+	race.input.move(session.state.legal_steps().max())
+	await _settle(race)
+	check(p.progress == 3 + 2 + value, "the car moves dice + card")
+
+
 func _test_exit_menu(race: Race) -> void:
 	race.input.roll()
 	race.exit_menu.open()
@@ -139,7 +178,7 @@ func _test_bot_race(race: Race) -> void:
 	check(session.state.phase == GameState.Phase.OVER, "a race of bots reaches the finish on its own")
 	check(session.state.winner >= 0, "a bot wins (nobody strands themselves)")
 	var rolls := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "roll").size()
-	var moves := session.action_log.size() - rolls
+	var moves := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "move").size()
 	check(rolls == moves, "every bot roll is followed by a move")
 
 
