@@ -6,8 +6,9 @@
 
 It reports whether the road closes into a loop, how many spaces each piece has and how long they
 are (about 1 map unit is right; much shorter or longer spaces look odd), suggests a space count
-for pieces whose spaces are off, and warns about props too close to the road. It always draws a
-top view with a grid in map units, the spaces in their colours with their lane counts, the
+for pieces whose spaces are off, checks the pit lane if there is one, and warns about props too
+close to the road or the pit lane. It always draws a top view with a grid in map units, the
+spaces in their colours with their lane counts, the pit lane (E entry, P box, X exit), the
 props and the card piles, to screenshots/<map>_layout.svg (open it in a browser).
 
 --solve A B recomputes the lengths of straights number A and B (0-based piece indices) so the
@@ -27,6 +28,9 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ROAD_HALF = 0.65 + 0.23   # half the road plus its shoulder, in map units (BoardView, / TILE)
 CLOSE_DISTANCE = 0.02     # Track.CLOSE_DISTANCE
+PIT_OFFSET = 1.3          # Track.PIT_OFFSET: pit lane centre from the road's, in map units
+PIT_HALF = 0.325          # half the pit lane (BoardView.PIT_WIDTH / 2 / TILE)
+PIT_BOXES = 4             # Track.PIT_BOXES
 SPACE_RANGE = (0.75, 1.3)  # space lengths that look right, in map units
 # Props that stand on the plateau, and how far their centre must stay from the road's centre.
 CLEARANCE = {"grandstand": 1.4, "garage": 1.2, "giant_dice": 1.6, "lighthouse": 1.6}
@@ -99,12 +103,51 @@ def solve(data, a, b):
 
 
 def samples(data, step=0.1):
+    """Points along the centre lines of the road and of the pit lane."""
     walked, _, _ = walk(data)
     out = []
     for p, x, z, h in walked:
         n = max(1, math.ceil(piece_length(p) / step))
         out += [point(p, x, z, h, piece_length(p) * k / n) for k in range(n + 1)]
+    for p, x, z, h, s0, s1, _ in pit_spaces(data):
+        out += [point(p, x, z, h, s0 + (s1 - s0) * k / 8, pit_side(data) * PIT_OFFSET) for k in range(9)]
     return out
+
+
+def spans(data):
+    """Each road space in order: (piece, x, z, heading, along from, along to)."""
+    walked, _, _ = walk(data)
+    out = []
+    for p, x, z, h in walked:
+        n = len(p["spaces"]); L = piece_length(p)
+        out += [(p, x, z, h, L * k / n, L * (k + 1) / n) for k in range(n)]
+    return out
+
+
+def pit_side(data):
+    return -1 if data.get("pit", {}).get("side", "right") == "left" else 1
+
+
+def pit_spaces(data):
+    """The pit lane's spaces: the road space beside each, plus its letter (E, P or X)."""
+    pit = data.get("pit")
+    if not pit:
+        return []
+    road = spans(data)
+    return [road[(pit["from"] + k) % len(road)] + (code,) for k, code in enumerate(pit["spaces"])]
+
+
+def pit_problem(data):
+    pit = data.get("pit")
+    if not pit:
+        return ""
+    codes = pit.get("spaces", "")
+    import re
+    if not re.fullmatch(r"E+P+X+", codes) or codes.count("P") != PIT_BOXES:
+        return f"the pit lane needs entry spaces, {PIT_BOXES} pit boxes and exit spaces (E...P...X...)"
+    if not 0 <= pit.get("from", -1) < len(spans(data)) or len(codes) >= len(spans(data)):
+        return "the pit lane must start on a road space and be shorter than the lap"
+    return ""
 
 
 def report(data):
@@ -129,6 +172,12 @@ def report(data):
     print(f"  {total} spaces a lap; the road ends {miss:.3f} from its start, having turned {turn:.1f}°"
           + ("" if closes else "  <- NOT A CLOSED LOOP (use --solve)"))
     problems += not closes
+    pit = data.get("pit")
+    if pit:
+        problem = pit_problem(data)
+        print(f"  pit lane: {pit['spaces']} beside spaces {pit['from']}.., on the {pit.get('side', 'right')}"
+              + (f"  <- {problem}" if problem else ""))
+        problems += bool(problem)
     road = samples(data)
     def distance(x, z):
         return min(math.hypot(x - a, z - b) for a, b in road)
@@ -154,6 +203,7 @@ def draw(data, out):
     road_half = 0.65
     pts = [point(p, x, z, h, piece_length(p) * k / 20, o)
            for p, x, z, h in walked for k in range(21) for o in (-road_half, road_half)]
+    pts += [point(p, x, z, h, s0, pit_side(data) * (PIT_OFFSET + PIT_HALF)) for p, x, z, h, s0, _, _ in pit_spaces(data)]
     for prop in data.get("props", []):
         pts.append((prop["x"], prop["z"]))
     lo = (min(q[0] for q in pts) - 2, min(q[1] for q in pts) - 2)
@@ -186,6 +236,15 @@ def draw(data, out):
             index += 1
         mx, my = xy(*point(p, x, z, h, L / 2, -road_half - 0.45))
         g.append(f'<text x="{mx:.0f}" y="{my:.0f}" font-size="12" font-weight="bold" text-anchor="middle">#{i}</text>')
+    side = pit_side(data)
+    for p, x, z, h, s0, s1, code in pit_spaces(data):
+        poly = [point(p, x, z, h, s0 + (s1 - s0) * t / 6, side * PIT_OFFSET - PIT_HALF) for t in range(7)]
+        poly += [point(p, x, z, h, s1 - (s1 - s0) * t / 6, side * PIT_OFFSET + PIT_HALF) for t in range(7)]
+        fill = "#bbb" if code == "P" else "#666"
+        g.append(f'<polygon points="{" ".join("%.1f,%.1f" % xy(*q) for q in poly)}" fill="{fill}" '
+                 f'stroke="#222" stroke-width="1.5"><title>pit {code}</title></polygon>')
+        cx, cy = xy(*point(p, x, z, h, (s0 + s1) / 2, side * PIT_OFFSET))
+        g.append(f'<text x="{cx:.0f}" y="{cy + 4:.0f}" font-size="11" text-anchor="middle" fill="#fff">{code}</text>')
     sx, sy = xy(*point(walked[0][0], *walked[0][1:], 0))
     g.append(f'<circle cx="{sx:.0f}" cy="{sy:.0f}" r="7" fill="#fff" stroke="#000" stroke-width="2"/>')
     for prop in data.get("props", []):

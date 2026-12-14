@@ -22,6 +22,8 @@ var _queue: Array[Dictionary] = []
 var _at: Array[int] = []
 var _lane: Array[int] = []
 var _off_road: Array[bool] = []
+## Whether each car is shown in the pit lane.
+var _in_pit: Array[bool] = []
 ## Bumped by clear(), so playback left over from an abandoned race stops.
 var _generation := 0
 
@@ -46,6 +48,8 @@ func begin(p_session: RaceSession) -> void:
 	_lane.fill(0)
 	_off_road.resize(seats)
 	_off_road.fill(false)
+	_in_pit.resize(seats)
+	_in_pit.fill(false)
 	for i in seats:
 		var seat: Dictionary = session.config.seats[i]
 		var car := CarView.new()
@@ -88,6 +92,9 @@ func present(events: Array[Dictionary]) -> void:
 ## Where a car stands on a space: in the lane it took there, or on the starting grid (rows of
 ## three, the second straddling the line) before its first move.
 func car_spot(player: int, progress: int) -> Vector3:
+	if _in_pit[player]:
+		# Two cars can share a box: one a little ahead of the other.
+		return board.pit_position(progress, 0.62 if player % 2 == 0 else 0.38)
 	if progress == 0:
 		@warning_ignore("integer_division")
 		var row := mini(player / GRID_COLUMNS, GRID_ROWS_T.size() - 1)
@@ -102,7 +109,8 @@ func _cars_shown_on(progress: int, ignore: int) -> Array[int]:
 	var size := session.track.size()
 	var out: Array[int] = []
 	for i in _at.size():
-		if i != ignore and _at[i] > 0 and not _off_road[i] and posmod(_at[i], size) == posmod(progress, size):
+		if i != ignore and _at[i] > 0 and not _off_road[i] and not _in_pit[i] \
+				and posmod(_at[i], size) == posmod(progress, size):
 			out.append(i)
 	return out
 
@@ -149,8 +157,16 @@ func _show(event: Dictionary) -> void:
 			refresh_view(false)
 		"card_selected":
 			await hud.show_selected_card(event["card"])
-		"power_selected":
+		"power_selected", "pit_selected":
 			refresh_view(session.is_local_human(event["player"]))
+		"tyres_worn":
+			hud.set_message(tr("%s's tyres are worn out: into the pits at the next entry!") % session.driver_name(event["player"]))
+			await get_tree().create_timer(1.0, false).timeout
+		"pit_stop":
+			var stopped: int = event["player"]
+			hud.set_message(tr("%s waits in the pit box: new tyres") % session.driver_name(stopped))
+			cars[stopped].say(tr("New tyres!"), Palette.SUN)
+			await get_tree().create_timer(1.2, false).timeout
 		"power_used":
 			hud.set_message(tr("%s adds their power: +%d squares") % [session.driver_name(event["player"]), event["value"]])
 			hud.show_bonus(event["value"])
@@ -216,7 +232,7 @@ func _show(event: Dictionary) -> void:
 			refresh_view(false)
 		"car_moved":
 			board.clear_options()
-			await _animate_move(event["player"], event["from"], event["to"], event["costs"])
+			await _animate_move(event["player"], event["from"], event["to"], event["costs"], event.get("pit", []))
 		"player_stranded":
 			var stranded: int = event["player"]
 			hud.set_message(tr("%s is out of petrol!") % session.driver_name(stranded))
@@ -284,8 +300,9 @@ func _show_move_options() -> void:
 	var state := session.state
 	var options := []
 	for steps in state.legal_steps():
-		options.append({"square": posmod(state.current_player().progress + steps, session.track.size()),
-			"steps": steps, "cost": state.move_cost(state.current, steps)})
+		var to := state.current_player().progress + steps
+		options.append({"square": posmod(to, session.track.size()), "steps": steps,
+			"cost": state.move_cost(state.current, steps), "pit": state.on_pit(state.current, to)})
 	board.show_options(options, state.current_player().color)
 
 
@@ -297,22 +314,23 @@ func _animate_shift(player: int, from: int, to: int) -> void:
 		cars[player].place(car_spot(player, to), board.travel_direction(to))  # too far to drive
 		await get_tree().create_timer(0.3, false).timeout
 		return
-	var line := _drive_line(player, from, to, [])
+	var line := _drive_line(player, from, to, [], [])
 	await cars[player].drive_along(line["points"], board.travel_direction(to), line["smoke"],
 		line["rivals"], to < from)
 
 
-func _animate_move(player: int, from: int, to: int, costs: Array) -> void:
+func _animate_move(player: int, from: int, to: int, costs: Array, pit: Array) -> void:
 	_arrive(player, to)
-	var line := _drive_line(player, from, to, costs)
+	_in_pit[player] = not pit.is_empty() and pit.back()
+	var line := _drive_line(player, from, to, costs, pit)
 	await cars[player].drive_along(line["points"], board.travel_direction(to), line["smoke"], line["rivals"])
 
 
 ## The line a car drives from space `from` to `to`: down the middle of the road, swerving into a
 ## free lane past the cars it overtakes, and into its own lane on the last space. Each point
 ## carries the petrol burned on reaching it (`costs`, one per space) and the CarViews it
-## overtakes there (only going forward).
-func _drive_line(player: int, from: int, to: int, costs: Array) -> Dictionary:
+## overtakes there (only going forward). `pit` says, per space, whether it is in the pit lane.
+func _drive_line(player: int, from: int, to: int, costs: Array, pit: Array) -> Dictionary:
 	var points: Array[Vector3] = []
 	var smoke: Array[int] = []
 	var rivals: Array = []
@@ -324,7 +342,15 @@ func _drive_line(player: int, from: int, to: int, costs: Array) -> Dictionary:
 	var k := 0
 	for progress in range(from + step, to + step, step):
 		var cost: int = costs[k] if k < costs.size() else 0
+		var in_pit: bool = pit[k] if k < pit.size() else (_in_pit[player] and step < 0)
 		k += 1
+		if in_pit:
+			add.call(board.pit_position(progress, 0.25), 0)
+			if progress == to:
+				add.call(car_spot(player, to), cost)
+			else:
+				add.call(board.pit_position(progress, 0.75), cost)
+			continue
 		var lanes := session.track.lanes_at(progress)
 		if progress == to:
 			if lanes > 1:

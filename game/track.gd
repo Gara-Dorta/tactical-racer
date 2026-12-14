@@ -12,6 +12,10 @@ extends RefCounted
 ## Each piece is cut into as many equal spaces as its "spaces" string has letters (Y yellow,
 ## R red, B blue); "lanes" gives each space's capacity. The last piece must end where the first
 ## begins, heading the same way.
+##
+## An optional pit lane runs beside the road:
+##   "pit": {"from": space, "spaces": "EEPPPPXX", "side": "left" | "right"}
+## Its space k lies beside road space from + k: E entry, P a pit box (PIT_BOXES of them), X exit.
 
 enum SquareColor { YELLOW, RED, BLUE }
 
@@ -22,6 +26,9 @@ const CLOSE_ANGLE := 0.01
 
 ## The ruleset's race length, in spaces: the default lap count comes closest to it.
 const RACE_SPACES := 250
+## Pit boxes in a pit lane, and how far the pit lane's centre is from the road's (map units).
+const PIT_BOXES := 4
+const PIT_OFFSET := 1.3
 
 var name: String = "Unnamed circuit"
 ## Laps of a race here: the map's "laps", else the count closest to RACE_SPACES.
@@ -40,6 +47,9 @@ var props: Array = []
 var card_piles: Dictionary = {}
 ## Name of the setting's look (see BoardTheme), e.g. "island" or "desert".
 var theme: String = "island"
+## The pit lane: {"from": road space beside its first space, "spaces": "EEPPPPXX", "side": -1
+## left or 1 right}, or empty when the circuit has none.
+var pit: Dictionary = {}
 ## The file it was loaded from ("" when built in code).
 var path := ""
 ## Problems found while reading the pieces (validate() reports the first).
@@ -84,7 +94,32 @@ static func from_dict(data: Dictionary) -> Track:
 	track._start_heading = deg_to_rad(float(start.get("heading", 0.0)))
 	track._build_pieces(data.get("pieces", []))
 	track.laps = int(data.get("laps", ruleset_laps(track.size())))
+	var pit_data: Dictionary = data.get("pit", {})
+	if not pit_data.is_empty():
+		track.pit = {"from": int(pit_data.get("from", 0)), "spaces": str(pit_data.get("spaces", "")),
+			"side": -1 if str(pit_data.get("side", "right")) == "left" else 1}
 	return track
+
+
+func has_pit() -> bool:
+	return not pit.is_empty()
+
+
+## Spaces in the pit lane (0 without one).
+func pit_length() -> int:
+	return str(pit.get("spaces", "")).length()
+
+
+## Where pit box `box` (0..PIT_BOXES - 1) is along the pit lane (its space index).
+func pit_box_space(box: int) -> int:
+	var codes: String = pit["spaces"]
+	var seen := 0
+	for k in codes.length():
+		if codes[k] == "P":
+			if seen == box:
+				return k
+			seen += 1
+	return -1
 
 
 ## Laps whose total is closest to RACE_SPACES (at least 1).
@@ -170,10 +205,23 @@ func centre_samples(step := 0.25) -> PackedVector2Array:
 	return out
 
 
-## Distance (map units) from `p` to the road's centre line.
+## Points along the pit lane's centre every `step` map units (none without a pit lane).
+func pit_samples(step := 0.25) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for k in pit_length():
+		var span := space_span(pit["from"] + k)
+		var length: float = span["to"] - span["from"]
+		var n := maxi(1, ceili(length / step))
+		for i in n:
+			out.append(point_on(span["piece"], lerpf(span["from"], span["to"], float(i) / n), pit["side"] * PIT_OFFSET))
+	return out
+
+
+## Distance (map units) from `p` to the centre line of the road or of the pit lane.
 func distance_to_road(p: Vector2) -> float:
 	if _road_samples.is_empty():
 		_road_samples = centre_samples(0.2)
+		_road_samples.append_array(pit_samples(0.2))
 	var best := INF
 	for q in _road_samples:
 		best = minf(best, p.distance_squared_to(q))
@@ -199,6 +247,12 @@ func validate() -> String:
 		return "the road ends at %s, not back at its start %s" % [_end, _start]
 	if absf(angle_difference(_end_heading, _start_heading)) > CLOSE_ANGLE:
 		return "the road ends heading %.1f°, not %.1f° as it starts" % [rad_to_deg(_end_heading), rad_to_deg(_start_heading)]
+	if has_pit():
+		var codes: String = pit["spaces"]
+		if not RegEx.create_from_string("^E+P+X+$").search(codes) or codes.count("P") != PIT_BOXES:
+			return "the pit lane needs entry spaces, %d pit boxes and exit spaces (E...P...X...)" % PIT_BOXES
+		if pit["from"] < 0 or pit["from"] >= size() or codes.length() >= size():
+			return "the pit lane must start on a road space and be shorter than the lap"
 	return ""
 
 

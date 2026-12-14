@@ -9,6 +9,8 @@ extends CanvasLayer
 signal roll_requested
 ## The power button was clicked: add (or stop adding) the driver's power to the roll.
 signal power_requested
+## The pit button was clicked: stop (or not) at the next pit entry.
+signal pit_requested
 ## A card in the hand was clicked (its index).
 signal card_clicked(index: int)
 signal menu_requested
@@ -30,6 +32,7 @@ var _fuel_bar: ProgressBar
 var _standings: VBoxContainer
 var _roll_button: Button
 var _power_button: Button
+var _pit_button: Button
 var _dice_label: Label
 var _message: Label
 var _over: PanelContainer
@@ -113,6 +116,10 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 			status = tr("out of petrol")
 		elif other.off_track:
 			status = tr("off track") + " · " + status
+		elif other.in_pit:
+			status = tr("in the pits") + " · " + status
+		elif state.pit_owed(i) and state.track.has_pit():
+			status = tr("tyres worn") + " · " + status
 		if not other.finished and not other.stranded and other.skids > 0:
 			status += " · " + tr("skids: %d") % other.skids
 		if not other.cards.is_empty():
@@ -124,6 +131,10 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	_power_button.disabled = not can_act
 	_power_button.button_pressed = state.power_selected
 	_power_button.text = tr("Power +%d") % p.power
+	_pit_button.visible = state.track.has_pit() and state.phase == GameState.Phase.ROLL and not p.in_pit \
+		and not p.off_track and not state.pit_owed(state.current)
+	_pit_button.disabled = not can_act
+	_pit_button.button_pressed = p.pit_wanted
 	hand.show_hand(state.current, p.cards, state.selected_card if state.phase == GameState.Phase.ROLL else -1,
 		can_act and state.phase == GameState.Phase.ROLL, p.sixes)
 	show_bonus(state.power_bonus + state.card_bonus)
@@ -140,6 +151,10 @@ func _turn_text(state: GameState, human: bool, current_name: String) -> String:
 			return tr("%s is thinking…") % current_name
 		if state.selected_card >= 0:
 			return tr("Card +%d ready: roll the dice  (Space)") % p.cards[state.selected_card]
+		if p.in_pit:
+			return tr("In the pit lane: roll to drive on  (Space)")
+		if state.pit_owed(state.current) and state.track.has_pit():
+			return tr("Worn tyres: you will turn into the pits at the next entry. Roll  (Space)")
 		if state.power_selected:
 			return tr("Power +%d ready: roll the dice  (Space)") % p.power
 		if state.power_ready():
@@ -276,6 +291,10 @@ func _build_dice_panel() -> void:
 	_power_button.tooltip_text = "Once a lap, from lap 2, on its first turn: add your starting power to the roll"
 	_power_button.visible = false
 	row.add_child(_power_button)
+	_pit_button = UiKit.toggle("Pit stop", func() -> void: pit_requested.emit(), 130, false)
+	_pit_button.tooltip_text = "Turn into the pits at the next pit entry for new tyres (no skids)"
+	_pit_button.visible = false
+	row.add_child(_pit_button)
 	_roll_button = UiKit.button("Roll 1d6", func() -> void: roll_requested.emit(), 150, &"BigButton")
 	row.add_child(_roll_button)
 	panel.add_child(row)

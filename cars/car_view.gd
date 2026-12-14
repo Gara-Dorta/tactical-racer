@@ -348,6 +348,11 @@ func _flames() -> void:
 
 
 ## A word that pops up over the car and floats away.
+## A word popping up over the car, e.g. on a pit stop.
+func say(text: String, color: Color) -> void:
+	_shout(text, color)
+
+
 func _shout(text: String, color: Color, delay := 0.0) -> void:
 	var label := MeshKit.billboard_label(text, 40, color, 11)
 	label.scale = Vector3.ZERO

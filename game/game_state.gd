@@ -5,6 +5,7 @@ extends RefCounted
 ## Every change goes through apply_action() with a plain Dictionary naming the acting player:
 ##   {"type": "select_card", "player": 0, "card": index in hand, or -1 for none}  (before rolling)
 ##   {"type": "select_power", "player": 0, "on": true}   (before rolling, when power_ready())
+##   {"type": "select_pit", "player": 0, "on": true}     (before rolling: stop at the next pit entry)
 ##   {"type": "roll", "player": 0, "value": 1..6, "check": 1..6}
 ##       "check" is the off-track check roll, needed when value is 6 (the session rolls both).
 ##   {"type": "move", "player": 0, "steps": 1..roll}
@@ -14,6 +15,7 @@ extends RefCounted
 ##   {"type": "turn_started", "player": p}
 ##   {"type": "card_selected", "player": p, "card": i}
 ##   {"type": "power_selected", "player": p, "on": bool}
+##   {"type": "pit_selected", "player": p, "on": bool}
 ##   {"type": "dice_rolled", "player": p, "value": v}
 ##   {"type": "power_used", "player": p, "value": v}       (added to this roll)
 ##   {"type": "card_played", "player": p, "card": i, "value": v}   (the card marked before rolling)
@@ -24,8 +26,11 @@ extends RefCounted
 ##   {"type": "went_off_track", "player": p, "check": c}   (no move this turn)
 ##   {"type": "back_on_track", "player": p, "value": roll}  (the held roll is moved now)
 ##   {"type": "car_moved", "player": p, "from": a, "to": b, "cost": c, "costs": [per square],
-##       "overtook": bool}   (overtook: the cost was doubled for passing on red or blue)
+##       "overtook": bool, "pit": [per square: in the pit lane]}
+##       (overtook: the cost was doubled for passing on red or blue)
 ##   {"type": "skid", "player": p, "count": skids so far}   (a move that cost 6 cl or more)
+##   {"type": "tyres_worn", "player": p}   (the fifth skid: a pit stop is owed)
+##   {"type": "pit_stop", "player": p}     (a turn waiting in the pit box: new tyres, no skids)
 ##   {"type": "spin_reshuffled", "count": n}
 ##   {"type": "spun", "player": p, "card": v, "from": a, "to": b}
 ##   {"type": "player_blocked", "player": p}   (rolled, but a full space ahead allows no move)
@@ -49,6 +54,13 @@ extends RefCounted
 ## lap 2 (when they choose to), plus a bonus card. The dice and power pay the running maximum
 ## (FuelRules.step_costs); the card's squares pay only their own colour. Passing a car that
 ## stands on a red or blue space doubles the whole move's cost.
+##
+## Pit stops (circuits with a pit lane): after SKIDS_PER_PIT skids, or by choice, a car turns
+## into the pit lane at the next pit entry. Pit lane space k lies beside road space from + k, so
+## the car's progress counts on as usual. It cannot pass its own pit box, waits there one turn
+## (new tyres: skids back to 0), then drives out. Pit spaces cost nothing and block nobody; a car
+## in the pit lane ranks behind a car that has reached the space before the entry, and crosses
+## the finish line only when it is out.
 ##
 ## Bonus cards: every third six a player rolls gives them the top card of the deck. Spins:
 ## every third 1, after moving, the car goes back by the top card of the spin deck. Both decks
@@ -116,6 +128,13 @@ class PlayerState:
 	var arrived: int = 0
 	## The lap the player's last turn started in: power is ready on the first turn of a lap.
 	var last_turn_lap: int = 1
+	## Pit lane: the player's pit box, whether they are in the pit lane (and the progress where
+	## it began), have had their stop on this visit, or chose to stop at the next entry.
+	var pit_box: int = 0
+	var in_pit: bool = false
+	var pit_start: int = 0
+	var pit_served: bool = false
+	var pit_wanted: bool = false
 
 
 var track: Track
@@ -195,6 +214,14 @@ func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_see
 	discard_pile.clear()
 	spin_pile = _new_deck(SPIN_DECK)
 	spin_discard.clear()
+	if track.has_pit():
+		# Pit boxes at random, spread evenly (two cars share a box with more than four).
+		var seats: Array[int] = []
+		for i in players.size():
+			seats.append(i)
+		_shuffle(seats)
+		for i in seats.size():
+			players[seats[i]].pit_box = i % Track.PIT_BOXES
 
 
 ## Begins the race with the leader's turn.
@@ -260,15 +287,58 @@ func ranking() -> Array[int]:
 func _ahead_of(a: int, b: int) -> bool:
 	var pa := players[a]
 	var pb := players[b]
-	if pa.progress != pb.progress:
-		return pa.progress > pb.progress
-	if pa.off_track != pb.off_track:
-		return pb.off_track
+	var ra := _rank_progress(a)
+	var rb := _rank_progress(b)
+	if ra != rb:
+		return ra > rb
+	var behind_a := pa.off_track or pa.in_pit
+	var behind_b := pb.off_track or pb.in_pit
+	if behind_a != behind_b:
+		return behind_b
 	if pa.arrived != pb.arrived:
 		return pa.arrived < pb.arrived
 	if pa.power != pb.power:
 		return pa.power > pb.power
 	return a < b
+
+
+## Where `player` counts for the race order: a car in the pit lane as if it were on the space
+## before the pit entry.
+func _rank_progress(player: int) -> int:
+	var p := players[player]
+	return p.pit_start - 1 if p.in_pit else p.progress
+
+
+## True when `player` turns into the pit lane at the next pit entry (owed or chosen).
+func pit_bound(player: int) -> bool:
+	var p := players[player]
+	return track.has_pit() and not p.in_pit and (p.pit_wanted or p.skids >= SKIDS_PER_PIT)
+
+
+## True when `player` has worn out their tyres and must stop.
+func pit_owed(player: int) -> bool:
+	return players[player].skids >= SKIDS_PER_PIT
+
+
+## Progress where `player`'s pit lane begins: the visit they are on, or the next entry ahead.
+func pit_start_of(player: int) -> int:
+	var p := players[player]
+	if p.in_pit:
+		return p.pit_start
+	return p.progress + posmod(int(track.pit["from"]) - p.progress - 1, track.size()) + 1
+
+
+## True when square `progress` of `player`'s next move is in the pit lane.
+func on_pit(player: int, progress: int) -> bool:
+	if not (players[player].in_pit or pit_bound(player)):
+		return false
+	var start := pit_start_of(player)
+	return progress >= start and progress < start + track.pit_length()
+
+
+## Progress of `player`'s pit box on their (next) visit.
+func pit_box_progress(player: int) -> int:
+	return pit_start_of(player) + track.pit_box_space(players[player].pit_box)
 
 
 ## Colours of the squares a move of `steps` would enter, in order.
@@ -284,20 +354,31 @@ func path_colors(player: int, steps: int) -> Array[int]:
 func overtakes_on_colour(player: int, steps: int) -> bool:
 	var from := players[player].progress
 	for s in range(1, steps):
-		if track.color_at(from + s) != Track.SquareColor.YELLOW and cars_on(from + s, player) > 0:
+		if not on_pit(player, from + s) and track.color_at(from + s) != Track.SquareColor.YELLOW \
+				and cars_on(from + s, player) > 0:
 			return true
 	return false
 
 
 ## Cost of each square of a move of `steps`, in order: the dice and power squares pay the
-## running maximum, the card's squares their own colour, all doubled when overtaking on colour.
+## running maximum, the card's squares their own colour, pit lane squares nothing, all doubled
+## when overtaking on colour.
 func step_costs(player: int, steps: int) -> Array[int]:
 	var colors := path_colors(player, steps)
 	var plain_from := steps
 	if player == current and phase == Phase.MOVE and card_bonus > 0:
 		plain_from = mini(dice + power_bonus, steps)
-	var costs := FuelRules.step_costs(colors.slice(0, plain_from))
-	costs.append_array(FuelRules.plain_step_costs(colors.slice(plain_from)))
+	var costs: Array[int] = []
+	var running := 0
+	var from := players[player].progress
+	for i in steps:
+		var cost := Track.cost_of(colors[i])
+		if on_pit(player, from + i + 1):
+			cost = 0
+		elif i < plain_from:
+			running = maxi(running, cost)
+			cost = running
+		costs.append(cost)
 	if overtakes_on_colour(player, steps):
 		for i in costs.size():
 			costs[i] *= 2
@@ -314,6 +395,12 @@ func can_afford_next(progress: int, fuel: int) -> bool:
 	return Track.cost_of(track.color_at(progress + 1)) <= fuel
 
 
+## True when `player` can afford their next square (always in the pit lane, where it is free).
+func can_go_on(player: int) -> bool:
+	var p := players[player]
+	return on_pit(player, p.progress + 1) or can_afford_next(p.progress, p.fuel)
+
+
 ## How many squares of the roll the current player's petrol pays for, leaving traffic aside.
 func affordable_steps() -> int:
 	var steps := 0
@@ -328,22 +415,28 @@ func legal_steps() -> Array[int]:
 	var out: Array[int] = []
 	if phase != Phase.MOVE:
 		return out
-	var from := players[current].progress
+	var p := players[current]
+	var from := p.progress
+	var box := pit_box_progress(current) if p.in_pit or pit_bound(current) else -1
 	for s in range(1, affordable_steps() + 1):
-		if from + s < race_length() and is_full(from + s, current):
+		if on_pit(current, from + s):
+			if not p.pit_served and from + s > box:
+				break  # no driving past your own pit box
+		elif from + s < race_length() and is_full(from + s, current):
 			break
 		out.append(s)
 	return out
 
 
 ## Cars standing on the space reached after `progress` (any lap), leaving out `ignore` and the
-## cars that take no room: on the starting grid, off track, finished or out of the race.
+## cars that take no room: on the starting grid, off track, in the pit lane, finished or out of
+## the race.
 func cars_on(progress: int, ignore := -1) -> int:
 	var space := posmod(progress, track.size())
 	var count := 0
 	for i in players.size():
 		var p := players[i]
-		if i != ignore and p.progress > 0 and is_racing(i) and not p.off_track \
+		if i != ignore and p.progress > 0 and is_racing(i) and not p.off_track and not p.in_pit \
 				and posmod(p.progress, track.size()) == space:
 			count += 1
 	return count
@@ -365,6 +458,8 @@ func apply_action(action: Dictionary) -> Array[Dictionary]:
 			_select_card(int(action.get("card", -1)), events)
 		"select_power":
 			_select_power(bool(action.get("on", false)), events)
+		"select_pit":
+			_select_pit(bool(action.get("on", false)), events)
 		"roll":
 			_roll(int(action.get("value", 0)), int(action.get("check", 0)), events)
 		"move":
@@ -384,6 +479,16 @@ func _select_power(on: bool, events: Array[Dictionary]) -> void:
 		return
 	power_selected = on
 	events.append({"type": "power_selected", "player": current, "on": on})
+
+
+## Choosing to stop at the next pit entry (or not): only with a pit lane, outside it, and
+## before the stop is owed anyway.
+func _select_pit(on: bool, events: Array[Dictionary]) -> void:
+	var p := current_player()
+	if phase != Phase.ROLL or not track.has_pit() or p.in_pit or p.off_track or pit_owed(current):
+		return
+	p.pit_wanted = on
+	events.append({"type": "pit_selected", "player": current, "on": on})
 
 
 func _roll(value: int, check: int, events: Array[Dictionary]) -> void:
@@ -412,7 +517,7 @@ func _roll(value: int, check: int, events: Array[Dictionary]) -> void:
 		events.append({"type": "six_rolled", "player": current, "count": p.sixes})
 		if p.sixes % SIXES_PER_CARD == 0:
 			_draw_card(events)
-		if check == OFF_TRACK_CHECK:
+		if check == OFF_TRACK_CHECK and not p.in_pit:
 			p.off_track = true
 			p.held = {"dice": dice, "power": power_bonus, "card": card_bonus}
 			events.append({"type": "went_off_track", "player": current, "check": check})
@@ -516,7 +621,7 @@ func _give_card(player: int, value: int, events: Array[Dictionary]) -> void:
 ## A stranded player who can afford the next square again is back in the race.
 func _unstrand(player: int) -> void:
 	var p := players[player]
-	if p.stranded and can_afford_next(p.progress, p.fuel):
+	if p.stranded and can_go_on(player):
 		p.stranded = false
 		retirees.erase(player)
 
@@ -547,20 +652,38 @@ func _move(steps: int, events: Array[Dictionary]) -> void:
 	var cost := FuelRules.total(costs)
 	var from := p.progress
 	var overtook := overtakes_on_colour(current, steps)
+	var pit_path: Array[bool] = []
+	for s in range(1, steps + 1):
+		pit_path.append(on_pit(current, from + s))
+	var start := pit_start_of(current) if pit_path.has(true) else 0
 	p.progress += steps
 	p.fuel -= cost
+	if pit_path.back():
+		p.in_pit = true
+		p.pit_start = start
+	elif pit_path.has(true) or p.in_pit:
+		_leave_pit(p)
 	_arrive(current)
 	events.append({"type": "car_moved", "player": current, "from": from, "to": p.progress, "cost": cost,
-		"costs": costs, "overtook": overtook})
+		"costs": costs, "overtook": overtook, "pit": pit_path})
 	if cost >= SKID_COST:
 		p.skids += 1
 		events.append({"type": "skid", "player": current, "count": p.skids})
+		if p.skids == SKIDS_PER_PIT and track.has_pit():
+			events.append({"type": "tyres_worn", "player": current})
 	if _check_finish(current, events):
 		if phase != Phase.OVER:
 			_end_turn(events)
 		return
 	_spin_if_due(events)
 	_end_turn(events)
+
+
+## Back on the road after the pit lane: ready for the next stop.
+func _leave_pit(p: PlayerState) -> void:
+	p.in_pit = false
+	p.pit_served = false
+	p.pit_wanted = false
 
 
 func _arrive(player: int) -> void:
@@ -583,10 +706,12 @@ func _spin_if_due(events: Array[Dictionary]) -> void:
 	spin_discard.append(card)
 	var p := current_player()
 	var from := p.progress
+	var lowest := p.pit_start if p.in_pit else 0  # not back out of the pit entry
 	for _i in card:
-		if p.progress <= 0 or (p.progress - 1 > 0 and is_full(p.progress - 1, current)):
+		var back := p.progress - 1
+		if p.progress <= lowest or (not p.in_pit and back > 0 and is_full(back, current)):
 			break
-		p.progress -= 1
+		p.progress = back
 	if p.progress != from:
 		_arrive(current)
 	events.append({"type": "spun", "player": current, "card": card, "from": from, "to": p.progress})
@@ -610,7 +735,7 @@ func _end_turn(events: Array[Dictionary]) -> void:
 ## left racing. Returns true when they finished.
 func _check_finish(player: int, events: Array[Dictionary]) -> bool:
 	var p := players[player]
-	if p.finished or p.progress < race_length():
+	if p.finished or p.in_pit or p.progress < race_length():
 		return false
 	p.finished = true
 	p.off_track = false
@@ -661,7 +786,15 @@ func _advance_to_next_player(events: Array[Dictionary]) -> void:
 		var p := players[current]
 		if not is_racing(current):
 			continue
-		if not p.off_track and not can_afford_next(p.progress, p.fuel):
+		if p.in_pit and not p.pit_served and p.progress == pit_box_progress(current):
+			# The turn in the pit box: new tyres.
+			p.pit_served = true
+			p.pit_wanted = false
+			p.skids = 0
+			p.last_turn_lap = maxi(p.last_turn_lap, lap_of(current))
+			events.append({"type": "pit_stop", "player": current})
+			continue
+		if not p.off_track and not can_go_on(current):
 			p.stranded = true
 			retirees.append(current)
 			events.append({"type": "player_stranded", "player": current})
@@ -697,7 +830,8 @@ func to_dict() -> Dictionary:
 			"fuel": p.fuel, "stranded": p.stranded, "finished": p.finished, "place": p.place,
 			"sixes": p.sixes, "ones": p.ones, "skids": p.skids, "cards": p.cards.duplicate(),
 			"off_track": p.off_track, "held": p.held.duplicate(), "arrived": p.arrived,
-			"last_turn_lap": p.last_turn_lap})
+			"last_turn_lap": p.last_turn_lap, "pit_box": p.pit_box, "in_pit": p.in_pit,
+			"pit_start": p.pit_start, "pit_served": p.pit_served, "pit_wanted": p.pit_wanted})
 	# The generator state is a 64-bit integer, too big for a JSON number: kept as text.
 	return {"players": roster, "current": current, "phase": phase, "winner": winner,
 		"round": round_number, "order": order.duplicate(), "turn_index": turn_index, "laps": laps,
@@ -735,6 +869,11 @@ static func from_dict(p_track: Track, data: Dictionary) -> GameState:
 			p.held[key] = int(held[key])
 		p.arrived = int(entry.get("arrived", 0))
 		p.last_turn_lap = int(entry.get("last_turn_lap", 1))
+		p.pit_box = int(entry.get("pit_box", 0))
+		p.in_pit = bool(entry.get("in_pit", false))
+		p.pit_start = int(entry.get("pit_start", 0))
+		p.pit_served = bool(entry.get("pit_served", false))
+		p.pit_wanted = bool(entry.get("pit_wanted", false))
 		state.players.append(p)
 	state.current = int(data["current"])
 	state.phase = int(data["phase"]) as Phase

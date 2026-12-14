@@ -20,6 +20,8 @@ const ROAD_WIDTH := 2.6
 const SHOULDER := 0.45
 const KERB_WIDTH := 0.32
 const LANE_MARGIN := 0.22
+## Pit lane width (world units); its centre is Track.PIT_OFFSET map units from the road's.
+const PIT_WIDTH := 1.3
 ## Painted lines: width, dash and gap of lane lines.
 const LINE := 0.08
 const DASH := 0.34
@@ -100,6 +102,17 @@ static func _lane_offset(k: float, lanes: int) -> float:
 	return usable * (k / lanes - 0.5)
 
 
+## World units right of the road's centre to the pit lane's centre (0 without a pit lane).
+func pit_offset() -> float:
+	return track.pit.get("side", 0) * Track.PIT_OFFSET * TILE
+
+
+## Where a car stands in the pit lane beside the space reached after `progress`, `t` of the way
+## through it.
+func pit_position(progress: int, t := 0.5) -> Vector3:
+	return grid_to_world(track.space_point(progress, t, pit_offset() / TILE)) + Vector3.UP * TILE_TOP
+
+
 ## Beside the road, off the asphalt, level with that space (where a car out of petrol is pushed).
 func verge_position(progress: int, side := 1.0) -> Vector3:
 	var offset := side * (ROAD_WIDTH * 0.5 + SHOULDER + 0.5)
@@ -124,16 +137,20 @@ static func square_of(collider: Object) -> int:
 	return -1
 
 
-## options: Array of {"square": int (track index), "steps": int, "cost": int}.
+## options: Array of {"square": int (track index), "steps": int, "cost": int, "pit": bool (in the
+## pit lane beside that square)}.
 func show_options(options: Array, path_color := Palette.MOVE_PATH) -> void:
 	clear_options()
 	_mat_path.albedo_color = path_color
 	for option in options:
 		var square := int(option["square"])
-		var pos := square_position(square) + Vector3.UP * 0.04
+		var pit := bool(option.get("pit", false))
+		var pos := (pit_position(square) if pit else square_position(square)) + Vector3.UP * 0.04
 		var span := track.space_span(square)
-		var brackets := _marker_part(span, _bracket_bars(span), _mat_option, pos)
-		var frame := _marker_part(span, _frame_bars(span), _mat_path, pos)
+		var centre := pit_offset() if pit else 0.0
+		var half := PIT_WIDTH * 0.5 - 0.08 if pit else ROAD_WIDTH * 0.5 - 0.12
+		var brackets := _marker_part(span, _bracket_bars(span, centre, half), _mat_option, pos)
+		var frame := _marker_part(span, _frame_bars(span, centre, half), _mat_path, pos)
 		frame.visible = false
 		_marker_root.add_child(brackets)
 		_marker_root.add_child(frame)
@@ -157,37 +174,33 @@ func set_preview(steps: int) -> void:
 		(m["label"] as Label3D).modulate = Palette.SUN if m["steps"] == steps else Palette.WHITE
 
 
-## The outline a marker follows on a space: x, y the along from and to (map units), z the half
-## width (world units). Just inside the space, so neighbours' markers do not touch.
-func _marker_box(span: Dictionary) -> Vector3:
-	return Vector3(span["from"] + 0.1 / TILE, span["to"] - 0.1 / TILE, ROAD_WIDTH * 0.5 - 0.12)
-
-
 ## Bars of four corner brackets on a space, each [along from, along to, offset from, offset to]
-## (along in map units, offsets in world units), following the space's curve.
-func _bracket_bars(span: Dictionary) -> Array:
-	var box := _marker_box(span)
-	var a0 := box.x
-	var a1 := box.y
-	var hw := box.z
+## (along in map units, offsets in world units), following the space's curve: a box `half` world
+## units each side of `centre`, just inside the space so neighbours' markers do not touch.
+func _bracket_bars(span: Dictionary, centre: float, half: float) -> Array:
+	var a0: float = span["from"] + 0.1 / TILE
+	var a1: float = span["to"] - 0.1 / TILE
+	var l := centre - half
+	var r := centre + half
 	var bar := MARK_BAR / TILE
 	var arm := minf(MARK_CORNER, (a1 - a0) * TILE * 0.4) / TILE
+	var corner := minf(MARK_CORNER, half)
 	var bars := []
 	for ends in [[a0, a0 + bar, a0, a0 + arm], [a1 - bar, a1, a1 - arm, a1]]:
-		for side in [[-hw, -hw + MARK_CORNER, -hw, -hw + MARK_BAR], [hw - MARK_CORNER, hw, hw - MARK_BAR, hw]]:
+		for side in [[l, l + corner, l, l + MARK_BAR], [r - corner, r, r - MARK_BAR, r]]:
 			bars.append([ends[0], ends[1], side[0], side[1]])  # across the road
 			bars.append([ends[2], ends[3], side[2], side[3]])  # along it
 	return bars
 
 
-## Bars of a closed frame around a space.
-func _frame_bars(span: Dictionary) -> Array:
-	var box := _marker_box(span)
-	var a0 := box.x
-	var a1 := box.y
-	var hw := box.z
+## Bars of a closed frame around a space (see _bracket_bars).
+func _frame_bars(span: Dictionary, centre: float, half: float) -> Array:
+	var a0: float = span["from"] + 0.1 / TILE
+	var a1: float = span["to"] - 0.1 / TILE
+	var l := centre - half
+	var r := centre + half
 	var bar := MARK_BAR / TILE
-	return [[a0, a0 + bar, -hw, hw], [a1 - bar, a1, -hw, hw], [a0, a1, -hw, -hw + MARK_BAR], [a0, a1, hw - MARK_BAR, hw]]
+	return [[a0, a0 + bar, l, r], [a1 - bar, a1, l, r], [a0, a1, l, l + MARK_BAR], [a0, a1, r - MARK_BAR, r]]
 
 
 ## Builds `bars` in `material` over slightly wider dark bars, so the line reads on any colour.
@@ -299,7 +312,58 @@ func _build_track() -> void:
 			var a: float = start["from"] + row * cell / TILE
 			_strip(surfaces, dark if (row + col) % 2 == 0 else paint, start["piece"], a, a + cell / TILE,
 				-half + col * cell, -half + (col + 1) * cell, Y_PAINT + 0.002)
+	if track.has_pit():
+		_build_pit(root, surfaces, {"shoulder": shoulder, "asphalt": asphalt, "side": side, "paint": paint,
+			"box": _textured_material(Palette.ASPHALT.lightened(0.25), 0.7, 1.0, 0.9)})
 	_commit(surfaces, root)
+
+
+## The pit lane beside the road: a strip of asphalt on a sand shoulder joined to the road's, its
+## entry and exit spaces marked with arrows, and the pit boxes as lighter numbered bays.
+func _build_pit(root: Node3D, surfaces: Dictionary, mats: Dictionary) -> void:
+	var side: float = track.pit["side"]
+	var centre := pit_offset()
+	var half := PIT_WIDTH * 0.5
+	var road_edge := side * ROAD_WIDTH * 0.5
+	var outer := centre + side * (half + SHOULDER)
+	var codes: String = track.pit["spaces"]
+	var box := 0
+	for k in codes.length():
+		var index: int = track.pit["from"] + k
+		var span := track.space_span(index)
+		var piece: Dictionary = span["piece"]
+		var a: float = span["from"]
+		var b: float = span["to"]
+		_strip(surfaces, mats["shoulder"], piece, a, b, minf(road_edge, outer), maxf(road_edge, outer), Y_SHOULDER)
+		_strip(surfaces, mats["asphalt"], piece, a, b, centre - half, centre + half, Y_ROAD)
+		for edge in [centre - half, centre + half]:
+			_wall(surfaces, mats["side"], piece, a, b, edge, Y_SHOULDER, Y_ROAD)
+		_strip(surfaces, mats["paint"], piece, a, a + LINE / TILE, centre - half + 0.08, centre + half - 0.08, Y_PAINT)
+		var mid := (a + b) * 0.5
+		if codes[k] == "P":
+			var inset := 0.16 / TILE
+			_strip(surfaces, mats["box"], piece, a + inset, b - inset, centre - half + 0.14, centre + half - 0.14, Y_PAD)
+			box += 1
+			var label := Label3D.new()
+			label.text = str(box)
+			label.font_size = 96
+			label.pixel_size = 0.004
+			label.modulate = Palette.OFF_WHITE
+			label.outline_size = 0
+			var h := track.space_heading(index)
+			label.position = _road_point(piece, mid, centre, Y_PAINT + 0.01)
+			label.rotation = Vector3(-PI * 0.5, -h, 0)
+			root.add_child(label)
+		else:
+			# An arrow (two bars) pointing the way through the entry or exit.
+			var tip := mid + 0.22 / TILE
+			for o in [-1.0, 1.0]:
+				for n in 4:
+					var t0 := tip - (n + 1) * 0.08 / TILE
+					var t1 := tip - n * 0.08 / TILE
+					var w0: float = centre + o * (n * 0.08)
+					_strip(surfaces, mats["paint"], piece, t0, t1, minf(w0, w0 + o * 0.08), maxf(w0, w0 + o * 0.08), Y_PAINT)
+		_add_pick_body(root, index, centre, PIT_WIDTH)
 
 
 ## Adds a flat band to `material`'s mesh in `surfaces`: from `a` to `b` along `piece` (map
@@ -393,20 +457,21 @@ func _textured_material(color: Color, dark: float, light: float, roughness: floa
 	return m
 
 
-## An invisible body over space `index`, so the mouse can pick it.
-func _add_pick_body(root: Node3D, index: int) -> void:
+## An invisible body over space `index` (or beside it: `width` world units around `centre`), so
+## the mouse can pick it.
+func _add_pick_body(root: Node3D, index: int, centre := 0.0, width := ROAD_WIDTH) -> void:
 	var span := track.space_span(index)
 	var points := PackedVector3Array()
 	var steps := 4
 	for k in steps + 1:
 		var along := lerpf(span["from"], span["to"], float(k) / steps)
-		for offset in [-ROAD_WIDTH * 0.5, ROAD_WIDTH * 0.5]:
+		for offset in [centre - width * 0.5, centre + width * 0.5]:
 			for y in [0.0, 0.4]:
 				points.append(_road_point(span["piece"], along, offset, y))
 	var body := StaticBody3D.new()
 	body.collision_layer = 1 << (SQUARE_PICK_LAYER - 1)
 	body.collision_mask = 0
-	body.set_meta("square", index)
+	body.set_meta("square", posmod(index, track.size()))
 	var shape := CollisionShape3D.new()
 	var hull := ConvexPolygonShape3D.new()
 	hull.points = points

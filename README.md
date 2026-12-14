@@ -40,6 +40,14 @@ roll (the Power button). Every third 1 rolled spins the car back by a card from 
 track, misses the turn and moves the six on its next one. The race runs until every car has
 finished or retired.
 
+Pit stops: a circuit may have a pit lane beside the road (its map's `pit` entry), with entry
+spaces, four numbered pit boxes and exit spaces. Each driver is given a box (two share one with
+more than four drivers). After five skids a car must turn into the pits at the next entry, and
+any driver may choose to (the Pit stop button). In the pit lane spaces cost nothing and nobody
+blocks; the car cannot drive past its box, waits there one turn for new tyres (skids back to 0),
+then drives out. A car in the pit lane goes after a car that has reached the space before the
+entry, and crosses the finish line only once it is out.
+
 Bonus cards: every third six a driver rolls (the 3rd, 6th, 9th, ... with no limit) wins the top
 card of a shared deck of 29 (eight 10s and seven each of 9, 8 and 7). The card goes to the
 driver's hand at the bottom of the screen. Before rolling, click a card to mark it (click again
@@ -152,5 +160,7 @@ players run `./tactical-racer.x86_64`.
   pieces in order, `{"straight": length}` or `{"curve": degrees, "radius": r}` (positive turns
   right), each with `"spaces"` (one letter per space: Y, R, B) and `"lanes"` (1 to 3 per space).
   Lengths are in map units (one is `BoardView.TILE`, a space is about one long); the last piece
-  must end where the first begins. Plus props and where the card piles go,
+  must end where the first begins. An optional `"pit": {"from": space, "spaces": "EEPPPPXX",
+  "side": "left"}` puts a pit lane beside road spaces from.. (E entry, P box, X exit). Plus props
+  and where the card piles go,
   the format a map builder will write. Cliffside Circuit (island) and Mirage Mesa (desert).

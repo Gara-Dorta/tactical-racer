@@ -47,6 +47,14 @@ func toggle_power() -> void:
 		presenter.session.submit({"type": "select_power", "player": state.current, "on": not state.power_selected})
 
 
+## Chooses to stop at the next pit entry, or not.
+func toggle_pit() -> void:
+	var state := presenter.session.state if presenter.session else null
+	if can_act() and state.phase == GameState.Phase.ROLL:
+		presenter.session.submit({"type": "select_pit", "player": state.current,
+			"on": not state.current_player().pit_wanted})
+
+
 func move(steps: int) -> void:
 	if can_act() and presenter.session.state.phase == GameState.Phase.MOVE:
 		presenter.session.submit({"type": "move", "player": presenter.session.state.current, "steps": steps})

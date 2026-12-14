@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_test_skids()
 	_test_spins()
 	_test_off_track()
+	_test_pit_lane()
 	_test_ruleset_defaults()
 	_test_console_commands()
 	_test_session_rolls_the_dice()
@@ -177,7 +178,8 @@ func _test_events() -> void:
 	check(g.start() == [{"type": "turn_started", "player": 0}], "start announces player 0")
 	check(_roll(g, 2) == [{"type": "dice_rolled", "player": 0, "value": 2}], "roll event")
 	check(_move(g, 2) == [
-		{"type": "car_moved", "player": 0, "from": 0, "to": 2, "cost": 2, "costs": [1, 1], "overtook": false},
+		{"type": "car_moved", "player": 0, "from": 0, "to": 2, "cost": 2, "costs": [1, 1], "overtook": false,
+			"pit": [false, false]},
 		{"type": "turn_started", "player": 1},
 	], "move then next turn")
 
@@ -557,6 +559,133 @@ func _test_off_track() -> void:
 	held.apply_action({"type": "select_card", "player": 0, "card": 0})
 	_roll(held, 6, 1)
 	check(held.phase == GameState.Phase.MOVE and held.roll == 13, "a card played with the six is held too")
+
+
+## A ring of `colors` (3 lanes) with a pit lane `codes` beside spaces `from`...
+func _pit_ring(colors: String, from: int, codes: String, laps := 3) -> Track:
+	var pieces := []
+	for i in colors.length():
+		pieces.append({"curve": 360.0 / colors.length(), "radius": 4.0, "spaces": colors[i], "lanes": "3"})
+	var track := Track.from_dict({"pieces": pieces, "laps": laps, "pit": {"from": from, "spaces": codes, "side": "left"}})
+	return track
+
+
+## Puts `player` first in this round, in the roll phase.
+func _give_turn(g: GameState, player: int) -> void:
+	g.order = [player]
+	g.turn_index = 0
+	g.current = player
+	g.phase = GameState.Phase.ROLL
+
+
+func _test_pit_lane() -> void:
+	# 20 squares; the pit lane is beside squares 5..10: E at 5, boxes at 6..9, X at 10.
+	var track := _pit_ring("YYYYYRRRRRBRYYYYYYYY", 5, "EPPPPX")
+	check(track.validate() == "" and track.has_pit() and track.pit_length() == 6, "a circuit with a pit lane")
+	check(track.pit["side"] == -1 and track.pit_box_space(0) == 1 and track.pit_box_space(3) == 4, "pit boxes along the lane")
+	var bad := Track.from_dict({"pieces": track.pieces.map(func(_p: Dictionary) -> Dictionary: return {}),
+		"pit": {"from": 5, "spaces": "EPPX"}})
+	check(bad.validate() != "", "a pit lane needs four boxes")
+	var odd := _pit_ring("YYYYYRRRRRBYYYYYYYYY", 5, "EPXPPP")
+	check(odd.validate().contains("pit lane"), "entry, boxes, then exit")
+	check(track.distance_to_road(track.space_point(7, 0.5, -Track.PIT_OFFSET)) < 0.2, "the pit lane counts as road for props")
+	var g := _game(track, 100, 4)
+	var boxes := g.players.map(func(p: GameState.PlayerState) -> int: return p.pit_box)
+	boxes.sort()
+	check(boxes == [0, 1, 2, 3], "each driver gets a pit box, spread evenly")
+	var eight := _game(track, 100, 8)
+	for box in Track.PIT_BOXES:
+		check(eight.players.filter(func(p: GameState.PlayerState) -> bool: return p.pit_box == box).size() == 2,
+			"with eight drivers two share each box")
+	# Choosing to stop.
+	var p := g.players[0]
+	p.pit_box = 2  # box at lane space 3: square 8
+	p.progress = 3
+	_give_turn(g, 0)
+	check(not g.pit_bound(0), "nobody pits unless they must or choose to")
+	var events := g.apply_action({"type": "select_pit", "player": 0, "on": true})
+	check(events == [{"type": "pit_selected", "player": 0, "on": true}] and g.pit_bound(0), "a driver can choose to pit")
+	_roll(g, 6)
+	# From 3: square 4 on the road, then 5 (E), 6, 7 in the pit lane; box at 8, so no further than 8.
+	check(g.legal_steps() == [1, 2, 3, 4, 5], "a car cannot drive past its pit box")
+	check(g.step_costs(0, 5) == [0, 0, 0, 0, 0], "pit lane squares cost nothing")
+	g.players[1].progress = 6
+	check(g.legal_steps().has(5), "and nobody blocks in the pit lane")
+	events = _move(g, 5)
+	check(p.in_pit and p.progress == 8 and events[0]["pit"] == [false, true, true, true, true], "the car is in its pit box")
+	check(g.cars_on(8) == 0, "a car in the pit lane takes no room on the road")
+	# Its next turn is the stop.
+	p.skids = 3
+	_give_turn(g, 1)
+	g.order = [1, 0]
+	_play(g, 1)
+	check(p.pit_served and p.skids == 0 and g.current != 0, "one turn waiting in the box: new tyres")
+	_give_turn(g, 0)
+	_roll(g, 5)
+	check(g.step_costs(0, 5) == [0, 0, 1, 1, 1], "out of the pit lane the road costs again")
+	events = _move(g, 5)
+	check(not p.in_pit and p.progress == 13 and not p.pit_wanted and not p.pit_served, "back on the road")
+	# Worn tyres: forced to pit at the next entry.
+	var w := _game(track, 100, 1)
+	var q := w.players[0]
+	q.skids = 4
+	q.progress = 8
+	_give_turn(w, 0)
+	_roll(w, 4)  # R B R Y: 1 + 2 + 2 + 2 = 7 cl, the fifth skid
+	events = _move(w, 4)
+	check(events.has({"type": "tyres_worn", "player": 0}) and w.pit_owed(0) and w.pit_bound(0), "the fifth skid owes a stop")
+	check(w.apply_action({"type": "select_pit", "player": 0, "on": false}).is_empty(), "which cannot be refused")
+	check(w.pit_start_of(0) == 25, "at the next pit entry, a lap on")
+	# The pit lane across the finish line: the lap counts once the car is out.
+	var f := _game(_pit_ring("YYYYYYYYYYYYYYYYYYYY", 17, "EPPPPX", 1), 100, 1)
+	var r := f.players[0]
+	r.pit_wanted = true
+	r.progress = 16
+	r.pit_box = 0
+	_give_turn(f, 0)
+	_roll(f, 5)
+	check(f.legal_steps() == [1, 2], "the box limits the move")
+	_move(f, 2)
+	check(r.in_pit and not r.finished, "in the pit lane: not finished yet")
+	_give_turn(f, 0)
+	f.order = [0]
+	f.turn_index = 0
+	f._advance_to_next_player([])
+	_give_turn(f, 0)
+	_roll(f, 5)
+	events = _move(f, 5)
+	check(r.finished and events.has({"type": "player_finished", "player": 0, "place": 1}), "out of the pit lane, past the line: finished")
+	# Ranking: a car in the pit lane goes behind a car on the space before the entry.
+	var k := _game(track, 100, 2)
+	k.players[0].in_pit = true
+	k.players[0].pit_start = 5
+	k.players[0].progress = 7
+	k.players[1].progress = 4
+	check(k.ranking() == [1, 0], "the car that reached the pit entry goes first")
+	k.players[1].progress = 3
+	check(k.ranking() == [0, 1], "a car further back does not")
+	var saved := GameState.from_dict(track, JSON.parse_string(JSON.stringify(k.to_dict())))
+	check(saved.to_dict() == k.to_dict(), "pit state is saved")
+	# Whole races of bot moves with worn tyres: they stop in the pits and the race still ends.
+	var stops := 0
+	var finished := 0
+	for race_seed in 6:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = race_seed
+		var race := _game(_pit_ring("YYRRBBYYRRBBYRBRYYBB", 5, "EPPPPXX", 4), 230, 3)
+		var actions := 0
+		while race.phase != GameState.Phase.OVER and actions < 4000:
+			actions += 1
+			var happened: Array[Dictionary] = []
+			if race.phase == GameState.Phase.ROLL:
+				happened = _roll(race, rng.randi_range(1, 6), rng.randi_range(1, 6))
+			else:
+				happened = _move(race, BotController.choose_steps(race))
+			stops += happened.filter(func(e: Dictionary) -> bool: return e["type"] == "pit_stop").size()
+		if race.phase == GameState.Phase.OVER:
+			finished += 1
+	check(finished == 6, "every race with pit stops reaches the end")
+	check(stops > 0, "worn tyres send cars into the pits")
 
 
 func _test_ruleset_defaults() -> void:
