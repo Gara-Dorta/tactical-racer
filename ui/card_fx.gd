@@ -19,11 +19,13 @@ class SixesMeter extends Control:
 	const DIE := 26.0
 	const GAP := 6.0
 
-	## Sixes counted towards the next card, 0..3.
+	## Dice counted towards the next card (or spin), 0..3.
 	var lit := 0:
 		set(v):
 			lit = v
 			queue_redraw()
+	## The face the dice show: 6 (sixes towards a card) or 1 (ones towards a spin).
+	var face := 6
 
 	func _init() -> void:
 		var n := GameState.SIXES_PER_CARD
@@ -48,6 +50,9 @@ class SixesMeter extends Control:
 			var rect := Rect2(Vector2(i * (DIE + GAP), 0), Vector2(DIE, DIE))
 			draw_style_box(_on if on else _off, rect)
 			var pip := Palette.DICE_PIP if on else Color(Palette.INK, 0.3)
+			if face == 1:
+				draw_circle(rect.get_center(), 3.6, pip)
+				continue
 			for col in 2:
 				for row in 3:
 					draw_circle(rect.position + Vector2(8 + col * 10, 6.5 + row * 6.5), 2.3, pip)

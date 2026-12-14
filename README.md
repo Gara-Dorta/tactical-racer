@@ -36,9 +36,10 @@ on every square; passing a car on a red or blue square doubles it, and a move of
 a skid. A car moves only as far as its petrol pays for and retires when it cannot afford the next
 square. From lap 2, on the first turn of each lap, a driver may add their starting power to the
 roll (the Power button). Every third 1 rolled spins the car back by a card from a spin deck (eight
-3s, seven 2s, seven 1s, three 0s). After every six a check die is rolled: on a 1 the car goes off
+3s, seven 2s, seven 1s, three 0s; it lies on the board beside the bonus cards). After every six a check die is rolled: on a 1 the car goes off
 track, misses the turn and moves the six on its next one. The race runs until every car has
-finished or retired.
+finished or retired. The house rules against the tabletop ruleset are in
+[`docs/ruleset.md` §16](docs/ruleset.md#16-video-game-house-rules).
 
 Pit stops: a circuit may have a pit lane beside the road (its map's `pit` entry), with entry
 spaces, four numbered pit boxes and exit spaces. Each driver is given a box (two share one with
@@ -72,6 +73,10 @@ Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player i
 | `move <n> [player]` | moves a car n squares, back if negative, without using petrol |
 | `fuel <n\|+n\|-n> [player]` | sets petrol, or adds or takes some |
 | `sixes <n> [player]` | sets how many sixes a driver has rolled |
+| `ones <n> [player]` | sets how many ones (every third spins the car) |
+| `skids <n> [player]` | sets how many skids (five sends the car to the pits) |
+| `power <n> [player]` | sets a driver's power |
+| `pit [player]` | the driver must stop at the next pit entry (five skids) |
 | `dice <n> [n ...]` | the next rolls come out as these values |
 | `skip` | ends the current turn |
 | `players`, `piles`, `clear`, `help` | lists drivers, shows the piles, clears, lists commands |

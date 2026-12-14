@@ -494,7 +494,7 @@ func _build_card_piles() -> void:
 func _free_spot() -> Vector2:
 	var best := _center
 	var best_distance := INF
-	var clearance := (ROAD_WIDTH * 0.5 + SHOULDER) / TILE + 1.6
+	var clearance := (ROAD_WIDTH * 0.5 + SHOULDER) / TILE + 1.9
 	for x2 in range(floori(_bounds.position.x) * 2, ceili(_bounds.end.x) * 2 + 1):
 		for z2 in range(floori(_bounds.position.y) * 2, ceili(_bounds.end.y) * 2 + 1):
 			var p := Vector2(x2, z2) * 0.5

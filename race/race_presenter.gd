@@ -59,6 +59,7 @@ func begin(p_session: RaceSession) -> void:
 		car.place(car_spot(i, _at[i]), board.travel_direction(_at[i]))
 		cars.append(car)
 	board.card_piles.show_piles(session.state.draw_pile.size(), session.state.discard_pile)
+	board.card_piles.show_spin_piles(session.state.spin_pile.size(), session.state.spin_discard)
 	hud.set_fuel_capacity(session.config.start_fuel)
 	hud.show_game()
 
@@ -180,6 +181,7 @@ func _show(event: Dictionary) -> void:
 		"six_rolled":
 			await hud.animate_six(event["count"])
 		"one_rolled":
+			hud.animate_one(event["count"])
 			var ones: int = event["count"] % GameState.ONES_PER_SPIN
 			hud.set_message(tr("%s rolled a 1: a spin after this move!") % session.driver_name(event["player"]) if ones == 0
 				else tr("%s rolled a 1 (%d of 3 towards a spin)") % [session.driver_name(event["player"]), ones])
@@ -193,21 +195,29 @@ func _show(event: Dictionary) -> void:
 			hud.set_message(tr("%s goes off track! They move the six next turn") % session.driver_name(off))
 			await get_tree().create_timer(0.5, false).timeout
 			_off_road[off] = true
-			cars[off].place(board.verge_position(_at[off], 1.0), board.travel_direction(_at[off]))
-			await get_tree().create_timer(0.9, false).timeout
+			# It slides off onto the verge, sideways, with smoke.
+			var verge := board.verge_position(_at[off], 1.0)
+			cars[off].spin_out(0.7)
+			await cars[off].drive_along([verge] as Array[Vector3], board.travel_direction(_at[off]), [2])
+			await get_tree().create_timer(0.4, false).timeout
 		"back_on_track":
 			_off_road[event["player"]] = false
 			hud.set_message(tr("%s is back on track with a roll of %d") % [session.driver_name(event["player"]), event["value"]])
 			await get_tree().create_timer(0.6, false).timeout
 		"spin_reshuffled":
 			hud.set_message(tr("The spin deck is empty: shuffling it"))
+			board.card_piles.show_spin_piles(event["count"], [] as Array[int])
 			await get_tree().create_timer(0.6, false).timeout
 		"spun":
 			board.clear_options()
-			hud.set_message(tr("%s spins and goes back %d squares") % [session.driver_name(event["player"]), event["card"]])
-			await get_tree().create_timer(0.6, false).timeout
+			var spinner: int = event["player"]
+			hud.set_message(tr("%s spins and goes back %d squares") % [session.driver_name(spinner), event["card"]])
+			await board.card_piles.draw_spin(event["card"])
+			cars[spinner].spin_out()
 			if event["to"] != event["from"]:
-				await _animate_shift(event["player"], event["from"], event["to"])
+				await _animate_shift(spinner, event["from"], event["to"])
+			else:
+				await get_tree().create_timer(0.9, false).timeout
 		"player_finished":
 			var done: int = event["player"]
 			hud.set_message(tr("%s finishes in place %d!") % [session.driver_name(done), event["place"]])
@@ -230,6 +240,11 @@ func _show(event: Dictionary) -> void:
 		"sixes_set":
 			hud.set_message(tr("Console: %s has rolled %d sixes") % [session.driver_name(event["player"]), event["sixes"]])
 			refresh_view(false)
+		"counter_set":
+			var texts := {"ones": tr("Console: %s has rolled %d ones"), "skids": tr("Console: %s has %d skids"),
+				"power": tr("Console: %s has %d power")}
+			hud.set_message(texts[event["counter"]] % [session.driver_name(event["player"]), event["value"]])
+			refresh_view(false)
 		"car_moved":
 			board.clear_options()
 			await _animate_move(event["player"], event["from"], event["to"], event["costs"], event.get("pit", []))
@@ -249,20 +264,19 @@ func _show(event: Dictionary) -> void:
 		"race_over":
 			var w: int = event["winner"]
 			refresh_view(false)
-			var lines: Array[String] = [tr("Nobody made it home. Everyone is out of petrol!") if w < 0
-				else tr("%s wins the %s!") % [session.driver_name(w), tr(session.track.name)]]
-			var results: Array = event.get("results", [])
-			for i in results.size():
-				var p: int = results[i]
-				lines.append(tr("%d. %s") % [i + 1, session.driver_name(p)] if state.players[p].finished
-					else tr("%d. %s (out of petrol)") % [i + 1, session.driver_name(p)])
-			hud.show_game_over("\n".join(lines))
+			var rows: Array[Dictionary] = []
+			for p: int in event.get("results", []):
+				rows.append({"color": state.players[p].color, "name": session.driver_name(p),
+					"status": tr("finished") if state.players[p].finished else tr("out of petrol")})
+			hud.show_game_over(tr("Nobody made it home. Everyone is out of petrol!") if w < 0
+				else tr("%s wins the %s!") % [session.driver_name(w), tr(session.track.name)], rows)
 
 
 ## Brings the HUD and the board's card piles up to date with the rules.
 func refresh_view(can_act: bool) -> void:
 	hud.refresh(session, can_act)
 	board.card_piles.show_piles(session.state.draw_pile.size(), session.state.discard_pile)
+	board.card_piles.show_spin_piles(session.state.spin_pile.size(), session.state.spin_discard)
 
 
 ## Previews a move of `steps` for the current player: its square lights up and the message

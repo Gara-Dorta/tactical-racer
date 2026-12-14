@@ -12,6 +12,10 @@ const HELP := """Commands (player: p1..p8, me, or the start of a name; default m
   move <n> [player]       move a car n squares (negative goes back), no petrol used
   fuel <n|+n|-n> [player] set petrol, or add / take some
   sixes <n> [player]      set how many sixes a driver has rolled
+  ones <n> [player]       set how many ones (every third spins the car)
+  skids <n> [player]      set how many skids (five sends the car to the pits)
+  power <n> [player]      set a driver's power (added on the first turn of laps 2+)
+  pit [player]            send a driver into the pits at the next entry
   dice <n> [n ...]        the next rolls come out as these values
   skip                    end the current turn
   players                 list drivers: square, lap, petrol, sixes, cards
@@ -60,6 +64,11 @@ func run(line: String, session: RaceSession) -> String:
 		"sixes":
 			return _with_number(args, session, "sixes", func(n: int, p: int) -> Dictionary:
 				return {"type": "set_sixes", "player": p, "sixes": n})
+		"ones", "skids", "power":
+			return _with_number(args, session, command, func(n: int, p: int) -> Dictionary:
+				return {"type": "set_counter", "player": p, "counter": command, "value": n})
+		"pit":
+			return _pit(args, session)
 		"dice":
 			return _dice(args, session)
 		"skip":
@@ -118,8 +127,23 @@ func _with_number(args: Array, session: RaceSession, command: String, make: Call
 	if not session.cheat(make.call(n, player)):
 		return "! Nothing changed (or the race is over)."
 	var p := session.state.players[player]
-	return "%s: square %d, lap %d, %d cl, %d sixes." % [session.driver_name(player), p.progress,
-		session.state.lap_of(player), p.fuel, p.sixes]
+	return "%s: square %d, lap %d, %d cl, %d sixes, %d ones, %d skids, power %d." % [
+		session.driver_name(player), p.progress, session.state.lap_of(player), p.fuel, p.sixes, p.ones,
+		p.skids, p.power]
+
+
+## "pit [player]": five skids, so the car must stop at the next pit entry.
+func _pit(args: Array, session: RaceSession) -> String:
+	if not session.track.has_pit():
+		return "! This circuit has no pit lane."
+	var player := session.state.current
+	if not args.is_empty():
+		player = find_player(" ".join(args), session)
+		if player < 0:
+			return "! No driver \"%s\"." % " ".join(args)
+	if not session.cheat({"type": "set_counter", "player": player, "counter": "skids", "value": GameState.SKIDS_PER_PIT}):
+		return "! Nothing changed (or the race is over)."
+	return "%s must pit at the next entry." % session.driver_name(player)
 
 
 func _dice(args: Array, session: RaceSession) -> String:

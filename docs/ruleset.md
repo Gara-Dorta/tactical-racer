@@ -248,3 +248,17 @@ In detail:
 Both decks are shuffled and placed on the circuit board before the race.
 
 ---
+
+## 16. Video game house rules
+
+The video game follows this reference with these changes:
+
+- **No practice lap.** Each car's qualifying time is drawn at random (within 8 seconds either
+  side of one second per space). The fastest time gets power 25, the next 24, and so on; power
+  then sets the lap-1 start space and the turn order exactly as in §7 and §9.
+- **Up to 8 players.**
+- **Power** is added to the roll on the first turn of each lap from lap 2, if the player chooses;
+  the extra spaces pay the normal fuel cost. Unused, it is lost for that lap.
+- **Circuits.** The game ships one full-length circuit (Glacier Gap: 69 spaces, 4 laps, colours as
+  circuit D) and two short test circuits without a pit lane, where skids are counted but no pit
+  stop is ever owed.

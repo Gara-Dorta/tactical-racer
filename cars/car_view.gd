@@ -294,6 +294,25 @@ func _overtake(beaten: Array) -> void:
 	_land()
 
 
+## A spin: the car twirls round twice in a cloud of smoke, slowing down, and the driver yelps.
+## Lasts `time` seconds; runs alongside a move back (drive_along in reverse).
+func spin_out(time := 0.9) -> void:
+	_shout([tr("Whoa!"), tr("Oops!"), tr("Aaah!")].pick_random(), Palette.WHITE)
+	for i in 4:
+		_dust(global_position + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), 0.25, 0.6)
+	if _tricking:
+		return
+	_tricking = true
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		_trick.rotation.y = TAU * 2.0 * t
+		, 0.0, 1.0, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await tween.finished
+	_trick.transform = Transform3D(Basis(), Vector3.UP * CENTRE_HEIGHT)
+	_tricking = false
+	_land()
+
+
 ## Another car just shot past `by`: the helmet whips round, the car rocks, the driver complains.
 func get_overtaken(by: CarView) -> void:
 	var side := signf(transform.basis.x.dot(by.position - position))

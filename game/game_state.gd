@@ -562,9 +562,10 @@ func _draw_card(events: Array[Dictionary], player := -1) -> void:
 ##   {"type": "shift_car", "player": p, "squares": n}   n < 0 goes back (not past the start)
 ##   {"type": "set_fuel", "player": p, "fuel": n}
 ##   {"type": "set_sixes", "player": p, "sixes": n}
+##   {"type": "set_counter", "player": p, "counter": "ones" | "skids" | "power", "value": n}
 ##   {"type": "skip_turn"}   the current player's turn ends where it stands
 ## Events: card_drawn, deck_reshuffled, car_shifted {player, from, to}, fuel_set {player, fuel},
-## sixes_set {player, sixes}, turn_started, player_finished, player_stranded, race_over.
+## sixes_set {player, sixes}, counter_set {player, counter, value}, turn_started, player_finished, player_stranded, race_over.
 func apply_cheat(cheat: Dictionary) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if phase == Phase.OVER:
@@ -595,6 +596,12 @@ func apply_cheat(cheat: Dictionary) -> Array[Dictionary]:
 		"set_sixes":
 			p.sixes = maxi(int(cheat.get("sixes", p.sixes)), 0)
 			events.append({"type": "sixes_set", "player": player, "sixes": p.sixes})
+		"set_counter":
+			var counter := str(cheat.get("counter", ""))
+			if not counter in ["ones", "skids", "power"]:
+				return events
+			p.set(counter, maxi(int(cheat.get("value", 0)), 0))
+			events.append({"type": "counter_set", "player": player, "counter": counter, "value": p.get(counter)})
 		"skip_turn":
 			_end_turn(events)
 	return events

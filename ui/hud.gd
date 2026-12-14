@@ -37,6 +37,7 @@ var _dice_label: Label
 var _message: Label
 var _over: PanelContainer
 var _over_label: Label
+var _results: GridContainer
 var _grid_card: PanelContainer
 var _grid_rows: GridContainer
 ## Counts grid cards shown, so an old card's timer cannot close a new one.
@@ -84,8 +85,24 @@ func show_game() -> void:
 		w.visible = true
 
 
-func show_game_over(text: String) -> void:
+## The finish screen: `text` as the headline over the results, one row each:
+## {"color", "name", "status"}, first place first.
+func show_game_over(text: String, rows: Array[Dictionary] = []) -> void:
 	_over_label.text = text
+	for child in _results.get_children():
+		_results.remove_child(child)
+		child.queue_free()
+	for i in rows.size():
+		var row := rows[i]
+		_results.add_child(UiKit.label("%d." % (i + 1), &"Heading"))
+		var dot := ColorRect.new()
+		dot.color = row["color"]
+		dot.custom_minimum_size = Vector2(16, 16)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_results.add_child(dot)
+		_results.add_child(UiKit.label(row["name"]))
+		_results.add_child(UiKit.label(row["status"], &"Small"))
+	_results.visible = not rows.is_empty()
 	_over.visible = true
 	_roll_button.disabled = true
 
@@ -121,7 +138,8 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 		elif state.pit_owed(i) and state.track.has_pit():
 			status = tr("tyres worn") + " · " + status
 		if not other.finished and not other.stranded and other.skids > 0:
-			status += " · " + tr("skids: %d") % other.skids
+			status += " · " + (tr("skids: %d/%d") % [other.skids, GameState.SKIDS_PER_PIT] if state.track.has_pit()
+				else tr("skids: %d") % other.skids)
 		if not other.cards.is_empty():
 			status += " · " + tr("cards: %d") % other.cards.size()
 		var driver := session.driver_name(i) + (" " + tr("(bot)") if session.is_bot(i) else "")
@@ -136,7 +154,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	_pit_button.disabled = not can_act
 	_pit_button.button_pressed = p.pit_wanted
 	hand.show_hand(state.current, p.cards, state.selected_card if state.phase == GameState.Phase.ROLL else -1,
-		can_act and state.phase == GameState.Phase.ROLL, p.sixes)
+		can_act and state.phase == GameState.Phase.ROLL, p.sixes, p.ones)
 	show_bonus(state.power_bonus + state.card_bonus)
 	_dice_label.text = "–" if state.phase == GameState.Phase.ROLL else str(state.dice)
 	_turn_message = _turn_text(state, human, current_name)
@@ -201,6 +219,10 @@ func show_selected_card(index: int) -> void:
 
 func animate_six(count: int) -> void:
 	await hand.animate_six(count)
+
+
+func animate_one(count: int) -> void:
+	await hand.animate_one(count)
 
 
 ## The marked card flies from the hand to the discard pile (`to` on screen, at `to_scale`); its
@@ -347,6 +369,11 @@ func _build_game_over() -> void:
 	_over_label.add_theme_font_size_override("font_size", 32)
 	_over_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_over_label)
+	_results = GridContainer.new()
+	_results.columns = 4
+	_results.add_theme_constant_override("h_separation", 14)
+	_results.add_theme_constant_override("v_separation", 6)
+	box.add_child(_results)
 	var buttons := UiKit.hbox(12)
 	buttons.add_child(UiKit.button("Race again", func() -> void: restart_requested.emit(), 180, &"BigButton"))
 	buttons.add_child(UiKit.button("Back to setup", func() -> void: setup_requested.emit(), 180))

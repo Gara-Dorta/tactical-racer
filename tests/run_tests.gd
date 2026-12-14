@@ -746,6 +746,17 @@ func _test_console_commands() -> void:
 	check(session.state.players[me].fuel == 42 and session.state.players[other].fuel == session.config.start_fuel + 3,
 		"set, take and add petrol")
 	check(console.run("move", session).begins_with("!"), "move needs a number")
+	console.run("ones 2", session)
+	console.run("skids 3 p%d" % (other + 1), session)
+	console.run("power 7", session)
+	check(session.state.players[me].ones == 2 and session.state.players[other].skids == 3
+		and session.state.players[me].power == 7, "set ones, skids and power")
+	check(console.run("pit", session).begins_with("!"), "no pit lane, no pit stop")
+	var pit_session := RaceSession.new(RaceConfig.local_hot_seat(2), _pit_ring("YYRRBBYYRRBBYRBRYYBBYYYYYYYYYYYYYYYYYY", 30, "EPPPPXX", 2))
+	pit_session.start()
+	console.run("pit p1", pit_session)
+	check(pit_session.state.players[0].skids == GameState.SKIDS_PER_PIT and pit_session.state.pit_owed(0),
+		"pit sends a driver to the pits")
 	console.run("dice 5 2", session)
 	session.submit({"type": "roll", "player": me})
 	check(session.state.dice == 5 and session.forced_dice == [2], "dice forces the next rolls")

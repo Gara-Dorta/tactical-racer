@@ -13,7 +13,7 @@ extends SceneTree
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "grid", "board", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "car", "props"]
+const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "grid", "board", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -86,6 +86,24 @@ func _run() -> void:
 		race.rig.frame(Vector3(4, 0, 2), 18.0, CameraRig.ISO_YAW + PI * 0.5, -0.45, true)
 		await _frames(10)
 		await _save("orbit")
+	if views.has("spin"):
+		race.board.clear_options()
+		var spinner := race.presenter.cars[race.session.state.current]
+		race.rig.frame(spinner.global_position, 5.0, CameraRig.ISO_YAW, CameraRig.ISO_PITCH, true)
+		spinner.spin_out()
+		await _frames(18)
+		await _save("spin")
+		race.rig.reset_view()
+		await _frames(60)
+	if views.has("results"):
+		var rows: Array[Dictionary] = []
+		for i in race.session.state.players.size():
+			rows.append({"color": race.session.state.players[i].color, "name": race.session.driver_name(i),
+				"status": race.hud.tr("finished") if i < 2 else race.hud.tr("out of petrol")})
+		race.hud.show_game_over(race.hud.tr("%s wins the %s!") % [race.session.driver_name(0),
+			race.hud.tr(race.session.track.name)], rows)
+		await _frames(20)
+		await _save("results")
 	race.hud.visible = false
 	race.board.clear_options()
 	if views.has("car"):
@@ -164,6 +182,7 @@ func _show_cards(views: Array) -> void:
 		await _frames(10)
 		await _save("card_drawn")
 	if views.has("piles"):
+		race.board.card_piles.show_spin_piles(state.spin_pile.size() - 3, [2, 0, 3] as Array[int])
 		race.rig.frame(race.board.card_piles.global_position, 7.0, CameraRig.ISO_YAW, CameraRig.ISO_PITCH, true)
 		await _frames(10)
 		await _save("piles")
