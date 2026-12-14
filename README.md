@@ -132,8 +132,10 @@ players run `./tactical-racer.x86_64`.
   save/load), `RaceConfig` (map, fuel, seats) and `RaceSession` (the authority: applies
   actions, rolls the dice, logs actions, broadcasts events, tells seats when to act).
 - `players/`: seat controllers. `LocalHumanController` (mouse and keys) and `BotController`
-  (weighs squares gained against petrol left, and waits for the screen to catch up before
-  acting); online peers will subclass `PlayerController` and submit the same actions.
+  (weighs squares gained against petrol left and, with a pit lane, skids; adds its power and its
+  best card whenever it can; pits by choice with three skids near the entry; waits for the screen
+  to catch up before acting); online peers will subclass `PlayerController` and submit the same
+  actions.
 - `race/`: the race scene. `race.gd` composes everything, `RacePresenter` plays events back as
   animations, `LocalInput` turns mouse and keys into actions for the local player, `ConsoleCommands` turns
   console lines into cheats (the console itself is `ui/DevConsole`).

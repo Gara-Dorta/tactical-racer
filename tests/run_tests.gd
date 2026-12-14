@@ -681,6 +681,8 @@ func _test_pit_lane() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = race_seed
 		var race := _game(_pit_ring("YYRRBBYYRRBBYRBRYYBB", 5, "EPPPPXX", 4), 230, 3)
+		for driver in race.players:
+			driver.skids = 4  # worn already
 		var actions := 0
 		while race.phase != GameState.Phase.OVER and actions < 4000:
 			actions += 1
@@ -844,6 +846,33 @@ func _test_bot_choices() -> void:
 	var choice := BotController.choose_steps(g)
 	var fuel_after := 2 - g.move_cost(0, choice)
 	check(fuel_after >= Track.cost_of(g.track.color_at(3 + choice + 1)), "it never strands itself when it can avoid it")
+	# Skids weigh against a move on a circuit with a pit lane.
+	var pit_track := _pit_ring("YYYYYYYYYYYYYYYYYYYYBBBBBB", 22, "EPPPPX", 9)
+	var skid := _game(pit_track, 2000, 1)
+	skid.players[0].progress = 19
+	_give_turn(skid, 0)
+	_roll(skid, 4)
+	# 20..23: B B B B, running 2 each: 2 cl, 4, 6 (skid), 8 (skid).
+	check(BotController.choose_steps(skid) == 2, "it stops short of a skid when it can")
+	var plain := _game(_ring("YYYYYYYYYYYYYYYYYYYYBBBBBB", "33333333333333333333333333", 9), 2000, 1)
+	plain.players[0].progress = 19
+	_give_turn(plain, 0)
+	_roll(plain, 4)
+	check(BotController.choose_steps(plain) == 4, "skids do not matter without a pit lane")
+	# Pitting by choice.
+	var worn := _game(pit_track, 200, 1)
+	_give_turn(worn, 0)
+	worn.players[0].progress = 26 * 2 + 18  # 4 squares before the entry on lap 3
+	check(not BotController.wants_pit(worn), "fresh tyres: no pit stop")
+	worn.players[0].skids = 3
+	check(BotController.wants_pit(worn), "three skids and the entry near: pit")
+	worn.players[0].progress = 26 * 2 + 5
+	check(not BotController.wants_pit(worn), "not while the entry is far")
+	worn.players[0].progress = 26 * 8 + 18
+	check(not BotController.wants_pit(worn), "not when the stop would end after the finish")
+	worn.players[0].progress = 26 * 2 + 18
+	worn.players[0].skids = 5
+	check(not BotController.wants_pit(worn), "nor when it is owed anyway")
 
 
 ## Every string in locale/messages.pot has a translation in each locale, with the same
