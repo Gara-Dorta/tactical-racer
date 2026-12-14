@@ -556,3 +556,7 @@ msgstr ""
 #: maps/mirage_mesa.json
 msgid "Mirage Mesa"
 msgstr ""
+
+#: maps/volcano_bay.json
+msgid "Volcano Bay"
+msgstr ""

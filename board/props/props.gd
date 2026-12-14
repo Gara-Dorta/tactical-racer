@@ -23,6 +23,10 @@ const BUILDERS := {
 	"dune": preload("res://board/props/dune_prop.gd"),
 	"pine": preload("res://board/props/pine_prop.gd"),
 	"snowman_marshal": preload("res://board/props/snowman_marshal_prop.gd"),
+	"dragon_tree": preload("res://board/props/dragon_tree_prop.gd"),
+	"beach_umbrella": preload("res://board/props/beach_umbrella_prop.gd"),
+	"volcano": preload("res://board/props/volcano_prop.gd"),
+	"canary_marshal": preload("res://board/props/canary_marshal_prop.gd"),
 }
 
 

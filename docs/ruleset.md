@@ -259,6 +259,7 @@ The video game follows this reference with these changes:
 - **Up to 8 players.**
 - **Power** is added to the roll on the first turn of each lap from lap 2, if the player chooses;
   the extra spaces pay the normal fuel cost. Unused, it is lost for that lap.
-- **Circuits.** The game ships one full-length circuit (Glacier Gap: 69 spaces, 4 laps, colours as
-  circuit D) and two short test circuits without a pit lane, where skids are counted but no pit
+- **Circuits.** The game ships two full-length circuits (Volcano Bay, the default: 80 spaces, 3
+  laps, colours as circuit F; Glacier Gap: 69 spaces, 4 laps, colours as circuit D) and two short
+  test circuits without a pit lane, where skids are counted but no pit
   stop is ever owed.

@@ -87,15 +87,19 @@ func _test_fuel_example() -> void:
 
 func _test_map_loads() -> void:
 	var files := DirAccess.get_files_at("res://maps")
-	check(files.has("cliffside.json") and files.has("mirage_mesa.json") and files.has("glacier_gap.json"),
-		"the maps are present")
-	# The full-length circuit follows the ruleset: 50-80 squares, colours like circuit D, a pit lane.
-	var glacier := Track.load_json("res://maps/glacier_gap.json")
-	check(glacier.size() >= 50 and glacier.size() <= 80 and glacier.laps == Track.ruleset_laps(glacier.size()),
-		"Glacier Gap has a ruleset length and lap count")
-	check(glacier.colors.count(Track.SquareColor.YELLOW) == 34 and glacier.colors.count(Track.SquareColor.RED) == 29
-		and glacier.colors.count(Track.SquareColor.BLUE) == 6, "Glacier Gap has circuit D's colours")
-	check(glacier.has_pit() and glacier.lanes.count(1) > glacier.size() / 2, "a pit lane, and mostly no overtaking")
+	check(files.has("cliffside.json") and files.has("mirage_mesa.json") and files.has("glacier_gap.json")
+		and files.has("volcano_bay.json"), "the maps are present")
+	check(RaceConfig.new().map_path == "res://maps/volcano_bay.json", "Volcano Bay is the default circuit")
+	# The full-length circuits follow the ruleset: 50-80 squares, the colours of one of its
+	# circuits (yellow, red, blue), a pit lane, and mostly no overtaking.
+	for full in [["glacier_gap", "Glacier Gap", "D", [34, 29, 6]], ["volcano_bay", "Volcano Bay", "F", [34, 36, 10]]]:
+		var track := Track.load_json("res://maps/%s.json" % full[0])
+		check(track.size() >= 50 and track.size() <= 80 and track.laps == Track.ruleset_laps(track.size()),
+			"%s has a ruleset length and lap count" % full[1])
+		check([track.colors.count(Track.SquareColor.YELLOW), track.colors.count(Track.SquareColor.RED),
+			track.colors.count(Track.SquareColor.BLUE)] == full[3], "%s has circuit %s's colours" % [full[1], full[2]])
+		check(track.has_pit() and track.lanes.count(1) > track.size() / 2,
+			"%s: a pit lane, and mostly no overtaking" % full[1])
 	for file in files:
 		if not file.ends_with(".json"):
 			continue

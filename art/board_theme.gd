@@ -62,6 +62,23 @@ static func named(theme_id: String) -> BoardTheme:
 			t.sky_ground = Palette.ALPINE_LAKE
 			t.sun_color = Palette.ALPINE_SUN_LIGHT
 			t.sun_energy = 1.15
+		"volcanic":
+			t.id = "volcanic"
+			t.top = Palette.VOLCANIC_TOP
+			t.rim = Palette.VOLCANIC_RIM
+			t.cliff = Palette.VOLCANIC_CLIFF
+			t.cliff_band = Palette.VOLCANIC_BAND
+			t.cliff_band_low = Palette.VOLCANIC_BAND_LOW
+			t.base = Palette.VOLCANIC_SEA
+			t.base_roughness = 0.1
+			t.base_metallic = 0.08
+			t.near_base = Palette.VOLCANIC_NEAR
+			t.edge = Palette.VOLCANIC_EDGE
+			t.sky_top = Palette.VOLCANIC_SKY_TOP
+			t.sky_horizon = Palette.VOLCANIC_SKY_HORIZON
+			t.sky_ground = Palette.VOLCANIC_SEA
+			t.sun_color = Palette.VOLCANIC_SUN_LIGHT
+			t.sun_energy = 1.4
 		"island", "":
 			pass
 		_:

@@ -35,7 +35,7 @@ SPACE_RANGE = (0.75, 1.3)  # space lengths that look right, in map units
 # Props that stand on the plateau, and how far their centre must stay from the road's centre.
 CLEARANCE = {"grandstand": 1.4, "garage": 1.2, "giant_dice": 1.6, "lighthouse": 1.6}
 DEFAULT_CLEARANCE = 1.05
-FLOATING = {"seagull", "dune", "rubber_duck"}  # in the air or off the plateau
+FLOATING = {"seagull", "dune", "rubber_duck", "volcano"}  # in the air or off the plateau
 PILES_CLEARANCE = 2.1
 COLORS = {"Y": "#e39a1e", "R": "#d9483b", "B": "#1a3f8f"}
 
