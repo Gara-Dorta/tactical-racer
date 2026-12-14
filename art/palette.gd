@@ -10,9 +10,9 @@ const CHARCOAL := Color("1d1d1d")
 const WHITE := Color("ffffff")
 
 # Board squares.
-const SQUARE_YELLOW := Color("f2c230")
+const SQUARE_YELLOW := Color("e39a1e")
 const SQUARE_RED := Color("d9483b")
-const SQUARE_BLUE := Color("2f78d6")
+const SQUARE_BLUE := Color("1a3f8f")
 # Corner brackets on the squares a player can move to; the path under the mouse is framed in
 # the driver's colour (MOVE_PATH when there is none).
 const MOVE_OPTION := Color("fffaf0")

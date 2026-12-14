@@ -9,6 +9,8 @@ var _failures := 0
 func _initialize() -> void:
 	_test_fuel_example()
 	_test_map_loads()
+	_test_track_geometry()
+	_test_capacity()
 	_test_move_spends_fuel()
 	_test_events()
 	_test_illegal_actions()
@@ -39,14 +41,10 @@ func check(condition: bool, what: String) -> void:
 
 
 ## A 4-square loop: 0 Y, 1 R, 2 Y, 3 B.
-func _small_track(laps := 3) -> Track:
-	return Track.from_dict({
-		"laps": laps,
-		"squares": [
-			{"x": 0, "z": 0, "color": "Y"}, {"x": 1, "z": 0, "color": "R"},
-			{"x": 1, "z": 1, "color": "Y"}, {"x": 0, "z": 1, "color": "B"},
-		],
-	})
+func _small_track(laps := 3, lanes := "3333") -> Track:
+	var track := Track.ring("YRYB", lanes)
+	track.laps = laps
+	return track
 
 
 func _game(track: Track, fuel := 10, count := 2, laps := 0) -> GameState:
@@ -88,9 +86,69 @@ func _test_map_loads() -> void:
 		if track == null:
 			continue
 		check(track.validate() == "", "%s is a closed loop: %s" % [file, track.validate()])
+		check(track.colors[0] == Track.SquareColor.YELLOW, "%s starts on a yellow space" % file)
+		check(track.lanes.all(func(n: int) -> bool: return n >= 1 and n <= 3), "%s: every space fits 1 to 3 cars" % file)
+		check(track.pieces.any(func(p: Dictionary) -> bool: return p["kind"] == "curve" and absf(p["angle"]) not in [PI * 0.5, PI]),
+			"%s has curves of other angles than 90 and 180 degrees" % file)
 		check(BoardTheme.named(track.theme).id == track.theme, "%s uses a known theme" % file)
 		for entry in track.props:
 			check(Props.BUILDERS.has(entry["type"]), "%s: prop type %s has a builder" % [file, entry["type"]])
+
+
+func _test_track_geometry() -> void:
+	var ring := Track.ring("YRYB", "1232")
+	check(ring.validate() == "" and ring.size() == 4, "a ring of curves closes")
+	check(ring.lanes == [1, 2, 3, 2] and ring.lanes_at(5) == 2, "lanes per space, wrapping around")
+	check(ring.space_point(0, 0.0).distance_to(Vector2.ZERO) < 0.001, "space 0 begins at the start")
+	check(ring.space_point(3, 1.0).distance_to(Vector2.ZERO) < 0.001, "the last space ends there")
+	var open := Track.from_dict({"pieces": [{"straight": 4, "spaces": "YYYY", "lanes": "3333"}]})
+	check(open.validate().contains("not back at its start"), "an open road is refused")
+	var bad := Track.from_dict({"pieces": [{"straight": 4, "spaces": "YYY", "lanes": "33"}]})
+	check(bad.validate().contains("same"), "spaces and lanes must match")
+	bad = Track.from_dict({"pieces": [{"straight": 4, "spaces": "YXY", "lanes": "343"}]})
+	check(bad.validate() != "", "unknown colours and lane counts are refused")
+	# A square of four straights and four quarter turns.
+	var pieces := []
+	for i in 4:
+		pieces.append({"straight": 2, "spaces": "YY", "lanes": "33"})
+		pieces.append({"curve": 90, "radius": 1, "spaces": "R", "lanes": "2"})
+	var square := Track.from_dict({"pieces": pieces})
+	check(square.validate() == "" and square.size() == 12, "straights and curves join into a lap")
+	check(square.space_point(2, 0.0).distance_to(Vector2(2, 0)) < 0.001, "the curve starts where the straight ends")
+	check(absf(square.space_heading(2, 1.0) - PI * 0.5) < 0.001, "a quarter turn right turns 90 degrees")
+	check(absf(square.space_point(2, 0.5, 0.0).distance_to(Vector2(2, 1)) - 1.0) < 0.001, "it follows its radius")
+
+
+func _test_capacity() -> void:
+	# Spaces after the start: 1 fits 1 car, 2 fits 1, 3 fits 3.
+	var g := _game(_small_track(3, "3113"), 50, 3)
+	g.players[1].progress = 2
+	_roll(g, 3)
+	check(g.legal_steps() == [1], "a full space can be neither entered nor passed")
+	g.players[1].progress = 0
+	g.roll = 3
+	check(g.legal_steps() == [1, 2, 3], "free again once the car has gone")
+	g.players[1].progress = 6  # space 2 on the second lap is the same place
+	check(g.legal_steps() == [1], "cars on another lap take up room too")
+	g.players[1].stranded = true
+	check(g.legal_steps() == [1, 2, 3], "a car out of petrol is off the road")
+	g.players[1].stranded = false
+	g.players[1].progress = 1
+	g.players[2].progress = 3
+	check(g.cars_on(3) == 1 and not g.is_full(3), "a three-lane space with one car has room")
+	var events := g.apply_action({"type": "move", "player": 0, "steps": 2})
+	check(events.is_empty(), "moving past a full space is refused")
+	# Blocked right away: the roll passes the turn.
+	var b := _game(_small_track(3, "3113"), 50, 2)
+	b.players[1].progress = 1
+	events = _roll(b, 4)
+	check(events.has({"type": "player_blocked", "player": 0}), "no move at all: blocked")
+	check(b.current == 1 and b.phase == GameState.Phase.ROLL and b.roll == 0, "and the turn passes")
+	# The starting grid holds everyone.
+	var grid := _game(_small_track(3, "1111"), 50, 4)
+	check(grid.cars_on(0) == 0, "cars on the grid do not fill the start space")
+	_roll(grid, 4)
+	check(grid.legal_steps() == [1, 2, 3, 4], "so nobody is blocked by the grid")
 
 
 func _test_move_spends_fuel() -> void:
@@ -374,12 +432,9 @@ func _test_session_notifies_controllers() -> void:
 
 ## A 6-square loop, 0 Y, 1 Y, 2 Y, 3 B, 4 Y, 5 R, for bot decisions.
 func _bot_game(fuel: int, roll: int, progress := 0, laps := 3) -> GameState:
-	var colors := "YYYBYR"
-	var squares := []
-	var cells := [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1]]
-	for i in colors.length():
-		squares.append({"x": cells[i][0], "z": cells[i][1], "color": colors[i]})
-	var g := _game(Track.from_dict({"laps": laps, "squares": squares}), fuel, 1)
+	var track := Track.ring("YYYBYR")
+	track.laps = laps
+	var g := _game(track, fuel, 1)
 	g.players[0].progress = progress
 	_roll(g, roll)
 	return g

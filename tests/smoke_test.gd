@@ -90,20 +90,26 @@ func _test_setup_menu(race: Race) -> void:
 func _test_racing(race: Race) -> void:
 	var session := race.session
 	var moved := 0
+	var blocked := 0
 	for turn in TURNS:
 		if session.state.phase == GameState.Phase.OVER:
 			break
 		await _settle(race)
+		var player := session.state.current
 		race.input.roll()
 		await _settle(race)
-		var legal := session.state.legal_steps()
-		if legal.is_empty():
-			check(false, "a legal move after every roll")
-			return
-		race.input.move(legal.max())
+		if session.state.phase != GameState.Phase.MOVE:
+			check(session.state.current != player, "a roll with no move (blocked) passes the turn")
+			blocked += 1
+			continue
+		race.input.move(session.state.legal_steps().max())
 		moved += 1
 	await _settle(race)
-	check(moved == TURNS and session.action_log.size() == TURNS * 2, "%d turns played" % TURNS)
+	check(moved + blocked == TURNS and session.action_log.size() == TURNS * 2 - blocked, "%d turns played" % TURNS)
+	# No two cars ever share a lane: every car stands on its own spot.
+	var spots := race.presenter.cars.map(func(c: CarView) -> Vector3: return c.position.snapped(Vector3.ONE * 0.05))
+	for i in spots.size():
+		check(spots.count(spots[i]) == 1, "car %d has a spot of its own" % i)
 
 
 ## Three sixes in a row win a card, which flies into the hand; clicking it marks it, and the
@@ -207,6 +213,9 @@ func _test_bot_race(race: Race) -> void:
 	for seat in config.seats:
 		seat["controller"] = RaceConfig.CONTROLLER_BOT
 	var session := race.start_race(config)
+	var blocked := [0]
+	session.events_applied.connect(func(events: Array[Dictionary]) -> void:
+		blocked[0] += events.filter(func(e: Dictionary) -> bool: return e["type"] == "player_blocked").size())
 	var frames := 0
 	while session.state.phase != GameState.Phase.OVER and frames < 60000:
 		await process_frame
@@ -215,7 +224,7 @@ func _test_bot_race(race: Race) -> void:
 	check(session.state.winner >= 0, "a bot wins (nobody strands themselves)")
 	var rolls := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "roll").size()
 	var moves := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "move").size()
-	check(rolls == moves, "every bot roll is followed by a move")
+	check(rolls == moves + blocked[0], "every bot roll is followed by a move, unless blocked")
 
 
 func _settle(race: Race) -> void:

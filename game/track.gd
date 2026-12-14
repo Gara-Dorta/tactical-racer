@@ -1,26 +1,50 @@
 class_name Track
 extends RefCounted
-## A circuit: an ordered loop of squares on a grid. Square 0 is the start/finish line.
+## A circuit: a closed road made of straights and curves, cut into spaces. Space 0 starts at the
+## start/finish line. Each space has a cost colour and a capacity of 1, 2 or 3 cars (its lanes).
 ## Loaded from JSON (see maps/), the same format a future map builder will write.
+##
+## Map units: one unit is BoardView.TILE in the world; a space is about one unit long. The road
+## starts at "start" {"x", "z", "heading"} (heading in degrees: 0 runs along +x, 90 along +z),
+## then follows "pieces" in order:
+##   {"straight": length, "spaces": "YYRB", "lanes": "3332"}
+##   {"curve": degrees (+ turns right, - left, seen from above), "radius": r, "spaces": ..., "lanes": ...}
+## Each piece is cut into as many equal spaces as its "spaces" string has letters (Y yellow,
+## R red, B blue); "lanes" gives each space's capacity. The last piece must end where the first
+## begins, heading the same way.
 
 enum SquareColor { YELLOW, RED, BLUE }
 
 const COLOR_CODES := {"Y": SquareColor.YELLOW, "R": SquareColor.RED, "B": SquareColor.BLUE}
+## How far the end of the lap may miss its start, in map units / radians.
+const CLOSE_DISTANCE := 0.02
+const CLOSE_ANGLE := 0.01
 
 var name: String = "Unnamed circuit"
 var laps: int = 3
 var colors: Array[int] = []
-## Grid cell of each square; x is the grid column, y is the grid row (world z).
-var cells: Array[Vector2i] = []
+## Cars that fit on each space (1..3).
+var lanes: Array[int] = []
+## The road's pieces, with where each begins: {"kind": "straight" | "curve", "origin": Vector2,
+## "heading": float (radians), "length": float, "angle": float (radians, curves), "radius": float,
+## "first": index of its first space, "count": its number of spaces}.
+var pieces: Array[Dictionary] = []
 ## Scenery entries straight from the map file; only the view layer reads them.
 var props: Array = []
-## Where the bonus card piles sit: {"x", "z" (grid, fractions allowed), "rot" (degrees)}.
-## Empty: the board picks a free spot in the infield.
+## Where the bonus card piles sit: {"x", "z" (map units), "rot" (degrees)}. Empty: the board
+## picks a free spot in the infield.
 var card_piles: Dictionary = {}
 ## Name of the setting's look (see BoardTheme), e.g. "island" or "desert".
 var theme: String = "island"
 ## The file it was loaded from ("" when built in code).
 var path := ""
+## Problems found while reading the pieces (validate() reports the first).
+var _load_error := ""
+## Where the last piece ends, to check the loop closes.
+var _end := Vector2.ZERO
+var _end_heading := 0.0
+var _start := Vector2.ZERO
+var _start_heading := 0.0
 
 
 ## Petrol cost of a single square colour: yellow 0, red 1, blue 2 cl.
@@ -33,13 +57,13 @@ static func cost_of(color: int) -> int:
 	return 0
 
 
-static func load_json(path: String) -> Track:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+static func load_json(file: String) -> Track:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(file))
 	if typeof(data) != TYPE_DICTIONARY:
-		push_error("Track: cannot parse %s" % path)
+		push_error("Track: cannot parse %s" % file)
 		return null
 	var track := from_dict(data)
-	track.path = path
+	track.path = file
 	return track
 
 
@@ -47,41 +71,159 @@ static func from_dict(data: Dictionary) -> Track:
 	var track := Track.new()
 	track.name = str(data.get("name", track.name))
 	track.laps = int(data.get("laps", track.laps))
-	for entry in data.get("squares", []):
-		track.cells.append(Vector2i(int(entry["x"]), int(entry["z"])))
-		track.colors.append(int(COLOR_CODES.get(str(entry["color"]), SquareColor.YELLOW)))
 	track.props = data.get("props", [])
 	track.card_piles = data.get("card_piles", {})
 	track.theme = str(data.get("theme", track.theme))
+	var start: Dictionary = data.get("start", {})
+	track._start = Vector2(float(start.get("x", 0.0)), float(start.get("z", 0.0)))
+	track._start_heading = deg_to_rad(float(start.get("heading", 0.0)))
+	track._build_pieces(data.get("pieces", []))
 	return track
+
+
+## A circle of `colors.length()` equal curves, one space each, for tests and quick setups.
+static func ring(color_codes: String, lane_counts := "", radius := 2.0) -> Track:
+	var pieces := []
+	for i in color_codes.length():
+		pieces.append({"curve": 360.0 / color_codes.length(), "radius": radius,
+			"spaces": color_codes[i], "lanes": lane_counts[i] if lane_counts != "" else "3"})
+	return from_dict({"pieces": pieces})
 
 
 func size() -> int:
 	return colors.size()
 
 
-## Colour of the square reached after `progress` squares (it wraps around the loop).
+## Colour of the space reached after `progress` spaces (it wraps around the loop).
 func color_at(progress: int) -> int:
 	return colors[posmod(progress, colors.size())]
 
 
-func cell_at(progress: int) -> Vector2i:
-	return cells[posmod(progress, cells.size())]
+## Cars that fit on the space reached after `progress` spaces.
+func lanes_at(progress: int) -> int:
+	return lanes[posmod(progress, lanes.size())]
+
+
+## The piece holding space `index` and where along it (map units) the space begins and ends.
+func space_span(index: int) -> Dictionary:
+	index = posmod(index, size())
+	for piece in pieces:
+		if index < piece["first"] + piece["count"]:
+			var step: float = piece["length"] / piece["count"]
+			var k: int = index - piece["first"]
+			return {"piece": piece, "from": step * k, "to": step * (k + 1)}
+	return {}
+
+
+## The point `along` a piece (map units from its start), moved `offset` map units to the right
+## of the centre line.
+static func point_on(piece: Dictionary, along: float, offset := 0.0) -> Vector2:
+	var h := heading_on(piece, along)
+	var p: Vector2
+	if piece["kind"] == "straight":
+		p = piece["origin"] + Vector2.from_angle(piece["heading"]) * along
+	else:
+		var side := signf(piece["angle"])
+		var r: float = piece["radius"]
+		var centre: Vector2 = piece["origin"] + side * r * _right_of(piece["heading"])
+		p = centre - side * r * _right_of(h)
+	return p + _right_of(h) * offset
+
+
+## Direction of travel (radians) `along` a piece.
+static func heading_on(piece: Dictionary, along: float) -> float:
+	if piece["kind"] == "straight":
+		return piece["heading"]
+	return piece["heading"] + signf(piece["angle"]) * along / piece["radius"]
+
+
+## The point `t` of the way through space `progress` (0 its start line, 1 its end), `offset` map
+## units right of the centre.
+func space_point(progress: int, t := 0.5, offset := 0.0) -> Vector2:
+	var span := space_span(progress)
+	return point_on(span["piece"], lerpf(span["from"], span["to"], t), offset)
+
+
+func space_heading(progress: int, t := 0.5) -> float:
+	var span := space_span(progress)
+	return heading_on(span["piece"], lerpf(span["from"], span["to"], t))
+
+
+## Points along the centre line every `step` map units, for distance checks and bounds.
+func centre_samples(step := 0.25) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for piece in pieces:
+		var n := maxi(1, ceili(piece["length"] / step))
+		for i in n:
+			out.append(point_on(piece, piece["length"] * i / n))
+	return out
+
+
+## Distance (map units) from `p` to the road's centre line.
+func distance_to_road(p: Vector2) -> float:
+	var best := INF
+	for q in centre_samples(0.2):
+		best = minf(best, p.distance_to(q))
+	return best
+
+
+## The rectangle the centre line spans, in map units.
+func bounds() -> Rect2:
+	var samples := centre_samples()
+	var box := Rect2(samples[0], Vector2.ZERO)
+	for p in samples:
+		box = box.expand(p)
+	return box
 
 
 ## Empty string when the circuit is a valid closed loop, otherwise the problem.
 func validate() -> String:
+	if _load_error != "":
+		return _load_error
 	if size() < 4:
-		return "a circuit needs at least 4 squares"
-	if cells.size() != colors.size():
-		return "cells and colours differ in length"
-	var seen := {}
-	for i in size():
-		var cell := cells[i]
-		if seen.has(cell):
-			return "square %d repeats cell %s" % [i, cell]
-		seen[cell] = true
-		var next := cells[(i + 1) % size()]
-		if absi(cell.x - next.x) + absi(cell.y - next.y) != 1:
-			return "squares %d and %d are not neighbours" % [i, (i + 1) % size()]
+		return "a circuit needs at least 4 spaces"
+	if _end.distance_to(_start) > CLOSE_DISTANCE:
+		return "the road ends at %s, not back at its start %s" % [_end, _start]
+	if absf(angle_difference(_end_heading, _start_heading)) > CLOSE_ANGLE:
+		return "the road ends heading %.1f°, not %.1f° as it starts" % [rad_to_deg(_end_heading), rad_to_deg(_start_heading)]
 	return ""
+
+
+func _build_pieces(entries: Array) -> void:
+	var at := _start
+	var heading := _start_heading
+	for i in entries.size():
+		var entry: Dictionary = entries[i]
+		var codes := str(entry.get("spaces", ""))
+		var counts := str(entry.get("lanes", ""))
+		if codes.is_empty() or counts.length() != codes.length():
+			_load_error = "piece %d: \"spaces\" and \"lanes\" must list the same, non-zero number of spaces" % i
+			return
+		var piece := {"origin": at, "heading": heading, "first": colors.size(), "count": codes.length()}
+		if entry.has("curve"):
+			piece["kind"] = "curve"
+			piece["angle"] = deg_to_rad(float(entry["curve"]))
+			piece["radius"] = float(entry.get("radius", 0.0))
+			piece["length"] = absf(piece["angle"]) * piece["radius"]
+		else:
+			piece["kind"] = "straight"
+			piece["length"] = float(entry.get("straight", 0.0))
+		if piece["length"] <= 0.0 or (piece["kind"] == "curve" and piece["radius"] <= 0.0):
+			_load_error = "piece %d has no length" % i
+			return
+		for k in codes.length():
+			if not COLOR_CODES.has(codes[k]) or not counts[k] in ["1", "2", "3"]:
+				_load_error = "piece %d: space %d needs a colour Y, R or B and 1, 2 or 3 lanes" % [i, k]
+				return
+			colors.append(COLOR_CODES[codes[k]])
+			lanes.append(counts[k].to_int())
+		pieces.append(piece)
+		at = point_on(piece, piece["length"])
+		heading = heading_on(piece, piece["length"])
+	_end = at
+	_end_heading = heading
+
+
+## The direction to the right of travel when heading `h` (seen from above, +z down).
+static func _right_of(h: float) -> Vector2:
+	return Vector2(-sin(h), cos(h))

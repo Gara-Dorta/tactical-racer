@@ -6,7 +6,9 @@ extends Node
 
 signal idle
 
-const LANE_SPACING := 0.46
+## Starting grid: cars per row, and how far through the first space each row stands.
+const GRID_COLUMNS := 3
+const GRID_ROWS_T := [0.72, 0.1]
 
 var session: RaceSession
 var board: BoardView
@@ -15,6 +17,11 @@ var cars: Array[CarView] = []
 var busy := false
 
 var _queue: Array[Dictionary] = []
+## Where each car is shown (progress), the lane it took on that space, and whether it was
+## pushed off the road (out of petrol).
+var _at: Array[int] = []
+var _lane: Array[int] = []
+var _off_road: Array[bool] = []
 ## Bumped by clear(), so playback left over from an abandoned race stops.
 var _generation := 0
 
@@ -31,6 +38,13 @@ func begin(p_session: RaceSession) -> void:
 	session.events_applied.connect(present)
 	for controller in session.controllers:
 		controller.wait_for_view = wait_until_idle
+	_at.clear()
+	_lane.clear()
+	_off_road.clear()
+	for i in session.config.seats.size():
+		_at.append(0)
+		_lane.append(0)
+		_off_road.append(false)
 	for i in session.config.seats.size():
 		var seat: Dictionary = session.config.seats[i]
 		var car := CarView.new()
@@ -70,14 +84,28 @@ func present(events: Array[Dictionary]) -> void:
 		_play()
 
 
-## Where a car sits on a square: each seat keeps its own lane, so cars sharing a square stand
-## side by side.
+## Where a car stands on a space: in the lane it took there, or on the starting grid (rows of
+## three, the second straddling the line) before its first move.
 func car_spot(player: int, progress: int) -> Vector3:
-	var lanes := session.config.seats.size()
-	var offset := (player - (lanes - 1) * 0.5) * LANE_SPACING
-	var forward := board.travel_direction(progress)
-	var side := Vector3(-forward.z, 0, forward.x)
-	return board.square_position(progress) + side * offset
+	if progress == 0:
+		@warning_ignore("integer_division")
+		var row := mini(player / GRID_COLUMNS, GRID_ROWS_T.size() - 1)
+		return board.lane_position(0, player % GRID_COLUMNS, GRID_COLUMNS, GRID_ROWS_T[row])
+	var lanes := session.track.lanes_at(progress)
+	return board.lane_position(progress, mini(_lane[player], lanes - 1), lanes)
+
+
+## The car arrives on the space after `progress`: it takes the first lane nobody else is in.
+func _arrive(player: int, progress: int) -> void:
+	var size := session.track.size()
+	var taken := {}
+	for i in _at.size():
+		if i != player and _at[i] > 0 and not _off_road[i] and posmod(_at[i], size) == posmod(progress, size):
+			taken[_lane[i]] = true
+	_lane[player] = 0
+	while taken.has(_lane[player]):
+		_lane[player] += 1
+	_at[player] = progress
 
 
 func _play() -> void:
@@ -131,8 +159,18 @@ func _show(event: Dictionary) -> void:
 			board.clear_options()
 			await _animate_move(event["player"], event["from"], event["to"], event["costs"])
 		"player_stranded":
-			hud.set_message(tr("%s is out of petrol!") % session.driver_name(event["player"]))
-			await get_tree().create_timer(1.2, false).timeout
+			var stranded: int = event["player"]
+			hud.set_message(tr("%s is out of petrol!") % session.driver_name(stranded))
+			await get_tree().create_timer(0.6, false).timeout
+			# Pushed off the road, so it blocks nobody.
+			_off_road[stranded] = true
+			var at := _at[stranded]
+			cars[stranded].place(board.verge_position(at, -1.0 if _lane[stranded] == 0 else 1.0),
+				board.travel_direction(at))
+			await get_tree().create_timer(0.6, false).timeout
+		"player_blocked":
+			hud.set_message(tr("%s is blocked by a full space and loses the turn") % session.driver_name(event["player"]))
+			await get_tree().create_timer(1.4, false).timeout
 		"race_over":
 			var w: int = event["winner"]
 			_refresh(false)
@@ -178,13 +216,15 @@ func _animate_shift(player: int, from: int, to: int) -> void:
 	var points: Array[Vector3] = []
 	var directions: Array[Vector3] = []
 	var smoke: Array[int] = []
+	_off_road[player] = false
+	_arrive(player, to)
 	if absi(to - from) > 12:
 		cars[player].place(car_spot(player, to), board.travel_direction(to))  # too far to hop
 		await get_tree().create_timer(0.3, false).timeout
 		return
 	var step := 1 if to > from else -1
 	for progress in range(from + step, to + step, step):
-		points.append(car_spot(player, progress))
+		points.append(car_spot(player, to) if progress == to else board.square_position(progress))
 		directions.append(board.travel_direction(progress))
 		smoke.append(0)
 	await cars[player].hop_along(points, directions, smoke)
@@ -195,8 +235,10 @@ func _animate_shift(player: int, from: int, to: int) -> void:
 func _animate_move(player: int, from: int, to: int, costs: Array) -> void:
 	var points: Array[Vector3] = []
 	var directions: Array[Vector3] = []
+	_arrive(player, to)
 	for progress in range(from + 1, to + 1):
-		points.append(car_spot(player, progress))
+		# Down the middle of the spaces it passes, into its lane on the last one.
+		points.append(car_spot(player, to) if progress == to else board.square_position(progress))
 		directions.append(board.travel_direction(progress))
 	var step_costs: Array[int] = []
 	step_costs.assign(costs)

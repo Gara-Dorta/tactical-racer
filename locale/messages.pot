@@ -25,39 +25,43 @@ msgstr ""
 msgid "Move %d: %s = %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:115
+#: race/race_presenter.gd:143
 msgid "The deck is empty: shuffling the discard pile"
 msgstr ""
 
-#: race/race_presenter.gd:122
+#: race/race_presenter.gd:150
 msgid "Console: %s moves %+d squares"
 msgstr ""
 
-#: race/race_presenter.gd:125
+#: race/race_presenter.gd:153
 msgid "Console: %s now has %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:128
+#: race/race_presenter.gd:156
 msgid "Console: %s has rolled %d sixes"
 msgstr ""
 
-#: race/race_presenter.gd:134
+#: race/race_presenter.gd:163
 msgid "%s is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:139
+#: race/race_presenter.gd:172
+msgid "%s is blocked by a full space and loses the turn"
+msgstr ""
+
+#: race/race_presenter.gd:177
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:140
+#: race/race_presenter.gd:178
 msgid "%s wins the %s!"
 msgstr ""
 
-#: race/race_presenter.gd:154
+#: race/race_presenter.gd:192
 msgid "Console: %s gets a +%d card"
 msgstr ""
 
-#: race/race_presenter.gd:155
+#: race/race_presenter.gd:193
 msgid "Another three sixes: %s draws a bonus card!"
 msgstr ""
 

@@ -15,11 +15,17 @@ extends RefCounted
 ##   {"type": "deck_reshuffled", "count": n}   (the discard pile becomes the deck)
 ##   {"type": "card_drawn", "player": p, "value": v, "source": "deck" | "discard" | "new"}
 ##   {"type": "car_moved", "player": p, "from": a, "to": b, "cost": c, "costs": [per square]}
+##   {"type": "player_blocked", "player": p}   (rolled, but a full space ahead allows no move)
 ##   {"type": "player_stranded", "player": p}
 ##   {"type": "race_over", "winner": p}     (winner -1: every car ran out of petrol)
 ## Cheats and fixes (the developer console) go through apply_cheat() instead; see there.
 ## Actions and events are plain data, so they can be logged, replayed or sent over a network.
 ## to_dict() / from_dict() save and restore the whole state.
+##
+## Space capacity: each space holds as many cars as it has lanes (1 to 3). A full space can
+## neither be entered nor passed, so a move stops before it; with no move left the turn passes.
+## Cars still on the starting grid (progress 0) do not count, so every car fits at the start,
+## and a car out of petrol is pushed off the road and blocks nobody.
 ##
 ## Bonus cards: every third six a player rolls (3rd, 6th, 9th, ...) gives them the top card of
 ## the deck. Before rolling they may mark one card; its value is added to the dice, and that
@@ -145,15 +151,36 @@ func move_cost(player: int, steps: int) -> int:
 	return total
 
 
-## Moves the current player may make now: 1..roll squares, as far as the petrol allows.
+## Moves the current player may make now: 1..roll squares, as far as the petrol allows and
+## no further than the first full space ahead.
 func legal_steps() -> Array[int]:
 	var out: Array[int] = []
 	if phase != Phase.MOVE:
 		return out
+	var from := players[current].progress
 	for s in range(1, roll + 1):
+		if from + s < race_length() and is_full(from + s, current):
+			break
 		if move_cost(current, s) <= players[current].fuel:
 			out.append(s)
 	return out
+
+
+## Cars standing on the space reached after `progress` (any lap), leaving out `ignore`, cars
+## still on the starting grid and cars out of the race.
+func cars_on(progress: int, ignore := -1) -> int:
+	var space := posmod(progress, track.size())
+	var count := 0
+	for i in players.size():
+		var p := players[i]
+		if i != ignore and p.progress > 0 and not p.stranded and posmod(p.progress, track.size()) == space:
+			count += 1
+	return count
+
+
+## True when the space reached after `progress` has no free lane (for anyone but `ignore`).
+func is_full(progress: int, ignore := -1) -> bool:
+	return cars_on(progress, ignore) >= track.lanes_at(progress)
 
 
 ## Applies one action. Returns the resulting events, or an empty array (and changes nothing)
@@ -199,6 +226,14 @@ func _roll(value: int, events: Array[Dictionary]) -> void:
 		events.append({"type": "six_rolled", "player": current, "count": p.sixes})
 		if p.sixes % SIXES_PER_CARD == 0:
 			_draw_card(events)
+	if legal_steps().is_empty():
+		# A full space right ahead: the roll (and any card played) is lost.
+		events.append({"type": "player_blocked", "player": current})
+		roll = 0
+		dice = 0
+		card_bonus = 0
+		phase = Phase.ROLL
+		_advance_to_next_player(events)
 
 
 ## Gives `player` (default: the current one) the top card, shuffling the discard pile in first

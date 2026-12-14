@@ -26,39 +26,43 @@ msgstr "Dolores Diésel"
 msgid "Move %d: %s = %d cl"
 msgstr "Mover %d: %s = %d cl"
 
-#: race/race_presenter.gd:115
+#: race/race_presenter.gd:143
 msgid "The deck is empty: shuffling the discard pile"
 msgstr "El mazo está vacío: se barajan los descartes"
 
-#: race/race_presenter.gd:122
+#: race/race_presenter.gd:150
 msgid "Console: %s moves %+d squares"
 msgstr "Consola: %s se mueve %+d casillas"
 
-#: race/race_presenter.gd:125
+#: race/race_presenter.gd:153
 msgid "Console: %s now has %d cl"
 msgstr "Consola: %s tiene ahora %d cl"
 
-#: race/race_presenter.gd:128
+#: race/race_presenter.gd:156
 msgid "Console: %s has rolled %d sixes"
 msgstr "Consola: %s lleva %d seises"
 
-#: race/race_presenter.gd:134
+#: race/race_presenter.gd:163
 msgid "%s is out of petrol!"
 msgstr "¡%s se ha quedado sin gasolina!"
 
-#: race/race_presenter.gd:139
+#: race/race_presenter.gd:172
+msgid "%s is blocked by a full space and loses the turn"
+msgstr "%s está bloqueado por una casilla llena y pierde el turno"
+
+#: race/race_presenter.gd:177
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr "Nadie llegó a la meta. ¡Todos se han quedado sin gasolina!"
 
-#: race/race_presenter.gd:140
+#: race/race_presenter.gd:178
 msgid "%s wins the %s!"
 msgstr "¡%s gana la carrera en %s!"
 
-#: race/race_presenter.gd:154
+#: race/race_presenter.gd:192
 msgid "Console: %s gets a +%d card"
 msgstr "Consola: %s recibe una carta +%d"
 
-#: race/race_presenter.gd:155
+#: race/race_presenter.gd:193
 msgid "Another three sixes: %s draws a bonus card!"
 msgstr "¡Otros tres seises: %s roba una carta extra!"
 

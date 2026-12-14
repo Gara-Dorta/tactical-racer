@@ -17,6 +17,12 @@ starting petrol. It remembers the last setup. Create online game, Join online ga
 new circuit are placeholders for now. Esc or the Menu button pauses with Resume, Restart race,
 Back to setup and Quit game.
 
+Circuits are roads of straights and curves of any angle, cut into spaces. Each space has a cost
+colour (a painted pad) and room for 1, 2 or 3 cars, shown by its dashed lane lines. A full space
+can be neither entered nor passed, so a move stops before it; a roll that leaves no move at all
+loses the turn. Every car fits on the starting grid, and a car out of petrol is pushed off the
+road so it blocks nobody.
+
 Bonus cards: every third six a driver rolls (the 3rd, 6th, 9th, ... with no limit) wins the top
 card of a shared deck of 29 (eight 10s and seven each of 9, 8 and 7). The card goes to the
 driver's hand at the bottom of the screen. Before rolling, click a card to mark it (click again
@@ -117,5 +123,9 @@ players run `./tactical-racer.x86_64`.
   Strings that disappear from the code are kept as obsolete (`#~`) entries rather than deleted.
   The chosen language is kept in `user://settings.cfg` (`UserSettings`).
 - `assets/fonts/`: Lilita One (SIL Open Font License, see `OFL.txt`).
-- `maps/*.json`: circuits (name, theme, laps, squares with grid position and colour, props, and where the card piles go),
+- `maps/*.json`: circuits: name, theme, laps, the start point and heading, then the road as
+  pieces in order, `{"straight": length}` or `{"curve": degrees, "radius": r}` (positive turns
+  right), each with `"spaces"` (one letter per space: Y, R, B) and `"lanes"` (1 to 3 per space).
+  Lengths are in map units (one is `BoardView.TILE`, a space is about one long); the last piece
+  must end where the first begins. Plus props and where the card piles go,
   the format a map builder will write. Cliffside Circuit (island) and Mirage Mesa (desert).
