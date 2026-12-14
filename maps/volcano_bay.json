@@ -34,6 +34,7 @@
   {"type": "canary_marshal", "x": 10.0, "z": -2.6, "rot": 0},
   {"type": "giant_dice", "x": 8.5, "z": 7.5, "rot": -15},
   {"type": "volcano", "x": -22.0, "z": -18.0, "size": 2.0},
+  {"type": "silbo_whistler", "x": 6.0, "z": 11.5, "rot": -90, "size": 2.2},
   {"type": "lighthouse", "x": 16.5, "z": 24.5},
   {"type": "seagull", "x": 4.0, "z": 10.0, "radius": 8, "height": 7},
   {"type": "seagull", "x": 8.0, "z": 16.0, "radius": 5, "height": 5.5},

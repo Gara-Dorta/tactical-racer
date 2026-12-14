@@ -1,13 +1,16 @@
 class_name Motion
 extends Node3D
-## A Node3D that animates itself forever: swinging, bobbing, spinning or rolling to and fro.
-## Props use it for idle life (a waving flag, a floating duck, a circling seagull, a tumbleweed).
+## A Node3D that animates itself forever: swinging, bobbing, spinning, rolling to and fro, or
+## rippling outwards. Props use it for idle life (a waving flag, a floating duck, a circling
+## seagull, a tumbleweed, a whistle).
 
-enum Kind { SWING_Z, BOB, SPIN_Y, ROLL_X }
+enum Kind { SWING_Z, BOB, SPIN_Y, ROLL_X, RIPPLE_Z }
 
 var kind: Kind = Kind.SWING_Z
 var amplitude := 0.4
 var speed := 1.0
+## Where in its cycle it starts (RIPPLE_Z: 0..1); negative picks a random start.
+var phase := -1.0
 
 var _time := 0.0
 var _base := Vector3.ZERO
@@ -23,7 +26,7 @@ static func make(p_kind: Kind, p_amplitude: float, p_speed: float) -> Motion:
 
 func _ready() -> void:
 	_base = position
-	_time = randf() * TAU
+	_time = phase if phase >= 0.0 else randf() * TAU
 
 
 func _process(delta: float) -> void:
@@ -40,3 +43,10 @@ func _process(delta: float) -> void:
 			# Rolls `amplitude` units either way along x, turning as a ball would.
 			position.x = _base.x + sin(_time) * amplitude
 			rotation.z = -position.x * 2.0
+		Kind.RIPPLE_Z:
+			# Travels `amplitude` units along +z while growing, shrinks away at the end, then
+			# starts again: one of a train of sound waves.
+			var t := fposmod(_time, 1.0)
+			position = _base + Vector3(0, 0, t * amplitude)
+			var grow := lerpf(0.3, 1.4, t) * (1.0 if t < 0.8 else (1.0 - t) / 0.2)
+			scale = Vector3.ONE * maxf(grow, 0.001)
