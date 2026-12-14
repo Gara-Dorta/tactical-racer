@@ -1,22 +1,59 @@
 class_name CarView
 extends Node3D
 ## A toy F1 car with an oversized bobblehead helmet on a spring.
-## It hops square to square, squashes on landing and puffs smoke for each cl of petrol burned.
+## It drives down the road: revs and wheelies off the line, leans through corners, nose-dives and
+## skids as it brakes, puffs smoke for each cl of petrol burned and shows off as it overtakes.
 
-const HOP_TIME := 0.26
-const HOP_HEIGHT := 0.55
 const CAR_SCALE := 0.86
+## Seconds a move takes: a fixed part for pulling away and stopping, plus one per world unit.
+const DRIVE_BASE_TIME := 0.45
+const DRIVE_SPEED := 7.0
+## Fraction of a move spent speeding up, and the same again braking.
+const RAMP := 0.3
+const REV_TIME := 0.32
+## How far before the car it passes an overtake starts (world units).
+const OVERTAKE_LEAD := 0.9
+## Height of the body's centre: tricks spin the car about it.
+const CENTRE_HEIGHT := 0.35
+## Pivots for the body's tilt: rear axle for a wheelie, front for a nose-dive, wheels for leaning.
+const REAR_AXLE := 0.38
+const FRONT_AXLE := -0.42
+const TRACK_HALF := 0.29
+## Wheel radius at the car's scale, for turning distance into spin.
+const WHEEL_RADIUS := 0.14 * CAR_SCALE
+const EXHAUST := Vector3(0, 0.22, 0.62)
 
+enum Trick { BARREL_ROLL, SPIN, WHEELIE }
+
+var _tilt: Node3D
+var _trick: Node3D
 var _body: Node3D
 var _bobble: Node3D
+var _wheels: Array[Node3D] = []
 var _wobble := Vector2.ZERO
 var _wobble_velocity := Vector2.ZERO
+## Body pitch (x, nose up is positive) and roll (y) on a spring, pushed by `_accel`: the car's
+## acceleration along (x) and across (y, to its right) its heading while it drives.
+var _lean := Vector2.ZERO
+var _lean_velocity := Vector2.ZERO
+var _accel := Vector2.ZERO
+## Extra nose-up pitch held for a wheelie.
+var _wheelie := 0.0
+var _tricking := false
+## Engine shudder while revving, added to the body's place.
+var _shake := Vector3.ZERO
 
 
 func build(color: Color, helmet_color: Color) -> void:
+	_tilt = Node3D.new()
+	add_child(_tilt)
+	_trick = Node3D.new()
+	_trick.position = Vector3.UP * CENTRE_HEIGHT
+	_tilt.add_child(_trick)
 	_body = Node3D.new()
+	_body.position = Vector3.DOWN * CENTRE_HEIGHT
 	_body.scale = Vector3.ONE * CAR_SCALE
-	add_child(_body)
+	_trick.add_child(_body)
 	var dark := color.darkened(0.35)
 	var ink := Palette.CHARCOAL
 	var b := _body
@@ -36,12 +73,17 @@ func build(color: Color, helmet_color: Color) -> void:
 	MeshKit.box(b, Vector3(0.58, 0.05, 0.16), Vector3(0, 0.5, 0.56), color, 0.3)
 	for x in [-0.08, 0.08]:
 		MeshKit.box(b, Vector3(0.03, 0.2, 0.04), Vector3(x, 0.38, 0.56), ink)
-	# Wheels: slicks with grey rims.
+	# Wheels: slicks with grey rims and a dark spoke, so you can see them turn.
 	for w in [[0.28, -0.42, 0.13, 0.12], [-0.28, -0.42, 0.13, 0.12], [0.29, 0.38, 0.155, 0.16], [-0.29, 0.38, 0.155, 0.16]]:
-		var tyre := MeshKit.cylinder(b, w[2], w[3], Vector3(w[0], w[2], w[1]), Palette.TYRE, 0.9)
+		var wheel := Node3D.new()
+		wheel.position = Vector3(w[0], w[2], w[1])
+		b.add_child(wheel)
+		var tyre := MeshKit.cylinder(wheel, w[2], w[3], Vector3.ZERO, Palette.TYRE, 0.9)
 		tyre.rotation.z = PI * 0.5
-		var rim := MeshKit.cylinder(b, w[2] * 0.5, w[3] + 0.01, Vector3(w[0], w[2], w[1]), Palette.RIM, 0.3)
+		var rim := MeshKit.cylinder(wheel, w[2] * 0.5, w[3] + 0.01, Vector3.ZERO, Palette.RIM, 0.3)
 		rim.rotation.z = PI * 0.5
+		MeshKit.box(wheel, Vector3(w[3] + 0.02, 0.035, w[2] * 1.1), Vector3.ZERO, ink)
+		_wheels.append(wheel)
 	# The bobblehead: spring, then a big helmet with a visor facing forward.
 	_bobble = Node3D.new()
 	_bobble.position = Vector3(0, 0.3, -0.12)
@@ -57,47 +99,207 @@ func build(color: Color, helmet_color: Color) -> void:
 func place(position_: Vector3, direction: Vector3) -> void:
 	position = position_
 	rotation.y = _yaw_of(direction)
+	_accel = Vector2.ZERO
 
 
-## Hops through each point in turn. smoke[i] is the petrol burned on that hop (one puff per cl).
-func hop_along(points: Array[Vector3], directions: Array[Vector3], smoke: Array[int]) -> void:
-	for i in points.size():
-		var start := position
-		var target := points[i]
-		var face := target - start
-		face.y = 0.0
-		var from_yaw := rotation.y
-		var to_yaw := _yaw_of(face) if face.length() > 0.01 else rotation.y
-		_kick(Vector2(-1.2, 0.0))
-		var tween := create_tween()
-		tween.tween_method(_hop_step.bind(start, target, from_yaw, to_yaw), 0.0, 1.0, HOP_TIME) \
-			.set_trans(Tween.TRANS_SINE)
-		await tween.finished
-		_land()
-		for puff in smoke[i]:
-			_puff(puff)
-	if not directions.is_empty():
-		var turn := create_tween()
-		turn.tween_property(self, "rotation:y", _near_angle(_yaw_of(directions[-1])), 0.18)
-		await turn.finished
+## Drives a smooth line through each point in turn and stops on the last one facing `facing`.
+## smoke[i] is the petrol burned reaching points[i] (one puff per cl); rivals[i] lists the cars
+## it overtakes as it nears points[i] (CarViews). In `reverse` it backs up the whole way.
+func drive_along(points: Array[Vector3], facing: Vector3, smoke: Array[int], rivals: Array = [],
+		reverse := false) -> void:
+	if points.is_empty():
+		return
+	var curve := _drive_curve(points, facing, reverse)
+	var length := curve.get_baked_length()
+	if length < 0.01:
+		place(points[-1], facing)
+		return
+	var marks: Array[float] = []
+	for p in points:
+		marks.append(curve.get_closest_offset(p))
+	var duration := DRIVE_BASE_TIME + length / DRIVE_SPEED
+	await _rev_up(reverse)
+	var state := {"d": 0.0, "next": 0, "braking": false, "skid": 0.0}
+	var tween := create_tween()
+	tween.tween_method(_drive_step.bind(curve, length, duration, marks, smoke, rivals, reverse, state),
+		0.0, 1.0, duration)
+	await tween.finished
+	_accel = Vector2.ZERO
+	place(points[-1], facing)
+	_land()
 
 
-func _hop_step(t: float, start: Vector3, target: Vector3, from_yaw: float, to_yaw: float) -> void:
-	position = start.lerp(target, t) + Vector3.UP * (4.0 * HOP_HEIGHT * t * (1.0 - t))
-	rotation.y = lerp_angle(from_yaw, to_yaw, minf(t * 2.0, 1.0))
+func _drive_curve(points: Array[Vector3], facing: Vector3, reverse: bool) -> Curve3D:
+	var all: Array[Vector3] = [position]
+	all.append_array(points)
+	var sense := -1.0 if reverse else 1.0
+	var curve := Curve3D.new()
+	curve.bake_interval = 0.05
+	for i in all.size():
+		var handle: Vector3
+		if i == 0:
+			# Pull away the way the car points (straight back when reversing).
+			handle = -transform.basis.z * sense * all[0].distance_to(all[1]) / 3.0
+		elif i == all.size() - 1:
+			handle = facing.normalized() * sense * all[i].distance_to(all[i - 1]) / 3.0
+		else:
+			handle = (all[i + 1] - all[i - 1]) / 6.0
+		curve.add_point(all[i], -handle, handle)
+	return curve
+
+
+## One frame of a drive, `u` of the way through its time.
+func _drive_step(u: float, curve: Curve3D, length: float, duration: float, marks: Array[float],
+		smoke: Array[int], rivals: Array, reverse: bool, state: Dictionary) -> void:
+	# Speed rises steadily for RAMP of the time, holds, then falls steadily to a stop.
+	var top := 1.0 / (1.0 - RAMP)
+	var f: float
+	var slope: float
+	var bend: float
+	if u < RAMP:
+		f = top * u * u / (2.0 * RAMP)
+		slope = top * u / RAMP
+		bend = top / RAMP
+	elif u > 1.0 - RAMP:
+		f = 1.0 - top * (1.0 - u) * (1.0 - u) / (2.0 * RAMP)
+		slope = top * (1.0 - u) / RAMP
+		bend = -top / RAMP
+	else:
+		f = top * (u - RAMP * 0.5)
+		slope = top
+		bend = 0.0
+	var d := clampf(f * length, 0.0, length)
+	var travel := d - float(state["d"])
+	state["d"] = d
+	position = curve.sample_baked(d, true)
+	var heading := _tangent(curve, d, length)
+	rotation.y = _yaw_of(-heading if reverse else heading)
+	# How hard it speeds up or brakes, and how hard the road bends it sideways, in the car's frame.
+	var speed := length * slope / duration
+	var along := length * bend / (duration * duration)
+	var turn := (_tangent(curve, d + 0.15, length) - _tangent(curve, d - 0.15, length)) / 0.3
+	var across := turn.dot(transform.basis.x) * speed * speed
+	_accel = Vector2(-along if reverse else along, across).clamp(Vector2(-40, -40), Vector2(40, 40))
+	var sense := 1.0 if reverse else -1.0
+	for wheel in _wheels:
+		wheel.rotation.x += sense * travel / WHEEL_RADIUS
+	# Braking: the rear tyres lock up and smoke.
+	if bend < 0.0:
+		if not state["braking"]:
+			state["braking"] = true
+			_kick(Vector2(2.2, randf_range(-0.8, 0.8)))
+		state["skid"] = float(state["skid"]) + travel
+		if float(state["skid"]) > 0.35:
+			state["skid"] = 0.0
+			for x in [-TRACK_HALF, TRACK_HALF]:
+				_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), 0.08, 0.5)
+	var next: int = state["next"]
+	while next < marks.size() and d >= marks[next] - OVERTAKE_LEAD:
+		if next < rivals.size() and not rivals[next].is_empty():
+			_overtake(rivals[next])
+		next += 1
+		state["next"] = next
+	# Petrol smoke as it reaches each space.
+	for i in marks.size():
+		if i < smoke.size() and d >= marks[i] and d - travel < marks[i]:
+			for puff in smoke[i]:
+				_puff(puff)
+
+
+func _tangent(curve: Curve3D, d: float, length: float) -> Vector3:
+	var a := curve.sample_baked(clampf(d - 0.04, 0.0, length), true)
+	var b := curve.sample_baked(clampf(d + 0.04, 0.0, length), true)
+	var t := b - a
+	t.y = 0.0
+	return t.normalized() if t.length() > 0.0001 else -transform.basis.z
+
+
+## Before pulling away: the engine roars, the car shakes, the rear wheels spin and it backfires.
+func _rev_up(reverse: bool) -> void:
+	_kick(Vector2(-0.6, 0.0))
+	_dust(to_global(EXHAUST), 0.09, 0.4, Palette.CHARCOAL)
+	var shake := create_tween()
+	shake.tween_method(func(t: float) -> void:
+		_shake = Vector3(sin(t * 90.0) * 0.015, absf(sin(t * 70.0)) * 0.02, 0.0)
+		for i in range(2, 4):
+			_wheels[i].rotation.x += 0.6 * (1.0 if reverse else -1.0)
+		, 0.0, 1.0, REV_TIME)
+	await shake.finished
+	_shake = Vector3.ZERO
+	_dust(to_global(EXHAUST), 0.12, 0.6, Palette.CHARCOAL)
+	# Pops a wheelie (or tips its tail up when reversing) as it bites.
+	_lean_velocity.x += -4.0 if reverse else 6.0
+	_kick(Vector2(-1.6, 0.0))
+
+
+## Shows off past each car in `beaten`, which grumble back.
+func _overtake(beaten: Array) -> void:
+	_flames()
+	for car in beaten:
+		if is_instance_valid(car):
+			car.get_overtaken(self)
+	var trick: int = randi() % Trick.size()
+	var shouts: Dictionary = {
+		Trick.BARREL_ROLL: [tr("Woohoo!"), tr("Yeehaw!")],
+		Trick.SPIN: [tr("Wheee!"), tr("Ta-da!")],
+		Trick.WHEELIE: [tr("See ya!"), tr("Beep beep!")],
+	}
+	_shout(shouts[trick].pick_random(), Palette.SUN)
+	if _tricking:
+		return
+	_tricking = true
+	var tween := create_tween()
+	match trick:
+		Trick.BARREL_ROLL:
+			# A hop and a full roll about its nose.
+			var side := 1.0 if randf() < 0.5 else -1.0
+			tween.tween_method(func(t: float) -> void:
+				_trick.rotation.z = side * TAU * t
+				_trick.position.y = CENTRE_HEIGHT + sin(PI * t) * 0.5
+				, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		Trick.SPIN:
+			# A pirouette on the spot while it keeps rolling forward.
+			tween.tween_method(func(t: float) -> void:
+				_trick.rotation.y = TAU * t
+				, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		Trick.WHEELIE:
+			tween.tween_property(self, "_wheelie", 0.55, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tween.tween_interval(0.3)
+			tween.tween_property(self, "_wheelie", 0.0, 0.2).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	await tween.finished
+	_trick.transform = Transform3D(Basis(), Vector3.UP * CENTRE_HEIGHT)
+	_wheelie = 0.0
+	_tricking = false
+	_land()
+
+
+## Another car just shot past `by`: the helmet whips round, the car rocks, the driver complains.
+func get_overtaken(by: CarView) -> void:
+	var side := signf(transform.basis.x.dot(by.position - position))
+	_kick(Vector2(randf_range(-0.5, 0.5), side * 3.0))
+	_lean_velocity.y += -side * 5.0
+	_shout([tr("Hey!"), tr("Rude!"), tr("Grrr!"), tr("No fair!")].pick_random(), Palette.WHITE, 0.15)
 
 
 func _process(delta: float) -> void:
 	if _bobble == null:
 		return
-	# A damped spring keeps the helmet wobbling after every hop. It is stepped in slices of at
-	# most 1/60 s: one big step (a slow frame, or a sped-up test) would make it blow up.
+	# Springs keep the helmet wobbling and the body rocking. They are stepped in slices of at
+	# most 1/60 s: one big step (a slow frame, or a sped-up test) would make them blow up.
 	var steps := ceili(delta * 60.0)
 	var dt := delta / maxi(steps, 1)
+	var target := Vector2(clampf(_accel.x * 0.02, -0.25, 0.3) + _wheelie, clampf(_accel.y * 0.012, -0.22, 0.22))
 	for i in steps:
-		_wobble_velocity += (-_wobble * 90.0 - _wobble_velocity * 7.0) * dt
+		_wobble_velocity += (-_wobble * 90.0 - _wobble_velocity * 7.0 + Vector2(_accel.x, _accel.y) * 0.6) * dt
 		_wobble += _wobble_velocity * dt
+		_lean_velocity += ((target - _lean) * 160.0 - _lean_velocity * 9.0) * dt
+		_lean += _lean_velocity * dt
 	_bobble.rotation = Vector3(_wobble.x, 0.0, _wobble.y)
+	# Tilt about the wheels that stay down: the rear axle for nose up, the front for nose down,
+	# the outside wheels for a lean, so the car never sinks into the road.
+	var basis := Basis.from_euler(Vector3(_lean.x, 0.0, _lean.y))
+	var pivot := Vector3(-TRACK_HALF * signf(_lean.y), 0.0, REAR_AXLE if _lean.x > 0.0 else FRONT_AXLE) * CAR_SCALE
+	_tilt.transform = Transform3D(basis, pivot - basis * pivot + _shake)
 
 
 func _kick(impulse: Vector2) -> void:
@@ -111,28 +313,81 @@ func _land() -> void:
 	squash.tween_property(_body, "scale", Vector3.ONE * CAR_SCALE, 0.14).set_trans(Tween.TRANS_BACK)
 
 
+## Nitro: a burst of fire from the exhaust.
+func _flames() -> void:
+	for i in 5:
+		var flame := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.1
+		mesh.height = 0.2
+		flame.mesh = mesh
+		var m := MeshKit.glow(Palette.SUN if i % 2 == 0 else Palette.MOVE_PATH, 3.0)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		flame.material_override = m
+		add_child(flame)
+		flame.position = EXHAUST + Vector3(randf_range(-0.05, 0.05), 0, 0)
+		var tween := flame.create_tween().set_parallel()
+		var t := 0.25 + 0.05 * i
+		tween.tween_property(flame, "position", EXHAUST + Vector3(randf_range(-0.15, 0.15), randf_range(0.0, 0.15), 0.5 + 0.15 * i), t)
+		tween.tween_property(flame, "scale", Vector3.ONE * 0.2, t).from(Vector3.ONE * (1.6 - 0.15 * i))
+		tween.tween_property(m, "albedo_color:a", 0.0, t)
+		tween.chain().tween_callback(flame.queue_free)
+
+
+## A word that pops up over the car and floats away.
+func _shout(text: String, color: Color, delay := 0.0) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.fixed_size = true
+	label.pixel_size = 0.0015
+	label.font = UiTheme.TITLE_FONT
+	label.font_size = 40
+	label.outline_size = 16
+	label.render_priority = 11
+	label.outline_render_priority = 10
+	label.modulate = color
+	label.outline_modulate = Palette.INK
+	label.scale = Vector3.ZERO
+	label.rotation.z = randf_range(-0.25, 0.25)
+	get_parent().add_child(label)
+	label.global_position = global_position + Vector3.UP * 1.3
+	var tween := label.create_tween()
+	tween.tween_interval(delay)
+	tween.tween_property(label, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.set_parallel()
+	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * 0.9, 1.0).set_delay(0.25)
+	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.85)
+	tween.tween_property(label, "outline_modulate:a", 0.0, 0.4).set_delay(0.85)
+	tween.chain().tween_callback(label.queue_free)
+
+
 func _puff(index: int) -> void:
+	_dust(to_global(Vector3(0.15 * (index % 2 - 0.5), 0.3, 0.6)), 0.12, 0.9, Palette.SMOKE,
+		Vector3(0, 0.9 + 0.2 * index, 0))
+
+
+## A soft ball of smoke at `where` that grows, drifts up and fades.
+func _dust(where: Vector3, radius: float, time: float, color := Palette.SMOKE, rise := Vector3(0, 0.4, 0)) -> void:
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Palette.SMOKE
+	m.albedo_color = color
+	m.albedo_color.a = 0.8
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var mesh := SphereMesh.new()
-	mesh.radius = 0.12
-	mesh.height = 0.24
+	mesh.radius = radius
+	mesh.height = radius * 2.0
 	var puff := MeshInstance3D.new()
 	puff.mesh = mesh
 	puff.material_override = m
 	get_parent().add_child(puff)
-	puff.global_position = to_global(Vector3(0.15 * (index % 2 - 0.5), 0.3, 0.6))
+	puff.global_position = where
 	var tween := puff.create_tween().set_parallel()
-	tween.tween_property(puff, "global_position", puff.global_position + Vector3(0, 0.9 + 0.2 * index, 0), 0.9)
-	tween.tween_property(puff, "scale", Vector3.ONE * 2.4, 0.9)
-	tween.tween_property(m, "albedo_color:a", 0.0, 0.9)
+	tween.tween_property(puff, "global_position", where + rise, time)
+	tween.tween_property(puff, "scale", Vector3.ONE * 2.4, time)
+	tween.tween_property(m, "albedo_color:a", 0.0, time)
 	tween.chain().tween_callback(puff.queue_free)
 
 
 func _yaw_of(direction: Vector3) -> float:
 	return atan2(-direction.x, -direction.z)
-
-
-func _near_angle(target: float) -> float:
-	return rotation.y + wrapf(target - rotation.y, -PI, PI)

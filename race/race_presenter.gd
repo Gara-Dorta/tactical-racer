@@ -1,6 +1,6 @@
 class_name RacePresenter
 extends Node
-## Plays the session's events back on screen, one at a time: dice spins, car hops, messages.
+## Plays the session's events back on screen, one at a time: dice spins, cars driving, messages.
 ## The rules change instantly; this keeps the board and HUD in step with them, in order.
 ## While `busy`, local input is ignored.
 
@@ -211,35 +211,73 @@ func _show_move_options() -> void:
 	board.show_options(options, state.current_player().color)
 
 
-## A console move: hops square by square, backwards too, burning no petrol.
+## A console move: drives square by square (backing up for negative moves), burning no petrol.
 func _animate_shift(player: int, from: int, to: int) -> void:
-	var points: Array[Vector3] = []
-	var directions: Array[Vector3] = []
-	var smoke: Array[int] = []
 	_off_road[player] = false
 	_arrive(player, to)
 	if absi(to - from) > 12:
-		cars[player].place(car_spot(player, to), board.travel_direction(to))  # too far to hop
+		cars[player].place(car_spot(player, to), board.travel_direction(to))  # too far to drive
 		await get_tree().create_timer(0.3, false).timeout
 		return
-	var step := 1 if to > from else -1
-	for progress in range(from + step, to + step, step):
-		points.append(car_spot(player, to) if progress == to else board.square_position(progress))
-		directions.append(board.travel_direction(progress))
-		smoke.append(0)
-	await cars[player].hop_along(points, directions, smoke)
-	# Backwards hops leave the car facing back; turn it to the way of travel again.
-	cars[player].place(car_spot(player, to), board.travel_direction(to))
+	var line := _drive_line(player, from, to, [])
+	await cars[player].drive_along(line["points"], board.travel_direction(to), line["smoke"],
+		line["rivals"], to < from)
 
 
 func _animate_move(player: int, from: int, to: int, costs: Array) -> void:
-	var points: Array[Vector3] = []
-	var directions: Array[Vector3] = []
 	_arrive(player, to)
-	for progress in range(from + 1, to + 1):
-		# Down the middle of the spaces it passes, into its lane on the last one.
-		points.append(car_spot(player, to) if progress == to else board.square_position(progress))
-		directions.append(board.travel_direction(progress))
-	var step_costs: Array[int] = []
-	step_costs.assign(costs)
-	await cars[player].hop_along(points, directions, step_costs)
+	var line := _drive_line(player, from, to, costs)
+	await cars[player].drive_along(line["points"], board.travel_direction(to), line["smoke"], line["rivals"])
+
+
+## The line a car drives from space `from` to `to`: down the middle of the road, swerving into a
+## free lane past the cars it overtakes, and into its own lane on the last space. Each point
+## carries the petrol burned on reaching it (`costs`, one per space) and the CarViews it
+## overtakes there (only going forward).
+func _drive_line(player: int, from: int, to: int, costs: Array) -> Dictionary:
+	var points: Array[Vector3] = []
+	var smoke: Array[int] = []
+	var rivals: Array = []
+	var size := session.track.size()
+	var step := 1 if to > from else -1
+	var k := 0
+	for progress in range(from + step, to + step, step):
+		var cost: int = costs[k] if k < costs.size() else 0
+		k += 1
+		var lanes := session.track.lanes_at(progress)
+		if progress == to:
+			if lanes > 1:
+				# Into its own lane before it reaches the cars beside it.
+				points.append(board.lane_position(progress, mini(_lane[player], lanes - 1), lanes, 0.5 - 0.35 * step))
+				smoke.append(0)
+				rivals.append([])
+			points.append(car_spot(player, to))
+			smoke.append(cost)
+			rivals.append([])
+			continue
+		var here: Array = []
+		var taken := {}
+		for i in _at.size():
+			if i != player and _at[i] > 0 and not _off_road[i] and posmod(_at[i], size) == posmod(progress, size):
+				here.append(cars[i])
+				taken[mini(_lane[i], lanes - 1)] = true
+		if here.is_empty():
+			points.append(board.square_position(progress))
+			smoke.append(cost)
+			rivals.append([])
+			continue
+		# Squeeze by in the free lane nearest the middle.
+		var middle := (lanes - 1) * 0.5
+		var lane := -1
+		for l in lanes:
+			if not taken.has(l) and (lane < 0 or absf(l - middle) < absf(lane - middle)):
+				lane = l
+		lane = maxi(lane, 0)
+		points.append(board.lane_position(progress, lane, lanes, 0.5 - 0.3 * step))
+		smoke.append(0)
+		rivals.append(here if step > 0 else [])
+		points.append(board.lane_position(progress, lane, lanes, 0.5 + 0.3 * step))
+		smoke.append(cost)
+		rivals.append([])
+	return {"points": points, "smoke": smoke, "rivals": rivals}
+

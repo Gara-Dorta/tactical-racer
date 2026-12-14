@@ -5,6 +5,46 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8-bit\n"
 
+#: cars/car_view.gd:243
+msgid "Woohoo!"
+msgstr ""
+
+#: cars/car_view.gd:243
+msgid "Yeehaw!"
+msgstr ""
+
+#: cars/car_view.gd:244
+msgid "Wheee!"
+msgstr ""
+
+#: cars/car_view.gd:244
+msgid "Ta-da!"
+msgstr ""
+
+#: cars/car_view.gd:245
+msgid "See ya!"
+msgstr ""
+
+#: cars/car_view.gd:245
+msgid "Beep beep!"
+msgstr ""
+
+#: cars/car_view.gd:281
+msgid "Hey!"
+msgstr ""
+
+#: cars/car_view.gd:281
+msgid "Rude!"
+msgstr ""
+
+#: cars/car_view.gd:281
+msgid "Grrr!"
+msgstr ""
+
+#: cars/car_view.gd:281
+msgid "No fair!"
+msgstr ""
+
 #: game/race_config.gd:24
 msgid "Rusty Gasket"
 msgstr ""
