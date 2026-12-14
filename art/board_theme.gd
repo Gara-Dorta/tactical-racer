@@ -45,6 +45,23 @@ static func named(theme_id: String) -> BoardTheme:
 			t.sky_ground = Palette.DESERT_FLOOR
 			t.sun_color = Palette.DESERT_SUN_LIGHT
 			t.sun_energy = 1.6
+		"alpine":
+			t.id = "alpine"
+			t.top = Palette.ALPINE_TOP
+			t.rim = Palette.ALPINE_RIM
+			t.cliff = Palette.ALPINE_CLIFF
+			t.cliff_band = Palette.ALPINE_BAND
+			t.cliff_band_low = Palette.ALPINE_BAND_LOW
+			t.base = Palette.ALPINE_LAKE
+			t.base_roughness = 0.08
+			t.base_metallic = 0.1
+			t.near_base = Palette.ALPINE_NEAR
+			t.edge = Palette.ALPINE_EDGE
+			t.sky_top = Palette.ALPINE_SKY_TOP
+			t.sky_horizon = Palette.ALPINE_SKY_HORIZON
+			t.sky_ground = Palette.ALPINE_LAKE
+			t.sun_color = Palette.ALPINE_SUN_LIGHT
+			t.sun_energy = 1.15
 		"island", "":
 			pass
 		_:

@@ -25,7 +25,7 @@ const DEFAULT_NAMES := ["Rusty Gasket", "Penny Pitstop", "Vroom Vroomski", "Dott
 	"Benny Bumper", "Clara Clutch", "Turbo Tilly", "Max Muffler"]
 const SAVE_PATH := "user://last_race.tres"
 
-@export_file("*.json") var map_path := "res://maps/cliffside.json"
+@export_file("*.json") var map_path := "res://maps/glacier_gap.json"
 ## The ruleset's allowance: 230 cl.
 @export var start_fuel := 230
 ## 0 keeps the map's own lap count.

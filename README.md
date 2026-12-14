@@ -163,4 +163,6 @@ players run `./tactical-racer.x86_64`.
   must end where the first begins. An optional `"pit": {"from": space, "spaces": "EEPPPPXX",
   "side": "left"}` puts a pit lane beside road spaces from.. (E entry, P box, X exit). Plus props
   and where the card piles go,
-  the format a map builder will write. Cliffside Circuit (island) and Mirage Mesa (desert).
+  the format a map builder will write. Glacier Gap (alpine) is a full-length circuit by the
+  ruleset (69 squares, 4 laps, a pit lane); Cliffside Circuit (island) and Mirage Mesa (desert) are
+  short ones for testing.

@@ -87,7 +87,15 @@ func _test_fuel_example() -> void:
 
 func _test_map_loads() -> void:
 	var files := DirAccess.get_files_at("res://maps")
-	check(files.has("cliffside.json") and files.has("mirage_mesa.json"), "both maps are present")
+	check(files.has("cliffside.json") and files.has("mirage_mesa.json") and files.has("glacier_gap.json"),
+		"the maps are present")
+	# The full-length circuit follows the ruleset: 50-80 squares, colours like circuit D, a pit lane.
+	var glacier := Track.load_json("res://maps/glacier_gap.json")
+	check(glacier.size() >= 50 and glacier.size() <= 80 and glacier.laps == Track.ruleset_laps(glacier.size()),
+		"Glacier Gap has a ruleset length and lap count")
+	check(glacier.colors.count(Track.SquareColor.YELLOW) == 34 and glacier.colors.count(Track.SquareColor.RED) == 29
+		and glacier.colors.count(Track.SquareColor.BLUE) == 6, "Glacier Gap has circuit D's colours")
+	check(glacier.has_pit() and glacier.lanes.count(1) > glacier.size() / 2, "a pit lane, and mostly no overtaking")
 	for file in files:
 		if not file.ends_with(".json"):
 			continue

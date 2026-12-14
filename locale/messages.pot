@@ -513,6 +513,10 @@ msgstr ""
 msgid "Cliffside Circuit"
 msgstr ""
 
+#: maps/glacier_gap.json
+msgid "Glacier Gap"
+msgstr ""
+
 #: maps/mirage_mesa.json
 msgid "Mirage Mesa"
 msgstr ""

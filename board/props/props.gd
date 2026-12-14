@@ -21,6 +21,8 @@ const BUILDERS := {
 	"camel_marshal": preload("res://board/props/camel_marshal_prop.gd"),
 	"tumbleweed": preload("res://board/props/tumbleweed_prop.gd"),
 	"dune": preload("res://board/props/dune_prop.gd"),
+	"pine": preload("res://board/props/pine_prop.gd"),
+	"snowman_marshal": preload("res://board/props/snowman_marshal_prop.gd"),
 }
 
 

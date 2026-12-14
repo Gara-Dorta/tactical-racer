@@ -514,6 +514,10 @@ msgstr "Salir"
 msgid "Cliffside Circuit"
 msgstr "Circuito del Acantilado"
 
+#: maps/glacier_gap.json
+msgid "Glacier Gap"
+msgstr "Paso del Glaciar"
+
 #: maps/mirage_mesa.json
 msgid "Mirage Mesa"
 msgstr "Meseta Espejismo"
