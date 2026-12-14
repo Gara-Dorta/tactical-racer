@@ -1,37 +1,57 @@
 class_name GameState
 extends RefCounted
-## The rules and the state of one race, with no visuals.
+## The rules and the state of one race, with no visuals (see docs/ruleset.md).
 ##
 ## Every change goes through apply_action() with a plain Dictionary naming the acting player:
 ##   {"type": "select_card", "player": 0, "card": index in hand, or -1 for none}  (before rolling)
-##   {"type": "roll", "player": 0, "value": 1..6}
+##   {"type": "select_power", "player": 0, "on": true}   (before rolling, when power_ready())
+##   {"type": "roll", "player": 0, "value": 1..6, "check": 1..6}
+##       "check" is the off-track check roll, needed when value is 6 (the session rolls both).
 ##   {"type": "move", "player": 0, "steps": 1..roll}
 ## It returns the events that happened, in order (empty when the action is illegal):
 ##   {"type": "turn_started", "player": p}
 ##   {"type": "card_selected", "player": p, "card": i}
+##   {"type": "power_selected", "player": p, "on": bool}
 ##   {"type": "dice_rolled", "player": p, "value": v}
+##   {"type": "power_used", "player": p, "value": v}       (added to this roll)
 ##   {"type": "card_played", "player": p, "card": i, "value": v}   (the card marked before rolling)
 ##   {"type": "six_rolled", "player": p, "count": sixes so far}
+##   {"type": "one_rolled", "player": p, "count": ones so far}
 ##   {"type": "deck_reshuffled", "count": n}   (the discard pile becomes the deck)
 ##   {"type": "card_drawn", "player": p, "value": v, "source": "deck" | "discard" | "new"}
-##   {"type": "car_moved", "player": p, "from": a, "to": b, "cost": c, "costs": [per square]}
+##   {"type": "went_off_track", "player": p, "check": c}   (no move this turn)
+##   {"type": "back_on_track", "player": p, "value": roll}  (the held roll is moved now)
+##   {"type": "car_moved", "player": p, "from": a, "to": b, "cost": c, "costs": [per square],
+##       "overtook": bool}   (overtook: the cost was doubled for passing on red or blue)
+##   {"type": "skid", "player": p, "count": skids so far}   (a move that cost 6 cl or more)
+##   {"type": "spin_reshuffled", "count": n}
+##   {"type": "spun", "player": p, "card": v, "from": a, "to": b}
 ##   {"type": "player_blocked", "player": p}   (rolled, but a full space ahead allows no move)
-##   {"type": "player_stranded", "player": p}
-##   {"type": "race_over", "winner": p}     (winner -1: every car ran out of petrol)
+##   {"type": "player_finished", "player": p, "place": 1..}
+##   {"type": "player_stranded", "player": p}  (retired: cannot afford the next space)
+##   {"type": "race_over", "winner": p, "results": [players, first place first]}
+##       winner -1: nobody finished.
 ## Cheats and fixes (the developer console) go through apply_cheat() instead; see there.
 ## Actions and events are plain data, so they can be logged, replayed or sent over a network.
 ## to_dict() / from_dict() save and restore the whole state.
 ##
-## Space capacity: each space holds as many cars as it has lanes (1 to 3). A full space can
-## neither be entered nor passed, so a move stops before it; with no move left the turn passes.
-## Cars still on the starting grid (progress 0) do not count, so every car fits at the start,
-## and a car out of petrol is pushed off the road and blocks nobody.
+## Turn order: at the start of each round the cars are ranked by distance covered and the
+## leader goes first. Level cars go in the order they got there, a car off track behind them.
 ##
-## Bonus cards: every third six a player rolls (3rd, 6th, 9th, ...) gives them the top card of
-## the deck. Before rolling they may mark one card; its value is added to the dice, and that
-## move costs the plain sum of each square's own cost (no carry-over). Played cards go to the
-## discard pile, which is shuffled back into the deck when the deck runs out. The shuffles use
-## a seeded generator kept in the state, so a race replays the same from its actions.
+## Space capacity: each space holds as many cars as it has lanes (1 to 3); the 2- and 3-lane
+## spaces are the overtaking spaces. A full space can neither be entered nor passed, so a move
+## stops before it; with no move left the turn passes. Cars on the starting grid (progress 0),
+## off track, finished or out of petrol do not count.
+##
+## A move is made of parts: the dice, plus the driver's power on the first turn of a lap from
+## lap 2 (when they choose to), plus a bonus card. The dice and power pay the running maximum
+## (FuelRules.step_costs); the card's squares pay only their own colour. Passing a car that
+## stands on a red or blue space doubles the whole move's cost.
+##
+## Bonus cards: every third six a player rolls gives them the top card of the deck. Spins:
+## every third 1, after moving, the car goes back by the top card of the spin deck. Both decks
+## are shuffled with a seeded generator kept in the state, so a race replays the same from its
+## actions.
 
 enum Phase { ROLL, MOVE, OVER }
 
@@ -40,53 +60,103 @@ const DICE_SIDES := 6
 const DECK := {10: 8, 9: 7, 8: 7, 7: 7}
 ## A card is drawn on every SIXES_PER_CARD-th six a player rolls.
 const SIXES_PER_CARD := 3
+## Spin cards: value (squares back) -> how many.
+const SPIN_DECK := {3: 8, 2: 7, 1: 7, 0: 3}
+## A spin follows every ONES_PER_SPIN-th 1 a player rolls.
+const ONES_PER_SPIN := 3
+## A move costing this much or more is a skid; SKIDS_PER_PIT of them owe a pit stop.
+const SKID_COST := 6
+const SKIDS_PER_PIT := 5
+## The check roll after a six that sends the car off track.
+const OFF_TRACK_CHECK := 1
 
 
 ## Cards in a full deck.
 static func deck_size() -> int:
+	return _count(DECK)
+
+
+static func spin_deck_size() -> int:
+	return _count(SPIN_DECK)
+
+
+static func _count(deck: Dictionary) -> int:
 	var total := 0
-	for value in DECK:
-		total += DECK[value]
+	for value in deck:
+		total += deck[value]
 	return total
 
 
 class PlayerState:
 	var name: String = ""
 	var color: Color = Color.WHITE
-	## Squares travelled since the start; lap = progress / track size + 1.
+	## Starting power: an extra move of this many squares once a lap from lap 2.
+	var power: int = 0
+	## Squares travelled since the start line; lap = progress / track size + 1.
 	var progress: int = 0
 	var fuel: int = 0
-	## Out of petrol: cannot afford even one square, so out of the race.
+	## Out of petrol: cannot afford the next square, so out of the race.
 	var stranded: bool = false
-	## Sixes rolled so far, and the bonus cards held (their values).
+	## Crossed the line after the last lap; place 1 won.
+	var finished: bool = false
+	var place: int = 0
+	## Sixes and ones rolled so far, skids made, and the bonus cards held (their values).
 	var sixes: int = 0
+	var ones: int = 0
+	var skids: int = 0
 	var cards: Array[int] = []
+	## Off track: the roll is held ({"dice", "power", "card"}) and moved on the next turn.
+	var off_track: bool = false
+	var held: Dictionary = {}
+	## When the car reached the square it is on (a counter), for ranking level cars.
+	var arrived: int = 0
+	## The lap the player's last turn started in: power is ready on the first turn of a lap.
+	var last_turn_lap: int = 1
 
 
 var track: Track
 var players: Array[PlayerState] = []
 var current: int = 0
 var phase: Phase = Phase.ROLL
+## First place, once someone has finished; -1 before (and if nobody does).
 var winner: int = -1
 var round_number: int = 0
+## This round's turn order (players), and whose turn in it is now.
+var order: Array[int] = []
+var turn_index: int = 0
 var laps: int = 3
-## The dice alone and the card played with it this turn.
+## The dice alone, the power and the card played with it this turn.
 var dice: int = 0
+var power_bonus: int = 0
 var card_bonus: int = 0
-## Squares the current player may move this turn: the dice plus the card.
+## Squares the current player may move this turn: the dice, power and card.
 var roll: int:
 	get:
-		return dice + card_bonus
+		return dice + power_bonus + card_bonus
 ## Card the current player marked to play with the next roll (index in their hand), -1 none.
 var selected_card: int = -1
-## Card values; the top of the deck is the end of the array.
+## The current player chose to add their power to the next roll.
+var power_selected: bool = false
+## A third 1 was rolled this turn: the car spins once it has moved.
+var spin_due: bool = false
+## The lap the current player's turn started in.
+var turn_lap: int = 1
+## Card values; the top of each deck is the end of its array.
 var draw_pile: Array[int] = []
 var discard_pile: Array[int] = []
+var spin_pile: Array[int] = []
+var spin_discard: Array[int] = []
+## Players who finished, in order, and who retired, in order.
+var finishers: Array[int] = []
+var retirees: Array[int] = []
+## Counts arrivals, for PlayerState.arrived.
+var _arrivals: int = 0
 var _deck_rng := RandomNumberGenerator.new()
 
 
-## roster: Array of {"name": String, "color": Color}. laps 0 keeps the track's own lap count.
-## deck_seed decides the order of the bonus cards.
+## roster: Array of {"name": String, "color": Color, "power": int (optional)}. Each car starts
+## on the square matching its power (0: the grid behind the line). laps 0 keeps the track's
+## own lap count. deck_seed decides the order of both decks.
 func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_seed := 0) -> void:
 	track = p_track
 	laps = p_laps if p_laps > 0 else track.laps
@@ -95,27 +165,36 @@ func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_see
 		var p := PlayerState.new()
 		p.name = entry["name"]
 		p.color = entry["color"]
+		p.power = int(entry.get("power", 0))
+		p.progress = p.power
 		p.fuel = start_fuel
 		players.append(p)
 	phase = Phase.ROLL
 	winner = -1
 	round_number = 0
+	order.clear()
+	turn_index = 0
 	dice = 0
+	power_bonus = 0
 	card_bonus = 0
 	selected_card = -1
+	power_selected = false
+	spin_due = false
+	turn_lap = 1
+	finishers.clear()
+	retirees.clear()
+	_arrivals = 0
 	_deck_rng.seed = deck_seed
-	draw_pile.clear()
+	draw_pile = _new_deck(DECK)
 	discard_pile.clear()
-	for value in DECK:
-		for _i in DECK[value]:
-			draw_pile.append(value)
-	_shuffle(draw_pile)
-	current = players.size() - 1
+	spin_pile = _new_deck(SPIN_DECK)
+	spin_discard.clear()
 
 
-## Begins the race with the first player's turn.
+## Begins the race with the leader's turn.
 func start() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
+	turn_index = -1
 	_advance_to_next_player(events)
 	return events
 
@@ -124,14 +203,53 @@ func current_player() -> PlayerState:
 	return players[current]
 
 
-## Squares to cover from the start to win.
+## Squares to cover from the start line to finish.
 func race_length() -> int:
 	return track.size() * laps
 
 
 @warning_ignore("integer_division")
 func lap_of(player: int) -> int:
-	return mini(players[player].progress / track.size() + 1, laps)
+	return clampi(players[player].progress / track.size() + 1, 1, laps)
+
+
+## True while `player` is still racing (not finished nor out of petrol).
+func is_racing(player: int) -> bool:
+	return not players[player].finished and not players[player].stranded
+
+
+## True when the current player may add their power to this turn's roll: it is the first turn
+## of a lap, from lap 2 on, and they have not rolled yet.
+func power_ready() -> bool:
+	var p := current_player()
+	return phase == Phase.ROLL and p.power > 0 and not p.off_track and turn_lap >= 2 \
+		and turn_lap > p.last_turn_lap
+
+
+## Players ranked by position, leader first, among those still racing.
+func ranking() -> Array[int]:
+	var out: Array[int] = []
+	for i in players.size():
+		if is_racing(i):
+			out.append(i)
+	out.sort_custom(_ahead_of)
+	return out
+
+
+## True when player `a` ranks ahead of `b`: further on; level, then not off track, then there
+## first, then more power.
+func _ahead_of(a: int, b: int) -> bool:
+	var pa := players[a]
+	var pb := players[b]
+	if pa.progress != pb.progress:
+		return pa.progress > pb.progress
+	if pa.off_track != pb.off_track:
+		return pb.off_track
+	if pa.arrived != pb.arrived:
+		return pa.arrived < pb.arrived
+	if pa.power != pb.power:
+		return pa.power > pb.power
+	return a < b
 
 
 ## Colours of the squares a move of `steps` would enter, in order.
@@ -143,15 +261,28 @@ func path_colors(player: int, steps: int) -> Array[int]:
 	return out
 
 
-## True while `player` is moving with a card: each square then costs only its own colour.
-func plays_card(player: int) -> bool:
-	return player == current and phase == Phase.MOVE and card_bonus > 0
+## True when a move of `steps` by `player` passes a car standing on a red or blue square.
+func overtakes_on_colour(player: int, steps: int) -> bool:
+	var from := players[player].progress
+	for s in range(1, steps):
+		if track.color_at(from + s) != Track.SquareColor.YELLOW and cars_on(from + s, player) > 0:
+			return true
+	return false
 
 
-## Cost of each square of a move of `steps`, in order, under the rule that applies now.
+## Cost of each square of a move of `steps`, in order: the dice and power squares pay the
+## running maximum, the card's squares their own colour, all doubled when overtaking on colour.
 func step_costs(player: int, steps: int) -> Array[int]:
 	var colors := path_colors(player, steps)
-	return FuelRules.plain_step_costs(colors) if plays_card(player) else FuelRules.step_costs(colors)
+	var plain_from := steps
+	if player == current and phase == Phase.MOVE and card_bonus > 0:
+		plain_from = mini(dice + power_bonus, steps)
+	var costs := FuelRules.step_costs(colors.slice(0, plain_from))
+	costs.append_array(FuelRules.plain_step_costs(colors.slice(plain_from)))
+	if overtakes_on_colour(player, steps):
+		for i in costs.size():
+			costs[i] *= 2
+	return costs
 
 
 func move_cost(player: int, steps: int) -> int:
@@ -159,7 +290,7 @@ func move_cost(player: int, steps: int) -> int:
 
 
 ## True when a car at `progress` with `fuel` can afford the next square. Every move enters that
-## square first, so a car that cannot is stranded for good.
+## square first, so a car that cannot is out of the race.
 func can_afford_next(progress: int, fuel: int) -> bool:
 	return Track.cost_of(track.color_at(progress + 1)) <= fuel
 
@@ -186,14 +317,15 @@ func legal_steps() -> Array[int]:
 	return out
 
 
-## Cars standing on the space reached after `progress` (any lap), leaving out `ignore`, cars
-## still on the starting grid and cars out of the race.
+## Cars standing on the space reached after `progress` (any lap), leaving out `ignore` and the
+## cars that take no room: on the starting grid, off track, finished or out of the race.
 func cars_on(progress: int, ignore := -1) -> int:
 	var space := posmod(progress, track.size())
 	var count := 0
 	for i in players.size():
 		var p := players[i]
-		if i != ignore and p.progress > 0 and not p.stranded and posmod(p.progress, track.size()) == space:
+		if i != ignore and p.progress > 0 and is_racing(i) and not p.off_track \
+				and posmod(p.progress, track.size()) == space:
 			count += 1
 	return count
 
@@ -212,28 +344,44 @@ func apply_action(action: Dictionary) -> Array[Dictionary]:
 	match str(action.get("type", "")):
 		"select_card":
 			_select_card(int(action.get("card", -1)), events)
+		"select_power":
+			_select_power(bool(action.get("on", false)), events)
 		"roll":
-			_roll(int(action.get("value", 0)), events)
+			_roll(int(action.get("value", 0)), int(action.get("check", 0)), events)
 		"move":
 			_move(int(action.get("steps", 0)), events)
 	return events
 
 
 func _select_card(card: int, events: Array[Dictionary]) -> void:
-	if phase != Phase.ROLL or card < -1 or card >= players[current].cards.size():
+	if phase != Phase.ROLL or current_player().off_track or card < -1 or card >= current_player().cards.size():
 		return
 	selected_card = card
 	events.append({"type": "card_selected", "player": current, "card": card})
 
 
-func _roll(value: int, events: Array[Dictionary]) -> void:
-	if phase != Phase.ROLL or value < 1 or value > DICE_SIDES:
+func _select_power(on: bool, events: Array[Dictionary]) -> void:
+	if not power_ready():
 		return
-	var p := players[current]
+	power_selected = on
+	events.append({"type": "power_selected", "player": current, "on": on})
+
+
+func _roll(value: int, check: int, events: Array[Dictionary]) -> void:
+	if phase != Phase.ROLL or current_player().off_track or value < 1 or value > DICE_SIDES:
+		return
+	if value == DICE_SIDES and (check < 1 or check > DICE_SIDES):
+		return
+	var p := current_player()
 	dice = value
+	power_bonus = 0
 	card_bonus = 0
 	phase = Phase.MOVE
 	events.append({"type": "dice_rolled", "player": current, "value": value})
+	if power_selected:
+		power_bonus = p.power
+		power_selected = false
+		events.append({"type": "power_used", "player": current, "value": power_bonus})
 	if selected_card >= 0:
 		card_bonus = p.cards[selected_card]
 		p.cards.remove_at(selected_card)
@@ -245,9 +393,24 @@ func _roll(value: int, events: Array[Dictionary]) -> void:
 		events.append({"type": "six_rolled", "player": current, "count": p.sixes})
 		if p.sixes % SIXES_PER_CARD == 0:
 			_draw_card(events)
+		if check == OFF_TRACK_CHECK:
+			p.off_track = true
+			p.held = {"dice": dice, "power": power_bonus, "card": card_bonus}
+			events.append({"type": "went_off_track", "player": current, "check": check})
+			_end_turn(events)
+			return
+	if value == 1:
+		p.ones += 1
+		events.append({"type": "one_rolled", "player": current, "count": p.ones})
+		spin_due = p.ones % ONES_PER_SPIN == 0
+	_check_blocked(events)
+
+
+## No move at all (a full space right ahead): the roll, and anything played with it, is lost.
+func _check_blocked(events: Array[Dictionary]) -> void:
 	if legal_steps().is_empty():
-		# A full space right ahead: the roll (and any card played) is lost.
 		events.append({"type": "player_blocked", "player": current})
+		_spin_if_due(events)
 		_end_turn(events)
 
 
@@ -277,7 +440,7 @@ func _draw_card(events: Array[Dictionary], player := -1) -> void:
 ##   {"type": "set_sixes", "player": p, "sixes": n}
 ##   {"type": "skip_turn"}   the current player's turn ends where it stands
 ## Events: card_drawn, deck_reshuffled, car_shifted {player, from, to}, fuel_set {player, fuel},
-## sixes_set {player, sixes}, turn_started, player_stranded, race_over.
+## sixes_set {player, sixes}, turn_started, player_finished, player_stranded, race_over.
 func apply_cheat(cheat: Dictionary) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if phase == Phase.OVER:
@@ -290,13 +453,17 @@ func apply_cheat(cheat: Dictionary) -> Array[Dictionary]:
 		"give_card":
 			_give_card(player, int(cheat.get("value", 0)), events)
 		"shift_car":
+			if p.finished:
+				return events
 			var from := p.progress
 			p.progress = maxi(p.progress + int(cheat.get("squares", 0)), 0)
 			if p.progress == from:
 				return events
+			_arrive(player)
 			events.append({"type": "car_shifted", "player": player, "from": from, "to": p.progress})
 			_unstrand(player)
-			_check_finish(player, events)
+			if _check_finish(player, events) and player == current and phase != Phase.OVER:
+				_end_turn(events)
 		"set_fuel":
 			p.fuel = maxi(int(cheat.get("fuel", p.fuel)), 0)
 			events.append({"type": "fuel_set", "player": player, "fuel": p.fuel})
@@ -332,6 +499,16 @@ func _unstrand(player: int) -> void:
 	var p := players[player]
 	if p.stranded and can_afford_next(p.progress, p.fuel):
 		p.stranded = false
+		retirees.erase(player)
+
+
+func _new_deck(deck: Dictionary) -> Array[int]:
+	var cards: Array[int] = []
+	for value in deck:
+		for _i in deck[value]:
+			cards.append(value)
+	_shuffle(cards)
+	return cards
 
 
 ## Fisher-Yates with the state's own generator, so shuffles are reproducible.
@@ -346,69 +523,171 @@ func _shuffle(cards: Array[int]) -> void:
 func _move(steps: int, events: Array[Dictionary]) -> void:
 	if not legal_steps().has(steps):
 		return
-	var p := players[current]
+	var p := current_player()
 	var costs := step_costs(current, steps)
 	var cost := FuelRules.total(costs)
 	var from := p.progress
+	var overtook := overtakes_on_colour(current, steps)
 	p.progress += steps
 	p.fuel -= cost
-	events.append({"type": "car_moved", "player": current, "from": from, "to": p.progress, "cost": cost, "costs": costs})
-	if not _check_finish(current, events):
-		_end_turn(events)
+	_arrive(current)
+	events.append({"type": "car_moved", "player": current, "from": from, "to": p.progress, "cost": cost,
+		"costs": costs, "overtook": overtook})
+	if cost >= SKID_COST:
+		p.skids += 1
+		events.append({"type": "skid", "player": current, "count": p.skids})
+	if _check_finish(current, events):
+		if phase != Phase.OVER:
+			_end_turn(events)
+		return
+	_spin_if_due(events)
+	_end_turn(events)
 
 
-## Clears this turn's roll and card and hands the turn on.
+func _arrive(player: int) -> void:
+	_arrivals += 1
+	players[player].arrived = _arrivals
+
+
+## After a third 1: the car goes back by the top spin card, stopping before a full space and
+## never past the start. Costs no petrol.
+func _spin_if_due(events: Array[Dictionary]) -> void:
+	if not spin_due:
+		return
+	spin_due = false
+	if spin_pile.is_empty():
+		spin_pile = spin_discard.duplicate()
+		spin_discard.clear()
+		_shuffle(spin_pile)
+		events.append({"type": "spin_reshuffled", "count": spin_pile.size()})
+	var card: int = spin_pile.pop_back()
+	spin_discard.append(card)
+	var p := current_player()
+	var from := p.progress
+	for _i in card:
+		if p.progress <= 0 or (p.progress - 1 > 0 and is_full(p.progress - 1, current)):
+			break
+		p.progress -= 1
+	if p.progress != from:
+		_arrive(current)
+	events.append({"type": "spun", "player": current, "card": card, "from": from, "to": p.progress})
+
+
+## Clears this turn's roll and cards and hands the turn on.
 func _end_turn(events: Array[Dictionary]) -> void:
+	var p := current_player()
+	p.last_turn_lap = maxi(p.last_turn_lap, turn_lap)
 	dice = 0
+	power_bonus = 0
 	card_bonus = 0
 	selected_card = -1
+	power_selected = false
+	spin_due = false
 	phase = Phase.ROLL
 	_advance_to_next_player(events)
 
 
-## Ends the race if `player` has covered its length. Returns true when it did.
+## Marks `player` finished if they have covered the race length. Ends the race when nobody is
+## left racing. Returns true when they finished.
 func _check_finish(player: int, events: Array[Dictionary]) -> bool:
-	if players[player].progress < race_length():
+	var p := players[player]
+	if p.finished or p.progress < race_length():
 		return false
-	dice = 0
-	card_bonus = 0
-	winner = player
-	phase = Phase.OVER
-	events.append({"type": "race_over", "winner": player})
+	p.finished = true
+	p.off_track = false
+	finishers.append(player)
+	p.place = finishers.size()
+	if winner < 0:
+		winner = player
+	events.append({"type": "player_finished", "player": player, "place": p.place})
+	_end_if_nobody_racing(events)
 	return true
 
 
-## Hands the turn to the next player still in the race. A player who cannot afford even the
-## next square is stranded: since every move enters that square first, they can never move again.
-func _advance_to_next_player(events: Array[Dictionary]) -> void:
-	for _i in players.size():
-		current = (current + 1) % players.size()
-		if current == 0:
-			round_number += 1
-		var p := players[current]
-		if p.stranded:
-			continue
-		if not can_afford_next(p.progress, p.fuel):
-			p.stranded = true
-			events.append({"type": "player_stranded", "player": current})
-			continue
-		events.append({"type": "turn_started", "player": current})
-		return
+## Ends the race when every car has finished or retired.
+func _end_if_nobody_racing(events: Array[Dictionary]) -> bool:
+	for i in players.size():
+		if is_racing(i):
+			return false
+	dice = 0
+	power_bonus = 0
+	card_bonus = 0
 	phase = Phase.OVER
-	events.append({"type": "race_over", "winner": -1})
+	events.append({"type": "race_over", "winner": winner, "results": results()})
+	return true
+
+
+## Final order: finishers first to last, then retirees, the last to retire first.
+func results() -> Array[int]:
+	var out := finishers.duplicate()
+	for i in range(retirees.size() - 1, -1, -1):
+		out.append(retirees[i])
+	return out
+
+
+## Hands the turn to the next player of this round still in the race, starting a new round
+## (ranked by position) after the last. A player who cannot afford the next square retires:
+## since every move enters that square first, they can never move again.
+func _advance_to_next_player(events: Array[Dictionary]) -> void:
+	while true:
+		turn_index += 1
+		if turn_index >= order.size():
+			order = ranking()
+			turn_index = 0
+			round_number += 1
+			if order.is_empty():
+				_end_if_nobody_racing(events)
+				return
+		current = order[turn_index]
+		var p := players[current]
+		if not is_racing(current):
+			continue
+		if not p.off_track and not can_afford_next(p.progress, p.fuel):
+			p.stranded = true
+			retirees.append(current)
+			events.append({"type": "player_stranded", "player": current})
+			if _end_if_nobody_racing(events):
+				return
+			continue
+		turn_lap = lap_of(current)
+		events.append({"type": "turn_started", "player": current})
+		if p.off_track:
+			_back_on_track(events)
+		return
+
+
+## The car that went off track moves the roll it held, without rolling again.
+func _back_on_track(events: Array[Dictionary]) -> void:
+	var p := current_player()
+	p.off_track = false
+	dice = int(p.held.get("dice", DICE_SIDES))
+	power_bonus = int(p.held.get("power", 0))
+	card_bonus = int(p.held.get("card", 0))
+	p.held = {}
+	phase = Phase.MOVE
+	events.append({"type": "back_on_track", "player": current, "value": roll})
+	_check_blocked(events)
 
 
 ## The whole state as plain data (JSON-safe), for saving or sending to another machine.
 func to_dict() -> Dictionary:
 	var roster := []
 	for p in players:
-		roster.append({"name": p.name, "color": p.color.to_html(), "progress": p.progress,
-			"fuel": p.fuel, "stranded": p.stranded, "sixes": p.sixes, "cards": p.cards.duplicate()})
+		roster.append({"name": p.name, "color": p.color.to_html(), "power": p.power, "progress": p.progress,
+			"fuel": p.fuel, "stranded": p.stranded, "finished": p.finished, "place": p.place,
+			"sixes": p.sixes, "ones": p.ones, "skids": p.skids, "cards": p.cards.duplicate(),
+			"off_track": p.off_track, "held": p.held.duplicate(), "arrived": p.arrived,
+			"last_turn_lap": p.last_turn_lap})
 	# The generator state is a 64-bit integer, too big for a JSON number: kept as text.
-	return {"players": roster, "current": current, "phase": phase, "roll": roll,
-		"winner": winner, "round": round_number, "laps": laps, "dice": dice,
-		"card_bonus": card_bonus, "selected_card": selected_card, "draw_pile": draw_pile.duplicate(),
-		"discard_pile": discard_pile.duplicate(), "deck_rng": str(_deck_rng.state)}
+	return {"players": roster, "current": current, "phase": phase, "winner": winner,
+		"round": round_number, "order": order.duplicate(), "turn_index": turn_index, "laps": laps,
+		"dice": dice, "power_bonus": power_bonus, "card_bonus": card_bonus,
+		"selected_card": selected_card, "power_selected": power_selected, "spin_due": spin_due,
+		"turn_lap": turn_lap,
+		"draw_pile": draw_pile.duplicate(), "discard_pile": discard_pile.duplicate(),
+		"spin_pile": spin_pile.duplicate(), "spin_discard": spin_discard.duplicate(),
+		"finishers": finishers.duplicate(), "retirees": retirees.duplicate(), "arrivals": _arrivals,
+		"deck_rng": str(_deck_rng.state)}
 
 
 ## Rebuilds a state saved with to_dict(); the track is passed in, not saved.
@@ -419,22 +698,44 @@ static func from_dict(p_track: Track, data: Dictionary) -> GameState:
 		var p := PlayerState.new()
 		p.name = entry["name"]
 		p.color = Color.html(entry["color"])
+		p.power = int(entry.get("power", 0))
 		p.progress = int(entry["progress"])
 		p.fuel = int(entry["fuel"])
 		p.stranded = bool(entry["stranded"])
+		p.finished = bool(entry.get("finished", false))
+		p.place = int(entry.get("place", 0))
 		p.sixes = int(entry.get("sixes", 0))
+		p.ones = int(entry.get("ones", 0))
+		p.skids = int(entry.get("skids", 0))
 		p.cards = _ints(entry.get("cards", []))
+		p.off_track = bool(entry.get("off_track", false))
+		var held: Dictionary = entry.get("held", {})
+		for key in held:
+			p.held[key] = int(held[key])
+		p.arrived = int(entry.get("arrived", 0))
+		p.last_turn_lap = int(entry.get("last_turn_lap", 1))
 		state.players.append(p)
 	state.current = int(data["current"])
 	state.phase = int(data["phase"]) as Phase
 	state.winner = int(data["winner"])
 	state.round_number = int(data["round"])
+	state.order = _ints(data.get("order", []))
+	state.turn_index = int(data.get("turn_index", 0))
 	state.laps = int(data["laps"])
-	state.dice = int(data.get("dice", data["roll"]))
+	state.dice = int(data.get("dice", 0))
+	state.power_bonus = int(data.get("power_bonus", 0))
 	state.card_bonus = int(data.get("card_bonus", 0))
 	state.selected_card = int(data.get("selected_card", -1))
+	state.power_selected = bool(data.get("power_selected", false))
+	state.spin_due = bool(data.get("spin_due", false))
+	state.turn_lap = int(data.get("turn_lap", 1))
 	state.draw_pile = _ints(data.get("draw_pile", []))
 	state.discard_pile = _ints(data.get("discard_pile", []))
+	state.spin_pile = _ints(data.get("spin_pile", []))
+	state.spin_discard = _ints(data.get("spin_discard", []))
+	state.finishers = _ints(data.get("finishers", []))
+	state.retirees = _ints(data.get("retirees", []))
+	state._arrivals = int(data.get("arrivals", 0))
 	state._deck_rng.state = str(data.get("deck_rng", "0")).to_int()
 	return state
 

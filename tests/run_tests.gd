@@ -24,6 +24,13 @@ func _initialize() -> void:
 	_test_playing_a_card()
 	_test_reshuffle()
 	_test_cheats()
+	_test_turn_order()
+	_test_power()
+	_test_overtaking_cost()
+	_test_skids()
+	_test_spins()
+	_test_off_track()
+	_test_ruleset_defaults()
 	_test_console_commands()
 	_test_session_rolls_the_dice()
 	await _test_session_notifies_controllers()
@@ -57,8 +64,9 @@ func _game(track: Track, fuel := 10, count := 2, laps := 0) -> GameState:
 	return g
 
 
-func _roll(g: GameState, value: int) -> Array[Dictionary]:
-	return g.apply_action({"type": "roll", "player": g.current, "value": value})
+## Rolls `value`; a six also needs the off-track check roll (2 by default: stays on track).
+func _roll(g: GameState, value: int, check := 2) -> Array[Dictionary]:
+	return g.apply_action({"type": "roll", "player": g.current, "value": value, "check": check})
 
 
 func _move(g: GameState, steps: int) -> Array[Dictionary]:
@@ -168,7 +176,7 @@ func _test_events() -> void:
 	check(g.start() == [{"type": "turn_started", "player": 0}], "start announces player 0")
 	check(_roll(g, 2) == [{"type": "dice_rolled", "player": 0, "value": 2}], "roll event")
 	check(_move(g, 2) == [
-		{"type": "car_moved", "player": 0, "from": 0, "to": 2, "cost": 2, "costs": [1, 1]},
+		{"type": "car_moved", "player": 0, "from": 0, "to": 2, "cost": 2, "costs": [1, 1], "overtook": false},
 		{"type": "turn_started", "player": 1},
 	], "move then next turn")
 
@@ -196,8 +204,14 @@ func _test_finish() -> void:
 	var g := _game(_small_track(1), 50)
 	_roll(g, 4)
 	var events := _move(g, 4)
-	check(g.phase == GameState.Phase.OVER and g.winner == 0, "a full lap of a 1-lap race wins")
-	check(events.back() == {"type": "race_over", "winner": 0}, "race_over event")
+	check(g.winner == 0 and g.players[0].finished and g.players[0].place == 1, "a full lap of a 1-lap race wins")
+	check(events.has({"type": "player_finished", "player": 0, "place": 1}), "player_finished event")
+	check(g.phase == GameState.Phase.ROLL and g.current == 1, "the others race on")
+	check(g.cars_on(4) == 0, "a finished car takes no room")
+	_roll(g, 4)
+	events = _move(g, 4)
+	check(g.phase == GameState.Phase.OVER and g.players[1].place == 2, "the race ends when the last car finishes")
+	check(events.back() == {"type": "race_over", "winner": 0, "results": [0, 1]}, "race_over gives the results")
 	check(_roll(g, 1).is_empty(), "nothing is accepted after the race")
 
 
@@ -217,6 +231,17 @@ func _test_stranded() -> void:
 
 	var solo := _game(_small_track(), 0, 1)
 	check(solo.phase == GameState.Phase.OVER and solo.winner == -1, "race ends when nobody can move")
+	# Results: finishers in order, then those out of petrol, the last to retire first.
+	var r := _game(_small_track(1), 10, 3)
+	r.players[1].fuel = 0
+	r.players[2].fuel = 0
+	_roll(r, 1)
+	events = _move(r, 1)
+	check(r.retirees == [1, 2] and r.current == 0, "two players retire in turn order")
+	_roll(r, 3)
+	events = _move(r, 3)
+	check(events.back() == {"type": "race_over", "winner": 0, "results": [0, 2, 1]},
+		"the finisher, then the last to retire, then the first")
 
 
 func _test_save_and_load() -> void:
@@ -296,11 +321,12 @@ func _test_playing_a_card() -> void:
 	check(g.roll == 9 and g.dice == 2 and g.card_bonus == 7, "its value is added to the dice")
 	check(g.players[0].cards == [9] and g.discard_pile == [7], "it goes to the discard pile")
 	check(g.legal_steps().max() == 9, "the move can go up to dice + card")
-	# 0 Y, 1 R, 2 Y, 3 B: R, Y, B, Y costs 1 + 0 + 2 + 0 with a card (1 + 1 + 2 + 2 without).
-	check(g.move_cost(0, 4) == 3, "with a card the cost is the plain sum")
+	# 0 Y, 1 R, 2 Y, 3 B: the dice's R, Y cost 1 + 1, the card's B, Y their own 2 + 0.
+	check(g.move_cost(0, 4) == 4, "the dice squares carry the maximum, the card's pay their own colour")
+	check(g.move_cost(0, 2) == 2, "a move within the dice pays the usual rule")
 	check(g.apply_action({"type": "select_card", "player": 0, "card": 0}).is_empty(), "no marking after the roll")
 	events = _move(g, 4)
-	check(g.players[0].fuel == 7 and events[0]["costs"] == [1, 0, 2, 0], "the move is charged the plain sum")
+	check(g.players[0].fuel == 6 and events[0]["costs"] == [1, 1, 2, 0], "the move is charged that way")
 	check(g.card_bonus == 0 and g.selected_card == -1, "the card is spent")
 	_roll(g, 2)
 	_move(g, 2)
@@ -356,8 +382,189 @@ func _test_cheats() -> void:
 	g.apply_cheat({"type": "set_fuel", "player": 1, "fuel": 5})
 	check(not g.players[1].stranded, "petrol brings a stranded driver back")
 	events = g.apply_cheat({"type": "shift_car", "player": 0, "squares": 4})
-	check(g.phase == GameState.Phase.OVER and g.winner == 0, "moving past the line wins")
+	check(g.winner == 0 and g.players[0].finished and g.current == 1, "moving past the line finishes")
+	g.apply_cheat({"type": "shift_car", "player": 1, "squares": 4})
+	check(g.phase == GameState.Phase.OVER, "and when everyone has, the race is over")
 	check(g.apply_cheat({"type": "set_fuel", "player": 0, "fuel": 9}).is_empty(), "no cheats after the race")
+
+
+## A 10-square loop of the given colours and lanes, `laps` laps.
+func _ring(colors: String, lanes: String, laps := 3) -> Track:
+	var track := Track.ring(colors, lanes)
+	track.laps = laps
+	return track
+
+
+## Rolls `value` and moves `steps` (all of the roll by default) for whoever's turn it is.
+func _play(g: GameState, value: int, steps := -1) -> Array[Dictionary]:
+	var events := _roll(g, value)
+	if g.phase == GameState.Phase.MOVE:
+		events.append_array(_move(g, value if steps < 0 else steps))
+	return events
+
+
+func _test_turn_order() -> void:
+	var g := _game(_ring("YYYYYYYYYY", "3333333333"), 100, 3)
+	check(g.order == [0, 1, 2] and g.current == 0, "level on the grid: seat order")
+	_play(g, 1)
+	_play(g, 3)
+	_play(g, 2)
+	check(g.order == [1, 2, 0] and g.current == 1, "the next round starts with the leader")
+	_play(g, 1)  # 1 to 4
+	_play(g, 2)  # 2 to 4: level, arrived second
+	_play(g, 3)  # 0 to 4: level, arrived last
+	check(g.order == [1, 2, 0], "level cars go in the order they got there")
+	var powered := GameState.new()
+	powered.setup(_ring("YYYYYYYYYY", "3333333333"), [{"name": "A", "color": Color.WHITE, "power": 2},
+		{"name": "B", "color": Color.WHITE, "power": 5}], 100)
+	powered.start()
+	check(powered.players[1].progress == 5 and powered.players[0].progress == 2, "cars start on their power's square")
+	check(powered.current == 1, "the furthest car goes first")
+
+
+func _test_power() -> void:
+	var track := _ring("YYYYYYYYYY", "3333333333")
+	var g := GameState.new()
+	g.setup(track, [{"name": "A", "color": Color.WHITE, "power": 4}], 100)
+	g.start()
+	check(not g.power_ready(), "no power on lap 1")
+	check(g.apply_action({"type": "select_power", "player": 0, "on": true}).is_empty(), "so it cannot be chosen")
+	_play(g, 5)  # 4 to 9
+	_play(g, 3)  # 9 to 12: crosses into lap 2 on this turn
+	check(g.lap_of(0) == 2 and g.power_ready(), "the first turn that starts in lap 2 has the power ready")
+	var events := g.apply_action({"type": "select_power", "player": 0, "on": true})
+	check(events == [{"type": "power_selected", "player": 0, "on": true}], "the power is chosen")
+	events = _roll(g, 2)
+	check(events.has({"type": "power_used", "player": 0, "value": 4}) and g.roll == 6, "it adds to the dice")
+	_move(g, 6)
+	check(g.players[0].progress == 18 and not g.power_ready(), "used once, not again this lap")
+	_play(g, 1)
+	check(not g.power_ready(), "nor later in the lap")
+	_play(g, 1)  # 19 to 20: lap 3 starts on the next turn
+	check(g.power_ready(), "ready again on the next lap")
+	_play(g, 2)
+	check(not g.power_ready(), "left unused, it is lost for that lap")
+	# Power pays the running maximum, a card only its own colour.
+	var c := GameState.new()
+	c.setup(_ring("YRYYYYYYBY", "3333333333", 9), [{"name": "A", "color": Color.WHITE, "power": 3}], 100)
+	c.players[0].progress = 10
+	c.start()
+	c.players[0].cards.assign([7])
+	c.apply_action({"type": "select_power", "player": 0, "on": true})
+	c.apply_action({"type": "select_card", "player": 0, "card": 0})
+	_roll(c, 1)
+	# From 10: squares 11 R, 12..14 Y (dice + power: 1 1 1 1), 15..21: Y Y Y B Y Y R (card: own colour).
+	check(c.roll == 11 and c.step_costs(0, 11) == [1, 1, 1, 1, 0, 0, 0, 2, 0, 0, 1], "dice and power carry, the card does not")
+
+
+func _test_overtaking_cost() -> void:
+	# 0 Y, 1 R (two lanes), 2 Y, 3 B (two lanes), 4..9 Y.
+	var g := _game(_ring("YRYBYYYYYY", "1213111111"), 100, 2)
+	g.players[1].progress = 1
+	_roll(g, 3)
+	check(g.overtakes_on_colour(0, 3) and g.step_costs(0, 3) == [2, 2, 4], "passing a car on red doubles the move")
+	check(g.step_costs(0, 1) == [1], "drawing level is not passing")
+	var events := _move(g, 3)
+	check(events[0]["overtook"] and g.players[0].fuel == 92, "the doubled cost is charged")
+	var y := _game(_ring("YYYBYYYYYY", "1313111111"), 100, 2)
+	y.players[1].progress = 1
+	_roll(y, 3)
+	check(not y.overtakes_on_colour(0, 3) and y.move_cost(0, 3) == 2, "passing on yellow costs the usual")
+	var one := _game(_ring("YRYBYYYYYY", "1113111111"), 100, 2)
+	one.players[1].progress = 1
+	_roll(one, 3)
+	check(one.legal_steps().is_empty(), "a one-lane square cannot be passed")
+	var off := _game(_ring("YRYBYYYYYY", "1113111111"), 100, 2)
+	off.players[1].progress = 1
+	off.players[1].off_track = true
+	_roll(off, 3)
+	check(off.legal_steps() == [1, 2, 3] and off.move_cost(0, 3) == 4, "a car off track is passed anywhere, at no extra cost")
+
+
+func _test_skids() -> void:
+	var g := _game(_ring("YBBBBBYYYY", "3333333333"), 100, 1)
+	var events := _play(g, 3)  # B B B: 2 + 2 + 2
+	check(events.has({"type": "skid", "player": 0, "count": 1}), "a move of 6 cl is a skid")
+	events = _play(g, 2)
+	check(g.players[0].skids == 1 and not events.any(func(e: Dictionary) -> bool: return e["type"] == "skid"),
+		"4 cl is not")
+
+
+func _test_spins() -> void:
+	var g := _game(_ring("YYYYYYYYYY", "3333333333", 9), 100, 1)
+	check(g.spin_pile.size() == 25 and GameState.spin_deck_size() == 25, "the spin deck has 25 cards")
+	for value in GameState.SPIN_DECK:
+		check(g.spin_pile.count(value) == GameState.SPIN_DECK[value], "%d spin cards of %d" % [GameState.SPIN_DECK[value], value])
+	_play(g, 5)
+	_play(g, 1)
+	var events := _play(g, 1)
+	check(g.players[0].ones == 2 and not events.any(func(e: Dictionary) -> bool: return e["type"] == "spun"), "two ones: no spin")
+	g.spin_pile.assign([3])
+	events = _play(g, 1)
+	check(events.has({"type": "one_rolled", "player": 0, "count": 3}), "ones are counted")
+	check(events.has({"type": "spun", "player": 0, "card": 3, "from": 8, "to": 5}), "the third 1 moves, then spins back")
+	check(g.players[0].fuel == 100 and g.spin_discard == [3], "a spin costs no petrol; the card is discarded")
+	g.spin_pile.assign([3])
+	g.players[0].ones = 5
+	var b := _game(_ring("YYYYYYYYYY", "3313333333", 9), 100, 2)
+	b.players[1].progress = 2
+	b.players[0].progress = 3
+	b.players[0].ones = 2
+	b.order = [0, 1]
+	b.turn_index = 0
+	b.current = 0
+	b.spin_pile.assign([3])
+	events = _play(b, 1)
+	check(events.has({"type": "spun", "player": 0, "card": 3, "from": 4, "to": 3}), "a spin stops before a full one-lane square")
+	check(events.has({"type": "spin_reshuffled", "count": 0}) == false, "no reshuffle while cards are left")
+	var r := _game(_ring("YYYYYYYYYY", "3333333333", 9), 100, 1)
+	r.spin_discard.assign(r.spin_pile)
+	r.spin_pile.clear()
+	r.players[0].ones = 2
+	events = _play(r, 1)
+	check(events.has({"type": "spin_reshuffled", "count": 25}) and r.spin_pile.size() == 24, "an empty spin deck is reshuffled")
+
+
+func _test_off_track() -> void:
+	var g := _game(_ring("YYYYYYYYYY", "1111111111"), 100, 2)
+	check(_roll(g, 6, 0).is_empty(), "a six needs its check roll")
+	var events := _roll(g, 6, 1)
+	check(events.has({"type": "went_off_track", "player": 0, "check": 1}), "a check of 1 sends the car off track")
+	check(g.players[0].off_track and g.players[0].progress == 0 and g.current == 1, "it does not move; the turn passes")
+	check(g.players[0].sixes == 1, "the six still counts")
+	_play(g, 3)
+	check(g.order == [1, 0], "next round, the car off track goes after the one that passed")
+	_play(g, 2)
+	check(g.current == 0 and g.phase == GameState.Phase.MOVE and g.roll == 6, "then it moves the held six without rolling")
+	check(_roll(g, 4).is_empty(), "no roll on that turn")
+	_move(g, 4)
+	check(g.players[0].progress == 4 and not g.players[0].off_track, "back on track")
+	# The car that catches up with one off track goes first.
+	var c := _game(_ring("YYYYYYYYYY", "3333333333"), 100, 2)
+	_play(c, 2)
+	_play(c, 1)
+	check(c.order == [0, 1], "the leader goes first")
+	_roll(c, 6, 1)
+	_play(c, 1)
+	check(c.players[1].progress == 2 and c.order == [1, 0] and c.current == 1,
+		"level with the car off track: the one that caught up goes first")
+	_play(c, 1)
+	_move(c, 6)
+	check(c.players[0].progress == 8, "the held move is the six")
+	var held := _game(_ring("YYYYYYYYYY", "3333333333", 9), 100, 1)
+	held.players[0].cards.assign([7])
+	held.apply_action({"type": "select_card", "player": 0, "card": 0})
+	_roll(held, 6, 1)
+	check(held.phase == GameState.Phase.MOVE and held.roll == 13, "a card played with the six is held too")
+
+
+func _test_ruleset_defaults() -> void:
+	check(Track.ruleset_laps(64) == 4 and Track.ruleset_laps(79) == 3 and Track.ruleset_laps(50) == 5,
+		"laps closest to 250 squares")
+	check(Track.from_dict({"pieces": []}).laps >= 1, "a map without laps gets the ruleset's")
+	check(RaceConfig.new().start_fuel == 230, "the ruleset's 230 cl of petrol")
+	check(RaceConfig.MAX_SEATS == 8 and RaceConfig.DEFAULT_NAMES.size() == 8, "up to eight drivers")
+	check(RaceConfig.local_hot_seat(8).seats.size() == 8, "eight seats with default names")
 
 
 func _test_console_commands() -> void:
@@ -384,11 +591,12 @@ func _test_console_commands() -> void:
 	console.run("fuel 50", session)
 	console.run("fuel -8", session)
 	console.run("fuel +3 p2", session)
-	check(session.state.players[0].fuel == 42 and session.state.players[1].fuel == 123, "set, take and add petrol")
+	check(session.state.players[0].fuel == 42 and session.state.players[1].fuel == session.config.start_fuel + 3,
+		"set, take and add petrol")
 	check(console.run("move", session).begins_with("!"), "move needs a number")
-	console.run("dice 6 2", session)
+	console.run("dice 5 2", session)
 	session.submit({"type": "roll", "player": 0})
-	check(session.state.dice == 6 and session.forced_dice == [2], "dice forces the next rolls")
+	check(session.state.dice == 5 and session.forced_dice == [2], "dice forces the next rolls")
 	console.run("skip", session)
 	check(session.state.current == 1, "skip ends the turn")
 	session.submit({"type": "roll", "player": 1})

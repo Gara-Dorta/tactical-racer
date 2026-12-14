@@ -7,6 +7,8 @@ extends CanvasLayer
 ## message ids the controls translate themselves; text built from values goes through tr().
 
 signal roll_requested
+## The power button was clicked: add (or stop adding) the driver's power to the roll.
+signal power_requested
 ## A card in the hand was clicked (its index).
 signal card_clicked(index: int)
 signal menu_requested
@@ -22,11 +24,14 @@ var _fuel_label: Label
 var _fuel_bar: ProgressBar
 var _standings: VBoxContainer
 var _roll_button: Button
+var _power_button: Button
 var _dice_label: Label
 var _message: Label
 var _over: PanelContainer
 var _over_label: Label
 var _bonus_label: Label
+## The squares the bonus label shows.
+var _bonus := 0
 var hand: HandView
 ## The message refresh() last showed, put back when a move preview ends.
 var _turn_message := ""
@@ -83,17 +88,34 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	_fuel_bar.value = p.fuel
 	for child in _standings.get_children():
 		child.queue_free()
-	for i in state.players.size():
+	# Finishers first, then the race order, then those out of petrol.
+	var rows := state.finishers.duplicate()
+	rows.append_array(state.ranking())
+	for i in range(state.retirees.size() - 1, -1, -1):
+		rows.append(state.retirees[i])
+	for i in rows:
 		var other := state.players[i]
-		var status := tr("out of petrol") if other.stranded else tr("lap %d · %d cl") % [state.lap_of(i), other.fuel]
+		var status := tr("lap %d · %d cl") % [state.lap_of(i), other.fuel]
+		if other.finished:
+			status = tr("finished · place %d") % other.place
+		elif other.stranded:
+			status = tr("out of petrol")
+		elif other.off_track:
+			status = tr("off track") + " · " + status
+		if not other.finished and not other.stranded and other.skids > 0:
+			status += " · " + tr("skids: %d") % other.skids
 		if not other.cards.is_empty():
 			status += " · " + tr("cards: %d") % other.cards.size()
 		var driver := session.driver_name(i) + (" " + tr("(bot)") if session.is_bot(i) else "")
 		_standings.add_child(_player_row(other.color, driver, status, i == state.current))
 	_roll_button.disabled = not (can_act and state.phase == GameState.Phase.ROLL)
+	_power_button.visible = state.power_ready()
+	_power_button.disabled = not can_act
+	_power_button.button_pressed = state.power_selected
+	_power_button.text = tr("Power +%d") % p.power
 	hand.show_hand(state.current, p.cards, state.selected_card if state.phase == GameState.Phase.ROLL else -1,
 		can_act and state.phase == GameState.Phase.ROLL, p.sixes)
-	_set_bonus(state.card_bonus)
+	show_bonus(state.power_bonus + state.card_bonus)
 	_dice_label.text = "–" if state.phase == GameState.Phase.ROLL else str(state.dice)
 	_turn_message = _turn_text(state, human, current_name)
 	_message.text = _turn_message
@@ -107,6 +129,10 @@ func _turn_text(state: GameState, human: bool, current_name: String) -> String:
 			return tr("%s is thinking…") % current_name
 		if state.selected_card >= 0:
 			return tr("Card +%d ready: roll the dice  (Space)") % p.cards[state.selected_card]
+		if state.power_selected:
+			return tr("Power +%d ready: roll the dice  (Space)") % p.power
+		if state.power_ready():
+			return tr("First turn of the lap: add your power (+%d) to the roll, then roll  (Space)") % p.power
 		if not p.cards.is_empty():
 			return tr("Roll the dice  (Space), or click a card to add it first")
 		return tr("Roll the dice  (Space)")
@@ -116,8 +142,13 @@ func _turn_text(state: GameState, human: bool, current_name: String) -> String:
 		return tr("%s rolled %d and is picking a square…") % [current_name, state.roll]
 	var legal := state.legal_steps()
 	var text := tr("Rolled %d: click a lit square, or press 1-%d") % [state.roll, mini(legal.max(), GameState.DICE_SIDES)]
-	if state.card_bonus > 0:
-		text = tr("%d + card %d = %d: click a lit square. Each square costs only its own colour") \
+	if state.power_bonus > 0 and state.card_bonus > 0:
+		text = tr("%d + power %d + card %d = %d: click a lit square. The card's squares cost only their own colour") \
+			% [state.dice, state.power_bonus, state.card_bonus, state.roll]
+	elif state.power_bonus > 0:
+		text = tr("%d + power %d = %d: click a lit square") % [state.dice, state.power_bonus, state.roll]
+	elif state.card_bonus > 0:
+		text = tr("%d + card %d = %d: click a lit square. The card's squares cost only their own colour") \
 			% [state.dice, state.card_bonus, state.roll]
 	var affordable := state.affordable_steps()
 	if affordable < state.roll:
@@ -149,7 +180,7 @@ func animate_six(count: int) -> void:
 ## The marked card flies from the hand to the discard pile (`to` on screen, at `to_scale`); its
 ## value shows by the dice.
 func animate_play_card(index: int, value: int, to: Vector2, to_scale: float) -> void:
-	_set_bonus(value)
+	show_bonus(_bonus + value)
 	await hand.animate_play(index, value, to, to_scale)
 
 
@@ -161,7 +192,7 @@ func animate_draw_card(value: int, from: Vector2, from_scale: float) -> void:
 func animate_roll(value: int) -> void:
 	_roll_button.disabled = true
 	hand.lock()
-	_set_bonus(0)
+	show_bonus(0)
 	for i in 9:
 		_dice_label.text = str(randi_range(1, 6))
 		await get_tree().create_timer(0.05 + i * 0.01, false).timeout
@@ -229,6 +260,11 @@ func _build_dice_panel() -> void:
 	_bonus_label.add_theme_color_override("font_color", CardView.accent_of(10).darkened(0.2))
 	_bonus_label.visible = false
 	row.add_child(_bonus_label)
+	_power_button = UiKit.toggle("", func() -> void: power_requested.emit(), 150, false)
+	_power_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_power_button.tooltip_text = "Once a lap, from lap 2, on its first turn: add your starting power to the roll"
+	_power_button.visible = false
+	row.add_child(_power_button)
 	_roll_button = UiKit.button("Roll 1d6", func() -> void: roll_requested.emit(), 150, &"BigButton")
 	row.add_child(_roll_button)
 	panel.add_child(row)
@@ -288,6 +324,8 @@ func _build_game_over() -> void:
 	_over.add_child(box)
 
 
-func _set_bonus(bonus: int) -> void:
+## Shows the squares added to the dice (power and card), hidden when none.
+func show_bonus(bonus: int) -> void:
+	_bonus = bonus
 	_bonus_label.text = "+%d" % bonus
 	_bonus_label.visible = bonus > 0

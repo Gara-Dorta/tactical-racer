@@ -5,43 +5,43 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8-bit\n"
 
-#: cars/car_view.gd:243
+#: cars/car_view.gd:264
 msgid "Woohoo!"
 msgstr ""
 
-#: cars/car_view.gd:243
+#: cars/car_view.gd:264
 msgid "Yeehaw!"
 msgstr ""
 
-#: cars/car_view.gd:244
+#: cars/car_view.gd:265
 msgid "Wheee!"
 msgstr ""
 
-#: cars/car_view.gd:244
+#: cars/car_view.gd:265
 msgid "Ta-da!"
 msgstr ""
 
-#: cars/car_view.gd:245
+#: cars/car_view.gd:266
 msgid "See ya!"
 msgstr ""
 
-#: cars/car_view.gd:245
+#: cars/car_view.gd:266
 msgid "Beep beep!"
 msgstr ""
 
-#: cars/car_view.gd:281
+#: cars/car_view.gd:302
 msgid "Hey!"
 msgstr ""
 
-#: cars/car_view.gd:281
+#: cars/car_view.gd:302
 msgid "Rude!"
 msgstr ""
 
-#: cars/car_view.gd:281
+#: cars/car_view.gd:302
 msgid "Grrr!"
 msgstr ""
 
-#: cars/car_view.gd:281
+#: cars/car_view.gd:302
 msgid "No fair!"
 msgstr ""
 
@@ -61,47 +61,107 @@ msgstr ""
 msgid "Dotty Diesel"
 msgstr ""
 
-#: race/local_input.gd:77
-msgid "Move %d: %s = %d cl"
+#: game/race_config.gd:24
+msgid "Benny Bumper"
 msgstr ""
 
-#: race/race_presenter.gd:143
+#: game/race_config.gd:24
+msgid "Clara Clutch"
+msgstr ""
+
+#: game/race_config.gd:25
+msgid "Turbo Tilly"
+msgstr ""
+
+#: game/race_config.gd:25
+msgid "Max Muffler"
+msgstr ""
+
+#: race/race_presenter.gd:147
+msgid "%s adds their power: +%d squares"
+msgstr ""
+
+#: race/race_presenter.gd:160
+msgid "%s rolled a 1: a spin after this move!"
+msgstr ""
+
+#: race/race_presenter.gd:161
+msgid "%s rolled a 1 (%d of 3 towards a spin)"
+msgstr ""
+
+#: race/race_presenter.gd:164
+msgid "%s skids: %d of %d"
+msgstr ""
+
+#: race/race_presenter.gd:169
+msgid "%s goes off track! They move the six next turn"
+msgstr ""
+
+#: race/race_presenter.gd:176
+msgid "%s is back on track with a roll of %d"
+msgstr ""
+
+#: race/race_presenter.gd:179
+msgid "The spin deck is empty: shuffling it"
+msgstr ""
+
+#: race/race_presenter.gd:183
+msgid "%s spins and goes back %d squares"
+msgstr ""
+
+#: race/race_presenter.gd:189
+msgid "%s finishes in place %d!"
+msgstr ""
+
+#: race/race_presenter.gd:194
 msgid "The deck is empty: shuffling the discard pile"
 msgstr ""
 
-#: race/race_presenter.gd:150
+#: race/race_presenter.gd:201
 msgid "Console: %s moves %+d squares"
 msgstr ""
 
-#: race/race_presenter.gd:153
+#: race/race_presenter.gd:204
 msgid "Console: %s now has %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:156
+#: race/race_presenter.gd:207
 msgid "Console: %s has rolled %d sixes"
 msgstr ""
 
-#: race/race_presenter.gd:163
+#: race/race_presenter.gd:214
 msgid "%s is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:172
+#: race/race_presenter.gd:223
 msgid "%s is blocked by a full space and loses the turn"
 msgstr ""
 
-#: race/race_presenter.gd:177
+#: race/race_presenter.gd:228
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:178
+#: race/race_presenter.gd:229
 msgid "%s wins the %s!"
 msgstr ""
 
-#: race/race_presenter.gd:192
+#: race/race_presenter.gd:233
+msgid "%d. %s"
+msgstr ""
+
+#: race/race_presenter.gd:234
+msgid "%d. %s (out of petrol)"
+msgstr ""
+
+#: race/race_presenter.gd:253
+msgid "Move %d: %s = %d cl"
+msgstr ""
+
+#: race/race_presenter.gd:262
 msgid "Console: %s gets a +%d card"
 msgstr ""
 
-#: race/race_presenter.gd:193
+#: race/race_presenter.gd:263
 msgid "Another three sixes: %s draws a bonus card!"
 msgstr ""
 
@@ -137,7 +197,7 @@ msgstr ""
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:31 ui/hud.gd:278
+#: ui/exit_menu.gd:31 ui/hud.gd:322
 msgid "Back to setup"
 msgstr ""
 
@@ -149,6 +209,14 @@ msgstr ""
 msgid "Esc to resume"
 msgstr ""
 
+#: ui/hand_view.gd:30
+msgid "Every third six wins a card. Play it before rolling to add it to the dice."
+msgstr ""
+
+#: ui/hand_view.gd:32
+msgid "Sixes"
+msgstr ""
+
 #: ui/hud.gd:86
 msgid "%s's turn · Lap %d/%d"
 msgstr ""
@@ -157,75 +225,103 @@ msgstr ""
 msgid "Fuel · %d cl"
 msgstr ""
 
-#: ui/hud.gd:93
-msgid "out of petrol"
-msgstr ""
-
-#: ui/hud.gd:93
+#: ui/hud.gd:98
 msgid "lap %d · %d cl"
 msgstr ""
 
-#: ui/hud.gd:95
-msgid "cards: %d"
+#: ui/hud.gd:100
+msgid "finished · place %d"
 msgstr ""
 
-#: ui/hud.gd:96 ui/local_game_setup.gd:201
-msgid "(bot)"
+#: ui/hud.gd:102
+msgid "out of petrol"
+msgstr ""
+
+#: ui/hud.gd:104
+msgid "off track"
 msgstr ""
 
 #: ui/hud.gd:106
-msgid "%s is thinking…"
+msgid "skids: %d"
 msgstr ""
 
 #: ui/hud.gd:108
-msgid "Card +%d ready: roll the dice  (Space)"
+msgid "cards: %d"
 msgstr ""
 
-#: ui/hud.gd:110
-msgid "Roll the dice  (Space), or click a card to add it first"
-msgstr ""
-
-#: ui/hud.gd:112
-msgid "Roll the dice  (Space)"
+#: ui/hud.gd:109 ui/local_game_setup.gd:201
+msgid "(bot)"
 msgstr ""
 
 #: ui/hud.gd:115
+msgid "Power +%d"
+msgstr ""
+
+#: ui/hud.gd:129
+msgid "%s is thinking…"
+msgstr ""
+
+#: ui/hud.gd:131
+msgid "Card +%d ready: roll the dice  (Space)"
+msgstr ""
+
+#: ui/hud.gd:133
+msgid "Power +%d ready: roll the dice  (Space)"
+msgstr ""
+
+#: ui/hud.gd:135
+msgid "First turn of the lap: add your power (+%d) to the roll, then roll  (Space)"
+msgstr ""
+
+#: ui/hud.gd:137
+msgid "Roll the dice  (Space), or click a card to add it first"
+msgstr ""
+
+#: ui/hud.gd:138
+msgid "Roll the dice  (Space)"
+msgstr ""
+
+#: ui/hud.gd:142
 msgid "%s rolled %d and is picking a square…"
 msgstr ""
 
-#: ui/hud.gd:119
+#: ui/hud.gd:144
 msgid "Rolled %d: click a lit square, or press 1-%d"
 msgstr ""
 
-#: ui/hud.gd:121
-msgid "%d + card %d = %d: click a lit square. Each square costs only its own colour"
+#: ui/hud.gd:146
+msgid "%d + power %d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:124
+#: ui/hud.gd:149
+msgid "%d + power %d = %d: click a lit square"
+msgstr ""
+
+#: ui/hud.gd:151
+msgid "%d + card %d = %d: click a lit square. The card's squares cost only their own colour"
+msgstr ""
+
+#: ui/hud.gd:155
 msgid "(petrol for %d at most)"
 msgstr ""
 
-#: ui/hud.gd:172
+#: ui/hud.gd:227
 msgid "Menu (Esc)"
 msgstr ""
 
-#: ui/hud.gd:208
+#: ui/hud.gd:265
+msgid "Once a lap, from lap 2, on its first turn: add your starting power to the roll"
+msgstr ""
+
+#: ui/hud.gd:268
 msgid "Roll 1d6"
 msgstr ""
 
-#: ui/hud.gd:228
-msgid "Every third six wins a card. Play it before rolling to add it to the dice."
-msgstr ""
-
-#: ui/hud.gd:230
-msgid "Sixes"
-msgstr ""
-
-#: ui/hud.gd:260
+#: ui/hud.gd:304
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: reset"
 msgstr ""
 
-#: ui/hud.gd:277
+#: ui/hud.gd:321
 msgid "Race again"
 msgstr ""
 

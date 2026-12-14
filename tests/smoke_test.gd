@@ -96,16 +96,18 @@ func _test_racing(race: Race) -> void:
 			break
 		await _settle(race)
 		var player := session.state.current
-		race.input.roll()
-		await _settle(race)
-		if session.state.phase != GameState.Phase.MOVE:
-			check(session.state.current != player, "a roll with no move (blocked) passes the turn")
+		if session.state.phase == GameState.Phase.ROLL:  # not when back on track with a held roll
+			race.input.roll()
+			await _settle(race)
+		if session.state.phase != GameState.Phase.MOVE or session.state.current != player:
+			check(session.state.current != player, "a roll with no move (blocked, off track) passes the turn")
 			blocked += 1
 			continue
 		race.input.move(session.state.legal_steps().max())
 		moved += 1
 	await _settle(race)
-	check(moved + blocked == TURNS and session.action_log.size() == TURNS * 2 - blocked, "%d turns played" % TURNS)
+	var moves := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "move").size()
+	check(moved + blocked == TURNS and moves == moved, "%d turns played" % TURNS)
 	# No two cars ever share a lane: every car stands on its own spot.
 	var spots := race.presenter.cars.map(func(c: CarView) -> Vector3: return c.position.snapped(Vector3.ONE * 0.05))
 	for i in spots.size():
@@ -213,9 +215,12 @@ func _test_bot_race(race: Race) -> void:
 	for seat in config.seats:
 		seat["controller"] = RaceConfig.CONTROLLER_BOT
 	var session := race.start_race(config)
-	var blocked := [0]
+	# Rolls that make no move (blocked, off track) and moves with no roll (back on track).
+	var counts := {"player_blocked": 0, "went_off_track": 0, "back_on_track": 0}
 	session.events_applied.connect(func(events: Array[Dictionary]) -> void:
-		blocked[0] += events.filter(func(e: Dictionary) -> bool: return e["type"] == "player_blocked").size())
+		for e in events:
+			if counts.has(e["type"]):
+				counts[e["type"]] += 1)
 	var frames := 0
 	while session.state.phase != GameState.Phase.OVER and frames < 60000:
 		await process_frame
@@ -224,7 +229,10 @@ func _test_bot_race(race: Race) -> void:
 	check(session.state.winner >= 0, "a bot wins (nobody strands themselves)")
 	var rolls := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "roll").size()
 	var moves := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "move").size()
-	check(rolls == moves + blocked[0], "every bot roll is followed by a move, unless blocked")
+	check(rolls + counts["back_on_track"] == moves + counts["player_blocked"] + counts["went_off_track"],
+		"every bot roll is followed by a move, unless blocked or off track")
+	check(session.state.players.all(func(p: GameState.PlayerState) -> bool: return p.finished or p.stranded),
+		"the race ends once every car has finished or is out of petrol")
 
 
 func _settle(race: Race) -> void:

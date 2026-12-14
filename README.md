@@ -21,16 +21,27 @@ new circuit are placeholders for now. Esc or the Menu button pauses with Resume,
 Back to setup and Quit game.
 
 Circuits are roads of straights and curves of any angle, cut into spaces. Each space has a cost
-colour (a painted pad) and room for 1, 2 or 3 cars, shown by its dashed lane lines. A full space
-can be neither entered nor passed, so a move stops before it; a roll that leaves no move at all
-loses the turn. Every car fits on the starting grid, and a car out of petrol is pushed off the
-road so it blocks nobody.
+colour (a painted pad) and room for 1, 2 or 3 cars, shown by its dashed lane lines; the 2- and
+3-lane spaces are the overtaking spaces. A full space can be neither entered nor passed, so a move
+stops before it; a roll that leaves no move at all loses the turn. Every car fits on the starting
+grid, and a car out of petrol, finished or off track is moved off the road so it blocks nobody.
+
+The rules follow [`docs/ruleset.md`](docs/ruleset.md): up to 8 drivers with 230 cl of petrol
+each, and by default the lap count closest to 250 spaces. Each round the race leader moves first
+(level cars in the order they got there). A move pays the most expensive colour entered so far
+on every square; passing a car on a red or blue square doubles it, and a move of 6 cl or more is
+a skid. A car moves only as far as its petrol pays for and retires when it cannot afford the next
+square. From lap 2, on the first turn of each lap, a driver may add their starting power to the
+roll (the Power button). Every third 1 rolled spins the car back by a card from a spin deck (eight
+3s, seven 2s, seven 1s, three 0s). After every six a check die is rolled: on a 1 the car goes off
+track, misses the turn and moves the six on its next one. The race runs until every car has
+finished or retired.
 
 Bonus cards: every third six a driver rolls (the 3rd, 6th, 9th, ... with no limit) wins the top
 card of a shared deck of 29 (eight 10s and seven each of 9, 8 and 7). The card goes to the
 driver's hand at the bottom of the screen. Before rolling, click a card to mark it (click again
-to unmark); the roll then adds its value to the dice, and that move costs the plain sum of each
-square's own cost instead of the usual carry-over rule. Played cards go on the discard pile,
+to unmark); the roll then adds its value to the dice, and the card's squares (after the dice's)
+cost only their own colour instead of the usual carry-over rule. Played cards go on the discard pile,
 which is shuffled back into the deck when the deck runs out. The deck and discard pile are stacks
 of cards on a felt mat in the infield (where the map's `card_piles` entry says, or else a free
 spot); the dice meter beside the hand counts sixes towards the next card. Bots
@@ -41,7 +52,7 @@ the wheel or +/- zooms, right-drag, WASD or the arrows pan, Q/E turn 45°, R sna
 isometric view. Keys are input actions in the project settings.
 
 Console: Ctrl+Shift+T (the `console` input action) drops down a terminal for cheats and fixes;
-Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player is `p1`..`p6`,
+Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player is `p1`..`p8`,
 `me` (whoever's turn it is, the default) or the start of a driver's name.
 
 | Command | Does |

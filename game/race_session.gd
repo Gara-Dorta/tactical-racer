@@ -3,8 +3,8 @@ extends RefCounted
 ## Runs one race: owns the rules (GameState), the seats' controllers and the dice.
 ##
 ## It is the authority. Seats only ask: {"type": "roll", "player": p} is answered by the
-## session rolling the dice itself, so an online host can run this and clients never pick
-## their own numbers. Every accepted action is applied and its events are broadcast through
+## session rolling the dice itself (and, after a six, the off-track check roll), so an online
+## host can run this and clients never pick their own numbers. Every accepted action is applied and its events are broadcast through
 ## `events_applied`, which the presentation plays back.
 
 signal events_applied(events: Array[Dictionary])
@@ -43,7 +43,10 @@ func start() -> void:
 func submit(action: Dictionary) -> bool:
 	var accepted := action.duplicate()
 	if accepted.get("type") == "roll":
-		accepted["value"] = forced_dice.pop_front() if not forced_dice.is_empty() else roll_dice.call()
+		accepted["value"] = _next_dice()
+		accepted.erase("check")
+		if accepted["value"] == GameState.DICE_SIDES:
+			accepted["check"] = _next_dice()
 	var events := state.apply_action(accepted)
 	if events.is_empty():
 		return false
@@ -69,6 +72,10 @@ func cheat(command: Dictionary) -> bool:
 	return true
 
 
+func _next_dice() -> int:
+	return forced_dice.pop_front() if not forced_dice.is_empty() else roll_dice.call()
+
+
 func is_local_human(player: int) -> bool:
 	return controllers[player].is_local_human()
 
@@ -90,7 +97,7 @@ func _broadcast(events: Array[Dictionary]) -> void:
 		match event["type"]:
 			"turn_started":
 				controllers[event["player"]].on_turn_started.call_deferred(state, event["player"])
-			"dice_rolled":
+			"dice_rolled", "back_on_track":
 				controllers[event["player"]].on_dice_rolled.call_deferred(state, event["player"], event["value"])
 
 

@@ -7,7 +7,7 @@ extends Resource
 const CONTROLLER_LOCAL_HUMAN := "local_human"
 const CONTROLLER_BOT := "bot"
 
-const MAX_SEATS := 4
+const MAX_SEATS := 8
 ## Car paint and helmet pairs a driver can pick from.
 const LIVERIES := [
 	{"color": Color("ff5a4e"), "helmet": Color("ffd23f")},
@@ -21,11 +21,13 @@ const LIVERIES := [
 ]
 ## Stored in English; screens show them through tr(), so each language has its own (see
 ## locale/). A name the player typed is not a message id and shows as typed.
-const DEFAULT_NAMES := ["Rusty Gasket", "Penny Pitstop", "Vroom Vroomski", "Dotty Diesel"]
+const DEFAULT_NAMES := ["Rusty Gasket", "Penny Pitstop", "Vroom Vroomski", "Dotty Diesel",
+	"Benny Bumper", "Clara Clutch", "Turbo Tilly", "Max Muffler"]
 const SAVE_PATH := "user://last_race.tres"
 
 @export_file("*.json") var map_path := "res://maps/cliffside.json"
-@export var start_fuel := 120
+## The ruleset's allowance: 230 cl.
+@export var start_fuel := 230
 ## 0 keeps the map's own lap count.
 @export var laps := 0
 ## One entry per seat: {"name", "color", "helmet", "controller"}.

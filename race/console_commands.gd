@@ -3,11 +3,11 @@ extends RefCounted
 ## The developer console's commands: cheats and fixes typed as text, turned into
 ## RaceSession.cheat() calls (or forced dice). run() returns the reply to print.
 ##
-## A player is named by p1..p6 (seat number), "me" (whoever's turn it is) or the start of a
+## A player is named by p1..p8 (seat number), "me" (whoever's turn it is) or the start of a
 ## driver's name ("rusty", "penny"). Leaving the player out means "me".
 ## The console is a developer tool, so its text is English only.
 
-const HELP := """Commands (player: p1..p6, me, or the start of a name; default me):
+const HELP := """Commands (player: p1..p8, me, or the start of a name; default me):
   card [7-10] [player]    give a card: the top of the deck, or one of that value
   move <n> [player]       move a car n squares (negative goes back), no petrol used
   fuel <n|+n|-n> [player] set petrol, or add / take some

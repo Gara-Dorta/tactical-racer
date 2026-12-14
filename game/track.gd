@@ -20,7 +20,11 @@ const COLOR_CODES := {"Y": SquareColor.YELLOW, "R": SquareColor.RED, "B": Square
 const CLOSE_DISTANCE := 0.02
 const CLOSE_ANGLE := 0.01
 
+## The ruleset's race length, in spaces: the default lap count comes closest to it.
+const RACE_SPACES := 250
+
 var name: String = "Unnamed circuit"
+## Laps of a race here: the map's "laps", else the count closest to RACE_SPACES.
 var laps: int = 3
 var colors: Array[int] = []
 ## Cars that fit on each space (1..3).
@@ -72,7 +76,6 @@ static func load_json(file: String) -> Track:
 static func from_dict(data: Dictionary) -> Track:
 	var track := Track.new()
 	track.name = str(data.get("name", track.name))
-	track.laps = int(data.get("laps", track.laps))
 	track.props = data.get("props", [])
 	track.card_piles = data.get("card_piles", {})
 	track.theme = str(data.get("theme", track.theme))
@@ -80,7 +83,13 @@ static func from_dict(data: Dictionary) -> Track:
 	track._start = Vector2(float(start.get("x", 0.0)), float(start.get("z", 0.0)))
 	track._start_heading = deg_to_rad(float(start.get("heading", 0.0)))
 	track._build_pieces(data.get("pieces", []))
+	track.laps = int(data.get("laps", ruleset_laps(track.size())))
 	return track
+
+
+## Laps whose total is closest to RACE_SPACES (at least 1).
+static func ruleset_laps(spaces: int) -> int:
+	return maxi(1, roundi(float(RACE_SPACES) / maxi(spaces, 1)))
 
 
 ## A circle of `colors.length()` equal curves, one space each, for tests and quick setups.
