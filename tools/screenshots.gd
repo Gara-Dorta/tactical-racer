@@ -7,12 +7,12 @@ extends SceneTree
 ##   ... -- lang:es setup circuit           (another language; images get it as a prefix)
 ## Views: setup (title screen), settings, circuit, drivers, options (the local game steps), board,
 ## markers (close-up of the move markers), cards (a hand with a card marked) and card_draw
-## (a bonus card being revealed), piles (close-up of the deck and discard pile on the board), exit,
+## (a bonus card being revealed), piles (close-up of the deck and discard pile on the board), console, exit,
 ## orbit, car, props (one image per prop type). No names = all views.
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "board", "markers", "cards", "card_draw", "piles", "exit", "orbit", "car", "props"]
+const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "board", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -68,6 +68,14 @@ func _run() -> void:
 		await _frames(10)
 	if views.has("cards") or views.has("card_draw") or views.has("piles"):
 		await _show_cards(views)
+	if views.has("console"):
+		race.console.open()
+		for line in ["players", "card 9 p2", "move 3 penny", "fuel +20", "teleport"]:
+			race.console.execute(line)
+		await _settle()
+		await _frames(20)
+		await _save("console")
+		race.console.close()
 	if views.has("exit"):
 		race.exit_menu.open()
 		await _frames(5)

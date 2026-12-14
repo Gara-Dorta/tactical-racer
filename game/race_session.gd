@@ -17,6 +17,8 @@ var controllers: Array[PlayerController] = []
 var roll_dice: Callable
 ## Every accepted action, in order, with the dice values filled in: enough to replay the race.
 var action_log: Array[Dictionary] = []
+## Dice values to use for the next rolls, in order, before going back to random (console cheat).
+var forced_dice: Array[int] = []
 var _rng := RandomNumberGenerator.new()
 
 
@@ -41,11 +43,27 @@ func start() -> void:
 func submit(action: Dictionary) -> bool:
 	var accepted := action.duplicate()
 	if accepted.get("type") == "roll":
-		accepted["value"] = roll_dice.call()
+		accepted["value"] = forced_dice.pop_front() if not forced_dice.is_empty() else roll_dice.call()
 	var events := state.apply_action(accepted)
 	if events.is_empty():
 		return false
 	action_log.append(accepted)
+	_broadcast(events)
+	return true
+
+
+## Applies a cheat or fix from the developer console (see GameState.apply_cheat). It is logged
+## like an action, so a replay ends in the same state. Returns false when it is refused.
+func cheat(command: Dictionary) -> bool:
+	var events := state.apply_cheat(command)
+	if events.is_empty():
+		return false
+	var logged := command.duplicate()
+	logged["cheat"] = logged["type"]
+	logged["type"] = "cheat"
+	action_log.append(logged)
+	for event in events:
+		event["cheat"] = true
 	_broadcast(events)
 	return true
 

@@ -106,7 +106,8 @@ func zoom_step(dir: int) -> void:
 
 func _process(delta: float) -> void:
 	var pan := Input.get_vector(&"camera_pan_left", &"camera_pan_right", &"camera_pan_forward", &"camera_pan_back")
-	if pan != Vector2.ZERO:
+	# Keys typed into a text box (the console, a driver's name) are not for the camera.
+	if pan != Vector2.ZERO and not get_viewport().gui_get_focus_owner() is LineEdit:
 		_pan_by(pan * _zoom * 0.8 * delta)
 	_apply(1.0 - exp(-SMOOTHING * delta))
 

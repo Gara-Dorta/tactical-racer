@@ -16,6 +16,7 @@ var setup_menu: SetupMenu
 var exit_menu: ExitMenu
 var presenter: RacePresenter
 var input: LocalInput
+var console: DevConsole
 
 ## The setup the menu opens with. app/boot.gd passes the last race; otherwise the defaults.
 var initial_config := RaceConfig.new()
@@ -45,6 +46,9 @@ func _ready() -> void:
 	add_child(setup_menu)
 	exit_menu = ExitMenu.new()
 	add_child(exit_menu)
+	console = DevConsole.new(func() -> RaceSession: return session)
+	console.name = "DevConsole"
+	add_child(console)
 	hud.roll_requested.connect(input.roll)
 	hud.card_clicked.connect(input.toggle_card)
 	hud.menu_requested.connect(exit_menu.open)

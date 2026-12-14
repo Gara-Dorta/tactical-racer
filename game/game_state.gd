@@ -13,10 +13,11 @@ extends RefCounted
 ##   {"type": "card_played", "player": p, "card": i, "value": v}   (the card marked before rolling)
 ##   {"type": "six_rolled", "player": p, "count": sixes so far}
 ##   {"type": "deck_reshuffled", "count": n}   (the discard pile becomes the deck)
-##   {"type": "card_drawn", "player": p, "value": v}
+##   {"type": "card_drawn", "player": p, "value": v, "source": "deck" | "discard" | "new"}
 ##   {"type": "car_moved", "player": p, "from": a, "to": b, "cost": c, "costs": [per square]}
 ##   {"type": "player_stranded", "player": p}
 ##   {"type": "race_over", "winner": p}     (winner -1: every car ran out of petrol)
+## Cheats and fixes (the developer console) go through apply_cheat() instead; see there.
 ## Actions and events are plain data, so they can be logged, replayed or sent over a network.
 ## to_dict() / from_dict() save and restore the whole state.
 ##
@@ -200,9 +201,11 @@ func _roll(value: int, events: Array[Dictionary]) -> void:
 			_draw_card(events)
 
 
-## Gives the current player the top card, shuffling the discard pile in first if the deck is
-## empty. Nothing happens when every card is in someone's hand.
-func _draw_card(events: Array[Dictionary]) -> void:
+## Gives `player` (default: the current one) the top card, shuffling the discard pile in first
+## if the deck is empty. Nothing happens when every card is in someone's hand.
+func _draw_card(events: Array[Dictionary], player := -1) -> void:
+	if player < 0:
+		player = current
 	if draw_pile.is_empty() and not discard_pile.is_empty():
 		draw_pile = discard_pile.duplicate()
 		discard_pile.clear()
@@ -211,8 +214,75 @@ func _draw_card(events: Array[Dictionary]) -> void:
 	if draw_pile.is_empty():
 		return
 	var value: int = draw_pile.pop_back()
-	players[current].cards.append(value)
-	events.append({"type": "card_drawn", "player": current, "value": value})
+	players[player].cards.append(value)
+	events.append({"type": "card_drawn", "player": player, "value": value, "source": "deck"})
+
+
+## Applies a cheat or fix from the developer console, for any player and outside the turn
+## order. Returns the events, or an empty array when it is refused (bad values, race over):
+##   {"type": "give_card", "player": p, "value": 7..10, or 0 for the top of the deck}
+##       Takes that card from the deck, else the discard pile, else makes a new one.
+##   {"type": "shift_car", "player": p, "squares": n}   n < 0 goes back (not past the start)
+##   {"type": "set_fuel", "player": p, "fuel": n}
+##   {"type": "set_sixes", "player": p, "sixes": n}
+##   {"type": "skip_turn"}   the current player's turn ends where it stands
+## Events: card_drawn, deck_reshuffled, car_shifted {player, from, to}, fuel_set {player, fuel},
+## sixes_set {player, sixes}, turn_started, player_stranded, race_over.
+func apply_cheat(cheat: Dictionary) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	if phase == Phase.OVER:
+		return events
+	var player := int(cheat.get("player", current))
+	if player < 0 or player >= players.size():
+		return events
+	var p := players[player]
+	match str(cheat.get("type", "")):
+		"give_card":
+			var value := int(cheat.get("value", 0))
+			if value == 0:
+				_draw_card(events, player)
+			elif DECK.has(value):
+				var source := "new"
+				if draw_pile.has(value):
+					draw_pile.erase(value)
+					source = "deck"
+				elif discard_pile.has(value):
+					discard_pile.erase(value)
+					source = "discard"
+				p.cards.append(value)
+				events.append({"type": "card_drawn", "player": player, "value": value, "source": source})
+		"shift_car":
+			var from := p.progress
+			p.progress = maxi(p.progress + int(cheat.get("squares", 0)), 0)
+			if p.progress == from:
+				return events
+			events.append({"type": "car_shifted", "player": player, "from": from, "to": p.progress})
+			_unstrand(player)
+			if p.progress >= race_length():
+				winner = player
+				phase = Phase.OVER
+				events.append({"type": "race_over", "winner": player})
+		"set_fuel":
+			p.fuel = maxi(int(cheat.get("fuel", p.fuel)), 0)
+			events.append({"type": "fuel_set", "player": player, "fuel": p.fuel})
+			_unstrand(player)
+		"set_sixes":
+			p.sixes = maxi(int(cheat.get("sixes", p.sixes)), 0)
+			events.append({"type": "sixes_set", "player": player, "sixes": p.sixes})
+		"skip_turn":
+			roll = 0
+			dice = 0
+			card_bonus = 0
+			selected_card = -1
+			phase = Phase.ROLL
+			_advance_to_next_player(events)
+	return events
+
+
+## A stranded player who can afford the next square again is back in the race.
+func _unstrand(player: int) -> void:
+	if players[player].stranded and move_cost(player, 1) <= players[player].fuel:
+		players[player].stranded = false
 
 
 ## Fisher-Yates with the state's own generator, so shuffles are reproducible.

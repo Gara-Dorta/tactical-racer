@@ -29,6 +29,7 @@ func _run() -> void:
 	await _test_setup_menu(race)
 	await _test_racing(race)
 	await _test_cards(race)
+	await _test_console(race)
 	await _test_exit_menu(race)
 	await _test_bot_race(race)
 	await _test_spanish(race)
@@ -141,6 +142,41 @@ func _test_cards(race: Race) -> void:
 	race.input.move(session.state.legal_steps().max())
 	await _settle(race)
 	check(p.progress == 3 + 2 + value, "the car moves dice + card")
+
+
+## Ctrl+Shift+T opens the console; commands change the race and the board follows.
+func _test_console(race: Race) -> void:
+	var session := race.start_race(RaceConfig.local_hot_seat(2))
+	await _settle(race)
+	var console := race.console
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_T
+	key.ctrl_pressed = true
+	key.shift_pressed = true
+	key.pressed = true
+	Input.parse_input_event(key)
+	await process_frame
+	await process_frame
+	check(console.visible, "Ctrl+Shift+T opens the console")
+	console.execute("card 10")
+	console.execute("move 4 p2")
+	console.execute("fuel 7")
+	await _settle(race)
+	check(session.state.players[0].cards.has(10) and race.hud._hand.get_child_count() == 1, "the card is in my hand")
+	check(session.state.players[1].progress == 4, "the other car moved")
+	var car: CarView = race.presenter.cars[1]
+	check(car.position.distance_to(race.presenter.car_spot(1, 4)) < 0.05, "and its model is on its new square")
+	check(race.hud._fuel_label.text.contains("7"), "the HUD shows the new petrol")
+	check(console.log_view.get_parsed_text().contains("gets a +10 card"), "the console replies")
+	console.execute("bogus")
+	check(console.log_view.get_parsed_text().contains("Unknown command"), "and reports errors")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	Input.parse_input_event(esc)
+	await process_frame
+	await process_frame
+	check(not console.visible and not race.exit_menu.visible, "Esc closes the console, not into the pause menu")
 
 
 func _test_exit_menu(race: Race) -> void:

@@ -31,6 +31,22 @@ Controls: Space rolls, click a card in the hand to play it with the roll, click 
 the wheel or +/- zooms, right-drag, WASD or the arrows pan, Q/E turn 45°, R snaps back to the
 isometric view. Keys are input actions in the project settings.
 
+Console: Ctrl+Shift+T (the `console` input action) drops down a terminal for cheats and fixes;
+Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player is `p1`..`p6`,
+`me` (whoever's turn it is, the default) or the start of a driver's name.
+
+| Command | Does |
+| --- | --- |
+| `card [7-10] [player]` | gives the top card of the deck, or a card of that value |
+| `move <n> [player]` | moves a car n squares, back if negative, without using petrol |
+| `fuel <n\|+n\|-n> [player]` | sets petrol, or adds or takes some |
+| `sixes <n> [player]` | sets how many sixes a driver has rolled |
+| `dice <n> [n ...]` | the next rolls come out as these values |
+| `skip` | ends the current turn |
+| `players`, `piles`, `clear`, `help` | lists drivers, shows the piles, clears, lists commands |
+
+Cheats go through `RaceSession.cheat()`, so they are logged and animated like the rest of the race.
+
 ## Tests and tools
 
 ```sh
@@ -80,7 +96,8 @@ players run `./tactical-racer.x86_64`.
   (weighs squares gained against petrol left, and waits for the screen to catch up before
   acting); online peers will subclass `PlayerController` and submit the same actions.
 - `race/`: the race scene. `race.gd` composes everything, `RacePresenter` plays events back as
-  animations, `LocalInput` turns mouse and keys into actions for the local player.
+  animations, `LocalInput` turns mouse and keys into actions for the local player, `ConsoleCommands` turns
+  console lines into cheats (the console itself is `ui/DevConsole`).
 - `board/`: the board generated from the map (a plateau whose look comes from the map's theme,
   and `CardPilesView`, the bonus card deck and discard pile),
   and `props/`, one file per prop type.

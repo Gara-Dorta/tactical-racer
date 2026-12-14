@@ -30,21 +30,37 @@ msgstr "Mover %d: %s = %d cl"
 msgid "The deck is empty: shuffling the discard pile"
 msgstr "El mazo está vacío: se barajan los descartes"
 
-#: race/race_presenter.gd:118
-msgid "Another three sixes: %s draws a bonus card!"
-msgstr "¡Otros tres seises: %s roba una carta extra!"
+#: race/race_presenter.gd:122
+msgid "Console: %s moves %+d squares"
+msgstr "Consola: %s se mueve %+d casillas"
 
-#: race/race_presenter.gd:127
+#: race/race_presenter.gd:125
+msgid "Console: %s now has %d cl"
+msgstr "Consola: %s tiene ahora %d cl"
+
+#: race/race_presenter.gd:128
+msgid "Console: %s has rolled %d sixes"
+msgstr "Consola: %s lleva %d seises"
+
+#: race/race_presenter.gd:134
 msgid "%s is out of petrol!"
 msgstr "¡%s se ha quedado sin gasolina!"
 
-#: race/race_presenter.gd:132
+#: race/race_presenter.gd:139
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr "Nadie llegó a la meta. ¡Todos se han quedado sin gasolina!"
 
-#: race/race_presenter.gd:133
+#: race/race_presenter.gd:140
 msgid "%s wins the %s!"
 msgstr "¡%s gana la carrera en %s!"
+
+#: race/race_presenter.gd:154
+msgid "Console: %s gets a +%d card"
+msgstr "Consola: %s recibe una carta +%d"
+
+#: race/race_presenter.gd:155
+msgid "Another three sixes: %s draws a bonus card!"
+msgstr "¡Otros tres seises: %s roba una carta extra!"
 
 #: ui/drivers_step.gd:10
 msgid "Human (this computer)"
