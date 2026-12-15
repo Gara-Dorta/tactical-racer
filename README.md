@@ -69,8 +69,11 @@ spot); the dice meter beside the hand counts sixes towards the next card. Bots
 play their best card as soon as they have one.
 
 Controls: Space, the Roll button or a click on the die rolls; click a card in the hand to play it with the roll, click a lit square (or press 1-6) to move. Left-drag orbits the camera,
-the wheel or +/- zooms, right-drag, WASD or the arrows pan, Q/E turn 45°, R snaps back to the
-isometric view. Keys are input actions in the project settings.
+the wheel or +/- zooms, right-drag, WASD or the arrows pan, Q/E turn 45°. In a race the camera
+follows the car whose turn it is (or whichever car is acting) until you pan away; R switches
+between following and the whole circuit. The minimap under the standings shows every car and
+the patch of ground on screen; click or drag on it to look there. Keys are input actions in the
+project settings.
 
 Console: Ctrl+Shift+T (the `console` input action) drops down a terminal for cheats and fixes;
 Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player is `p1`..`p8`,
@@ -165,7 +168,7 @@ players run `./tactical-racer.x86_64`.
 - `board/`: the board generated from the map (a plateau whose look comes from the map's theme,
   and `CardPilesView`, the bonus card deck and discard pile),
   and `props/`, one file per prop type.
-- `cars/`, `camera/`: the bobblehead car and the orbit camera.
+- `cars/`, `camera/`: the bobblehead car and the orbit camera (which follows the car the presenter focuses on).
 - `art/`: `Palette` (every colour), `BoardTheme` (a setting's ground, cliffs, sky and sun),
   `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
 - `ui/`: the in-race HUD (with `HandView`, the bonus card hand and its card animations; `CardView` and

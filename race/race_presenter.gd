@@ -5,6 +5,8 @@ extends Node
 ## While `busy`, local input is ignored.
 
 signal idle
+## The car the action is about changed (null when the race is cleared): the camera follows it.
+signal focus_changed(car: CarView)
 
 ## Starting grid: cars per row, and how far through the first space each row stands.
 const GRID_COLUMNS := 3
@@ -75,8 +77,13 @@ func begin(p_session: RaceSession) -> void:
 		cars.append(car)
 	board.card_piles.show_piles(session.state.draw_pile.size(), session.state.discard_pile)
 	board.card_piles.show_spin_piles(session.state.spin_pile.size(), session.state.spin_discard)
+	var colors: Array[Color] = []
+	for seat: Dictionary in session.config.seats:
+		colors.append(seat["color"])
+	hud.minimap.show_race(board, cars, colors)
 	hud.set_fuel_capacity(session.config.start_fuel)
 	hud.show_game()
+	focus_changed.emit(cars[session.state.current])
 
 
 func clear() -> void:
@@ -91,6 +98,7 @@ func clear() -> void:
 	_queue.clear()
 	board.clear_options()
 	board.card_piles.reset()
+	focus_changed.emit(null)
 
 
 ## Returns once everything queued so far has been shown (straight away when nothing is).
@@ -161,6 +169,9 @@ func _play() -> void:
 ## Plays one event. Per-car view state set here must also be rebuilt from the state in begin().
 func _show(event: Dictionary) -> void:
 	var state := session.state
+	var about: int = event.get("player", -1)
+	if about >= 0 and about < cars.size():
+		focus_changed.emit(cars[about])
 	match event["type"]:
 		"grid_formed":
 			refresh_view(false)

@@ -47,9 +47,11 @@ func _ready() -> void:
 	_show_map(initial_config.map_path)
 	hud = Hud.new()
 	add_child(hud)
+	hud.minimap.rig = rig
 	presenter = RacePresenter.new(board, hud)
 	presenter.name = "Presenter"
 	add_child(presenter)
+	presenter.focus_changed.connect(rig.follow)
 	input = LocalInput.new(presenter, rig)
 	input.name = "LocalInput"
 	add_child(input)
@@ -121,8 +123,8 @@ func _begin_session(config: RaceConfig, saved_state: Dictionary) -> void:
 	exit_menu.enabled = true
 	session = RaceSession.new(config, track, saved_state)
 	session.events_applied.connect(func(_events: Array[Dictionary]) -> void: _unsaved = true)
-	presenter.begin(session)
 	rig.reset_view()
+	presenter.begin(session)
 
 
 ## Same drivers and settings, from the start line.

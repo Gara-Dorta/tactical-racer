@@ -3,6 +3,8 @@ extends Node3D
 ## Orthographic camera that starts in an isometric view. Players can orbit (left-drag, Q/E),
 ## zoom (wheel, +/-), pan (right- or middle-drag, WASD/arrows) and reset to isometric (R).
 ## Keys are the camera_* input actions in the project settings.
+## In a race it follows a car (follow()) until the player pans away; R toggles between
+## following and the whole circuit.
 ## A left click without a drag is reported as `clicked` so the board can pick a square.
 
 signal clicked(screen_position: Vector2)
@@ -14,6 +16,8 @@ const MIN_PITCH := deg_to_rad(-85.0)
 const MAX_PITCH := deg_to_rad(-12.0)
 const DRAG_THRESHOLD := 6.0
 const SMOOTHING := 12.0
+## How much ground (world units, top to bottom of the screen) the camera shows while following.
+const FOLLOW_ZOOM := 18.0
 
 var camera: Camera3D
 var home_target := Vector3.ZERO
@@ -28,6 +32,9 @@ var _target := Vector3.ZERO
 var _orbiting := false
 var _panning := false
 var _drag_distance := 0.0
+## The car being followed (null: none), and whether the camera is following it right now.
+var _follow_node: Node3D
+var _following := false
 
 
 func _ready() -> void:
@@ -49,11 +56,37 @@ func set_home(target: Vector3, zoom: float) -> void:
 	reset_view()
 
 
+## The whole circuit from the isometric angle. Stops following.
 func reset_view() -> void:
+	_following = false
 	_yaw = ISO_YAW
 	_pitch = ISO_PITCH
 	_zoom = home_zoom
 	_target = home_target
+
+
+## Follows `node` (null: nobody), zooming in to the follow zoom if further out. A new node
+## always takes the camera back, even if the player had panned away; the same one again only
+## if `resume`.
+func follow(node: Node3D, resume := false) -> void:
+	var changed := node != _follow_node
+	_follow_node = node
+	if node == null:
+		_following = false
+	elif changed or resume:
+		if not _following:
+			_zoom = minf(_zoom, FOLLOW_ZOOM)
+		_following = true
+
+
+func is_following() -> bool:
+	return _following and is_instance_valid(_follow_node)
+
+
+## Looks at `point` on the ground, keeping the zoom and angle. Stops following.
+func look_at_point(point: Vector3) -> void:
+	_following = false
+	_target = Vector3(point.x, 0.0, point.z)
 
 
 ## Frames the home view inside the part of the screen right of `covered_px` (canvas units),
@@ -71,6 +104,7 @@ func frame_home_beside(covered_px: float) -> void:
 
 ## Points the camera at `target`. instant skips the smooth glide (used for screenshots).
 func frame(target: Vector3, zoom: float, yaw := ISO_YAW, pitch := ISO_PITCH, instant := false) -> void:
+	_following = false
 	_target = target
 	_zoom = zoom
 	_yaw = yaw
@@ -83,7 +117,13 @@ func frame(target: Vector3, zoom: float, yaw := ISO_YAW, pitch := ISO_PITCH, ins
 func run_action(action: StringName) -> void:
 	match action:
 		&"camera_reset":
-			reset_view()
+			if is_following() or not is_instance_valid(_follow_node):
+				reset_view()
+			else:
+				_yaw = ISO_YAW
+				_pitch = ISO_PITCH
+				_zoom = minf(FOLLOW_ZOOM, max_zoom)
+				_following = true
 		&"camera_orbit_left":
 			orbit_step(-1)
 		&"camera_orbit_right":
@@ -109,6 +149,9 @@ func _process(delta: float) -> void:
 	# Keys typed into a text box (the console, a driver's name) are not for the camera.
 	if pan != Vector2.ZERO and not get_viewport().gui_get_focus_owner() is LineEdit:
 		_pan_by(pan * _zoom * 0.8 * delta)
+	if is_following():
+		var at := _follow_node.global_position
+		_target = Vector3(at.x, 0.0, at.z)
 	_apply(1.0 - exp(-SMOOTHING * delta))
 
 
@@ -152,6 +195,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Moves the look-at point along the ground, in screen directions (x right, y down).
 func _pan_by(screen_delta: Vector2) -> void:
+	_following = false
 	var right := _screen_right(_yaw)
 	var down := Vector3(sin(_yaw), 0, cos(_yaw))
 	_target += right * screen_delta.x + down * screen_delta.y / maxf(sin(-_pitch), 0.3)

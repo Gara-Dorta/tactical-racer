@@ -49,6 +49,8 @@ var _check_caption: Label
 ## The squares the bonus label shows.
 var _bonus := 0
 var hand: HandView
+## The circuit from above with every car on it (under the standings).
+var minimap: MinimapView
 ## The message refresh() last showed, put back when a move preview ends.
 var _turn_message := ""
 
@@ -112,6 +114,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	var human := session.is_local_human(state.current)
 	var current_name := session.driver_name(state.current)
 	_turn_dot.color = p.color
+	minimap.current = state.current
 	_turn_label.text = tr("%s's turn · Lap %d/%d") % [current_name, state.lap_of(state.current), state.laps]
 	_fuel_label.text = tr("Fuel · %d cl") % p.fuel
 	_fuel_bar.value = p.fuel
@@ -320,6 +323,8 @@ func _build_fuel_panel() -> void:
 	box.add_child(HSeparator.new())
 	_standings = VBoxContainer.new()
 	box.add_child(_standings)
+	minimap = MinimapView.new()
+	box.add_child(minimap)
 	panel.add_child(box)
 	_game_widgets.append(panel)
 
@@ -386,7 +391,7 @@ func _build_camera_panel() -> void:
 		var action: StringName = spec[1]
 		row.add_child(UiKit.button(spec[0], func() -> void: camera_requested.emit(action), 52))
 	box.add_child(row)
-	var hint := UiKit.label("Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: reset", &"Small")
+	var hint := UiKit.label("Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit", &"Small")
 	hint.add_theme_font_size_override("font_size", 13)
 	box.add_child(hint)
 	panel.add_child(box)
