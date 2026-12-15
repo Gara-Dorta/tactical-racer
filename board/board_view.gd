@@ -22,6 +22,10 @@ const KERB_WIDTH := 0.32
 const LANE_MARGIN := 0.22
 ## Pit lane width (world units); its centre is Track.PIT_OFFSET map units from the road's.
 const PIT_WIDTH := 1.3
+## Straight bits in a slip road's curve between the road and the pit lane.
+const SLIP_STEPS := 40
+## Fraction of a slip road's length before the sand island between it and the road begins.
+const SLIP_MOUTH := 0.7
 ## Painted lines: width, dash and gap of lane lines.
 const LINE := 0.08
 const DASH := 0.34
@@ -126,6 +130,29 @@ func paint_pit_garages(colors_by_box: Array) -> void:
 			if box < colors_by_box.size():
 				colors.assign(colors_by_box[box])
 			PitCrew.paint_garage(garage, colors)
+
+
+## Where a car drives on a slip road (see _slip_road): the middle of the entry's (`into_pit`) or
+## the exit's, `u` of the way from the road (0) to the pit lane (1).
+func slip_position(into_pit: bool, u: float) -> Vector3:
+	var index: int = track.pit["from"] - 1 if into_pit else track.pit["from"] + track.pit_length()
+	var span := track.space_span(index)
+	var side: float = track.pit["side"]
+	var road_edge := side * ROAD_WIDTH * 0.5
+	var half := PIT_WIDTH * 0.5
+	var centre := pit_offset()
+	var middle := (_slip_near(u, road_edge, centre - side * half) + _slip_far(u, road_edge, centre + side * half)) * 0.5
+	var t: float = lerpf(span["from"], span["to"], u if into_pit else 1.0 - u)
+	return grid_to_world(Track.point_on(span["piece"], t, middle / TILE)) + Vector3.UP * TILE_TOP
+
+
+## Whether the space reached after `progress` has the pit lane's entry (`into_pit`) or exit slip
+## road beside it.
+func is_slip_space(progress: int, into_pit: bool) -> bool:
+	if not track.has_pit():
+		return false
+	var index: int = track.pit["from"] - 1 if into_pit else track.pit["from"] + track.pit_length()
+	return posmod(progress, track.size()) == posmod(index, track.size())
 
 
 ## Where a car stands in the pit lane beside the space reached after `progress`, `t` of the way
@@ -297,7 +324,21 @@ func _build_track() -> void:
 		for edge in [-half, half]:
 			_wall(surfaces, side, piece, 0.0, length, edge, Y_SHOULDER, Y_ROAD)
 			var inner: float = edge - signf(edge) * 0.14
-			_strip(surfaces, paint, piece, 0.0, length, inner - LINE * 0.5, inner + LINE * 0.5, Y_PAINT)
+			# The edge line, broken where a slip road to the pit lane joins the road.
+			var at := 0.0
+			for gap: Vector2 in _slip_mouths(piece, signf(edge)):
+				if gap.x > at:
+					_strip(surfaces, paint, piece, at, gap.x, inner - LINE * 0.5, inner + LINE * 0.5, Y_PAINT)
+				at = maxf(at, gap.y)
+			if at < length:
+				_strip(surfaces, paint, piece, at, length, inner - LINE * 0.5, inner + LINE * 0.5, Y_PAINT)
+			# Across each slip road's mouth the edge line goes on dashed.
+			for gap: Vector2 in _slip_mouths(piece, signf(edge)):
+				var dash := gap.x
+				while dash < gap.y:
+					var dash_end := minf(dash + DASH / TILE, gap.y)
+					_strip(surfaces, paint, piece, dash, dash_end, inner - LINE * 0.5, inner + LINE * 0.5, Y_PAINT)
+					dash += (DASH + GAP) / TILE
 		if piece["kind"] == "curve":
 			# Kerbs on the outside of the bend: left of a right turn, right of a left one.
 			var out := -signf(piece["angle"])
@@ -392,6 +433,75 @@ func _build_pit(root: Node3D, surfaces: Dictionary, mats: Dictionary) -> void:
 					var w0: float = centre + o * (n * 0.08)
 					_strip(surfaces, mats["paint"], piece, t0, t1, minf(w0, w0 + o * 0.08), maxf(w0, w0 + o * 0.08), Y_PAINT)
 		_add_pick_body(root, index, centre, PIT_WIDTH)
+	# Slip roads joining it to the road: over the space before the entry and the one after the exit.
+	for end in [[track.pit["from"] - 1, true], [track.pit["from"] + codes.length(), false]]:
+		_slip_road(surfaces, mats, end[0], road_edge, centre - side * half, centre + side * half, end[1])
+
+
+## Where along `piece` slip roads join the road on side `side` (1 right, -1 left): the stretches
+## (from, to, in map units) before their sand islands, where the road runs straight on into them,
+## in order.
+func _slip_mouths(piece: Dictionary, side: float) -> Array[Vector2]:
+	var mouths: Array[Vector2] = []
+	if not track.has_pit() or signf(track.pit["side"]) != side:
+		return mouths
+	var ends := [[track.pit["from"] - 1, true], [track.pit["from"] + track.pit_length(), false]]
+	for end: Array in ends:
+		var span := track.space_span(end[0])
+		if span["piece"]["first"] != piece["first"]:
+			continue
+		var a: float = span["from"]
+		var b: float = span["to"]
+		var mouth := (b - a) * SLIP_MOUTH
+		mouths.append(Vector2(a, a + mouth) if end[1] else Vector2(b - mouth, b))
+	mouths.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.x < y.x)
+	return mouths
+
+
+## A slip road beside road space `index`, only for show (no space of its own). Its far side
+## sweeps out in one smooth arc from the road's edge `road_edge` to the pit lane's far edge
+## `lane_far`; its near side follows the road until a sand island with a rounded nose splits it
+## off, out to the pit lane's near edge `lane_near` (offsets right of the road's centre). Sand
+## runs beside it out to the pit lane's shoulder. `into_pit`: it leaves the road along the way
+## (the entry); else it rejoins it (the exit).
+func _slip_road(surfaces: Dictionary, mats: Dictionary, index: int, road_edge: float, lane_near: float,
+		lane_far: float, into_pit: bool) -> void:
+	var span := track.space_span(index)
+	var piece: Dictionary = span["piece"]
+	var a: float = span["from"]
+	var b: float = span["to"]
+	var out := signf(lane_far)
+	# How far along it is from the road end (0) to the pit lane end (1).
+	var along := func(t: float) -> float:
+		var u := inverse_lerp(a, b, t)
+		return u if into_pit else 1.0 - u
+	var far := func(t: float) -> float: return _slip_far(along.call(t), road_edge, lane_far)
+	var near := func(t: float) -> float: return _slip_near(along.call(t), road_edge, lane_near)
+	var shoulder_edge := road_edge + out * SHOULDER
+	_band(surfaces, mats["shoulder"], piece, a, b, func(t: float, edge: int) -> Vector3:
+		var o: float = far.call(t) + out * SHOULDER
+		return _road_point(piece, t, maxf(shoulder_edge, o) if edge else minf(shoulder_edge, o), Y_SHOULDER),
+		0.0, SLIP_STEPS)
+	_band(surfaces, mats["asphalt"], piece, a, b, func(t: float, edge: int) -> Vector3:
+		var o0: float = near.call(t)
+		var o1: float = far.call(t)
+		return _road_point(piece, t, maxf(o0, o1) if edge else minf(o0, o1), Y_ROAD), 0.0, SLIP_STEPS)
+	for side_of: Callable in [near, far]:
+		_band(surfaces, mats["side"], piece, a, b, func(t: float, edge: int) -> Vector3:
+			return _road_point(piece, t, side_of.call(t), Y_ROAD if edge else Y_SHOULDER), -out, SLIP_STEPS)
+
+
+## A slip road's far side, `u` of the way from the road (0) to the pit lane (1): one smooth arc
+## from the road's edge out to the pit lane's far edge.
+static func _slip_far(u: float, road_edge: float, lane_far: float) -> float:
+	return lerpf(road_edge, lane_far, smoothstep(0.0, 0.65, u))
+
+
+## A slip road's near side: on the road's edge until the sand island's nose (a quarter ellipse
+## from SLIP_MOUTH on), then out to the pit lane's near edge.
+static func _slip_near(u: float, road_edge: float, lane_near: float) -> float:
+	var v := clampf(inverse_lerp(SLIP_MOUTH, 1.0, u), 0.0, 1.0)
+	return lerpf(road_edge, lane_near, sqrt(1.0 - (1.0 - v) * (1.0 - v)))
 
 
 ## Adds a flat band to `material`'s mesh in `surfaces`: from `a` to `b` along `piece` (map
@@ -413,13 +523,13 @@ func _wall(surfaces: Dictionary, material: Material, piece: Dictionary, a: float
 ## edge point at `t` on side 0 or 1. A flat band (`wall` 0) faces up with uv from x, z; a wall
 ## faces right of travel times `wall` (side 0 at the bottom), with uv along and up.
 func _band(surfaces: Dictionary, material: Material, piece: Dictionary, a: float, b: float,
-		corner: Callable, wall := 0.0) -> void:
+		corner: Callable, wall := 0.0, min_steps := 1) -> void:
 	if not surfaces.has(material):
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		surfaces[material] = tool
 	var st: SurfaceTool = surfaces[material]
-	var steps := _steps(piece, a, b)
+	var steps := maxi(_steps(piece, a, b), min_steps)
 	for k in steps:
 		var t0 := lerpf(a, b, float(k) / steps)
 		var t1 := lerpf(a, b, float(k + 1) / steps)

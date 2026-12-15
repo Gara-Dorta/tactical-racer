@@ -13,6 +13,8 @@ signal close_up(on: bool)
 ## Starting grid: cars per row, and how far through the first space each row stands.
 const GRID_COLUMNS := 3
 const GRID_ROWS_T := [0.8, 0.45, 0.1]
+## Points a car drives through along a slip road to or from the pit lane.
+const SLIP_POINTS := 4
 
 var session: RaceSession
 var board: BoardView
@@ -396,16 +398,19 @@ func _animate_shift(player: int, from: int, to: int) -> void:
 
 func _animate_move(player: int, from: int, to: int, costs: Array, pit: Array) -> void:
 	_arrive(player, to)
+	var was_in_pit := _in_pit[player]
 	_in_pit[player] = not pit.is_empty() and pit.back()
-	var line := _drive_line(player, from, to, costs, pit)
+	var line := _drive_line(player, from, to, costs, pit, was_in_pit)
 	await cars[player].drive_along(line["points"], board.travel_direction(to), line["smoke"], line["rivals"])
 
 
 ## The line a car drives from space `from` to `to`: down the middle of the road, swerving into a
 ## free lane past the cars it overtakes, and into its own lane on the last space. Each point
 ## carries the petrol burned on reaching it (`costs`, one per space) and the CarViews it
-## overtakes there (only going forward). `pit` says, per space, whether it is in the pit lane.
-func _drive_line(player: int, from: int, to: int, costs: Array, pit: Array) -> Dictionary:
+## overtakes there (only going forward). `pit` says, per space, whether it is in the pit lane
+## (`start_in_pit`: whether the car starts there); going into or out of it, the car takes the
+## slip road beside the road space before or after it.
+func _drive_line(player: int, from: int, to: int, costs: Array, pit: Array, start_in_pit := false) -> Dictionary:
 	var points: Array[Vector3] = []
 	var smoke: Array[int] = []
 	var rivals: Array = []
@@ -414,11 +419,36 @@ func _drive_line(player: int, from: int, to: int, costs: Array, pit: Array) -> D
 		smoke.append(burned)
 		rivals.append(passed)
 	var step := 1 if to > from else -1
+	var pit_at := func(k: int) -> bool: return pit[k] if k >= 0 and k < pit.size() else false
+	# Along the slip road from `u0` to `u1` of the way from the road to the pit lane.
+	var slip := func(into_pit: bool, u0: float, u1: float, burned: int) -> void:
+		for n in SLIP_POINTS:
+			var u := lerpf(u0, u1, float(n + 1) / SLIP_POINTS)
+			add.call(board.slip_position(into_pit, u), burned if n == SLIP_POINTS - 1 else 0)
+	if step > 0 and pit_at.call(0) and not start_in_pit:
+		# Off the entry's slip road beside it, from where it stands.
+		slip.call(true, 0.55, 1.0, 0)
 	var k := 0
+	var was_in_pit := start_in_pit
 	for progress in range(from + step, to + step, step):
 		var cost: int = costs[k] if k < costs.size() else 0
 		var in_pit: bool = pit[k] if k < pit.size() else (_in_pit[player] and step < 0)
+		var into_pit_next: bool = step > 0 and not in_pit and pit_at.call(k + 1)
+		var leaving_pit := step > 0 and was_in_pit and not in_pit
 		k += 1
+		was_in_pit = in_pit
+		if into_pit_next:
+			# Down the entry's slip road into the pit lane.
+			slip.call(true, 0.1, 1.0, cost)
+			continue
+		if leaving_pit:
+			# Up the exit's slip road back onto the road, and into its lane if it stops here.
+			if progress == to:
+				slip.call(false, 1.0, 0.6, 0)
+				add.call(car_spot(player, to), cost)
+			else:
+				slip.call(false, 1.0, 0.1, cost)
+			continue
 		if in_pit:
 			add.call(board.pit_position(progress, 0.25), 0)
 			if progress == to:

@@ -26,7 +26,7 @@ const DEMOS := [
 	["Off track", "The check die lands on 1, turns red and shakes; \"Crash!\" and the car spins onto the verge in smoke", "_demo_off_track"],
 	["Back on track", "\"Back on track!\" over the car; the die hops in place, showing the held six", "_demo_back_on_track"],
 	["Reverse drive", "A console move back: the car reverses the whole way, tail tipping up as it pulls away", "_demo_reverse"],
-	["Pit lane + pit stop", "Drives down the pit lane into a box; the garage shutter rolls up and the crew swaps the tyres, flinging the old ones away", "_demo_pit"],
+	["Pit lane + pit stop", "Takes the slip road into the pit lane and stops in a box; the garage shutter rolls up and the crew swaps the tyres, flinging the old ones away; then drives out up the exit's slip road", "_demo_pit"],
 	["Mark a card", "The marked bonus card rises out of the hand", "_demo_mark_card"],
 	["Play a card", "The marked card spins out of the hand and drops onto the discard pile with a bounce", "_demo_play_card"],
 	["Draw a bonus card", "The top card lifts off the deck, flies to the middle, flips in a burst of light, joins the hand", "_demo_draw_card"],
@@ -204,13 +204,25 @@ func _demo_reverse() -> void:
 
 
 func _demo_pit() -> void:
-	var pit_from: int = race.track.pit["from"] - 1
-	_put(2, pit_from)
-	_look_at(pit_from + 3, 10.0)
+	# Two spaces before the pit lane, so the car takes the entry's slip road; out again after the
+	# stop, up the exit's slip road and onto the road.
+	var entry: int = race.track.pit["from"]
+	var box := entry + race.track.pit_box_space(1)
+	var exit := entry + race.track.pit_length()
+	_put(2, entry - 2)
+	_look_at(entry + 1, 10.0)
 	await _frames(40)
-	await _present([{"type": "car_moved", "player": 2, "from": pit_from, "to": pit_from + 4, "costs": [1, 1, 1, 1],
-		"pit": [true, true, true, true]}])
+	var into: Array = [false]
+	for _space in range(entry, box + 1):
+		into.append(true)
+	await _present([{"type": "car_moved", "player": 2, "from": entry - 2, "to": box,
+		"costs": into.map(func(p: bool) -> int: return 0 if p else 1), "pit": into}])
 	await _present([{"type": "pit_stop", "player": 2}])
+	var out: Array = []
+	for progress in range(box + 1, exit + 2):
+		out.append(progress < exit)
+	await _present([{"type": "car_moved", "player": 2, "from": box, "to": exit + 1,
+		"costs": out.map(func(p: bool) -> int: return 0 if p else 1), "pit": out}])
 
 
 func _demo_mark_card() -> void:

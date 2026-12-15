@@ -52,13 +52,14 @@ finished or retired. The house rules against the tabletop ruleset are in
 
 Pit stops: a circuit may have a pit lane beside the road (its map's `pit` entry), with entry
 spaces, four numbered pit boxes (each with its crew's garage on the pit wall, roofed in the colour
-of the car using it, half and half when two share it) and exit spaces. Each driver is given a box
-(two share one with more than four drivers). After five skids a car must turn into the pits at the
-next entry, and any driver may choose to (the Pit stop button). In the pit lane spaces cost nothing
-and nobody blocks; the car cannot drive past its box, waits there one turn for new tyres (skids
-back to 0), then drives out. A car in the pit lane goes after a car that has reached the space
-before the entry, and crosses the finish line only once it is out. During the stop the garage's
-shutter rolls up and its crew runs out to change the tyres.
+of the car using it, half and half when two share it) and exit spaces, joined to the road at each
+end by a slip road that cars drive along but that is not a space (it costs nothing and cannot be
+picked). Each driver is given a box (two share one with more than four drivers). After five skids a
+car must turn into the pits at the next entry, and any driver may choose to (the Pit stop button).
+In the pit lane spaces cost nothing and nobody blocks; the car cannot drive past its box, waits
+there one turn for new tyres (skids back to 0), then drives out. A car in the pit lane goes after a
+car that has reached the space before the entry, and crosses the finish line only once it is out.
+During the stop the garage's shutter rolls up and its crew runs out to change the tyres.
 
 Bonus cards: every third six a driver rolls (the 3rd, 6th, 9th, ... with no limit) wins the top
 card of a shared deck of 29 (eight 10s and seven each of 9, 8 and 7). The card goes to the
