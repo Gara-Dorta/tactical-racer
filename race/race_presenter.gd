@@ -7,10 +7,9 @@ extends Node
 signal idle
 ## The car the action is about changed (null when the race is cleared): the camera follows it.
 signal focus_changed(car: CarView)
-## A pit stop starts (true) or ends (false): the camera zooms in on the car for it.
-signal close_up(on: bool)
-## An overtaking trick is coming up (true) or over (false): the camera zooms in to watch it.
-signal trick_close_up(on: bool)
+## A closer look at the car in focus: zoom in to `zoom` (CameraRig.CLOSE_UP_ZOOM for a pit stop,
+## TRICK_ZOOM for a drive with overtaking tricks), or back out (0).
+signal close_up(zoom: float)
 
 ## Starting grid: cars per row, and how far through the first space each row stands.
 const GRID_COLUMNS := 3
@@ -25,11 +24,12 @@ var cars: Array[CarView] = []
 var busy := false
 
 var _queue: Array[Dictionary] = []
-## Where each car is shown (progress), the lane it took on that space, and whether it is off
-## the road (out of petrol, finished, or gone off track for a turn).
+## Where each car is shown (progress), the lane it took on that space, and which verge it is
+## shown on: 0 none (on the road), 1 the right (gone off track for a turn), -1 the left
+## (finished or out of petrol: out of everyone's way).
 var _at: Array[int] = []
 var _lane: Array[int] = []
-var _off_road: Array[bool] = []
+var _verge: Array[int] = []
 ## Whether each car is shown in the pit lane.
 var _in_pit: Array[bool] = []
 ## Bumped by clear(), so playback left over from an abandoned race stops.
@@ -42,9 +42,9 @@ func _init(p_board: BoardView, p_hud: Hud) -> void:
 
 
 ## Builds the cars for a new session and starts listening to it. A loaded race can be
-## anywhere, so this rebuilds from the state what the event handlers in _show() set up step by
-## step: _at, _lane, _off_road, _in_pit and where each car stands. A new per-car view state
-## needs both; tests/smoke_test.gd (_test_resume_view) checks that they agree.
+## anywhere, so this rebuilds from the state the view state the event handlers in _show() set
+## up step by step (_at, _lane, _verge, _in_pit); each car then stands at its rest spot, as it
+## does after every event. tests/smoke_test.gd (_test_resume_view) checks that they agree.
 func begin(p_session: RaceSession) -> void:
 	clear()
 	session = p_session
@@ -57,12 +57,12 @@ func begin(p_session: RaceSession) -> void:
 	_at.fill(0)
 	_lane.resize(seats)
 	_lane.fill(0)
-	_off_road.resize(seats)
+	_verge.resize(seats)
 	_in_pit.resize(seats)
 	for i in seats:
 		var p := players[i]
 		# All false at the start; a restored race (RaceSession.resume) can be anywhere.
-		_off_road[i] = p.finished or p.stranded or p.off_track
+		_verge[i] = 1 if p.off_track else (-1 if p.finished or p.stranded else 0)
 		_in_pit[i] = p.in_pit
 	# Cars sharing a space take its lanes in the order they got there.
 	var by_arrival := range(seats)
@@ -76,12 +76,8 @@ func begin(p_session: RaceSession) -> void:
 		car.name = "Car%d" % (i + 1)
 		board.add_child(car)
 		car.build(seat["color"], seat["helmet"])
-		car.trick_zoom.connect(trick_close_up.emit)
-		var spot := car_spot(i, _at[i])
-		if _off_road[i]:
-			spot = board.verge_position(_at[i], 1.0 if players[i].off_track else -1.0)
-		car.place(spot, board.travel_direction(_at[i]))
 		cars.append(car)
+		_place_at_rest(i)
 	var box_colors := []
 	for box in Track.PIT_BOXES:
 		box_colors.append([])
@@ -108,7 +104,7 @@ func clear() -> void:
 	_queue.clear()
 	board.clear_options()
 	board.card_piles.reset()
-	close_up.emit(false)
+	close_up.emit(0.0)
 	focus_changed.emit(null)
 
 
@@ -138,13 +134,26 @@ func car_spot(player: int, progress: int) -> Vector3:
 	return board.lane_position(progress, mini(_lane[player], lanes - 1), lanes)
 
 
+## Where `player`'s car stands between events, from the view state: on its verge, or at its
+## car_spot().
+func rest_spot(player: int) -> Vector3:
+	if _verge[player] != 0:
+		return board.verge_position(_at[player], _verge[player])
+	return car_spot(player, _at[player])
+
+
+## Puts `player`'s car at its rest spot at once, facing down the road.
+func _place_at_rest(player: int) -> void:
+	cars[player].place(rest_spot(player), board.travel_direction(_at[player]))
+
+
 ## The cars shown on the space reached after `progress`, leaving out `ignore`: the view's copy
 ## of GameState.cars_on(), over where the cars are shown (playback lags the rules).
 func _cars_shown_on(progress: int, ignore: int) -> Array[int]:
 	var size := session.track.size()
 	var out: Array[int] = []
 	for i in _at.size():
-		if i != ignore and _at[i] > 0 and not _off_road[i] and not _in_pit[i] \
+		if i != ignore and _at[i] > 0 and _verge[i] == 0 and not _in_pit[i] \
 				and posmod(_at[i], size) == posmod(progress, size):
 			out.append(i)
 	return out
@@ -210,7 +219,7 @@ func _show(event: Dictionary) -> void:
 			var stopped: int = event["player"]
 			hud.set_message(tr("%s waits in the pit box: new tyres") % session.driver_name(stopped))
 			var car := cars[stopped]
-			close_up.emit(true)
+			close_up.emit(CameraRig.CLOSE_UP_ZOOM)
 			# A moment for the camera to swoop in before the crew comes out.
 			await get_tree().create_timer(0.35, false).timeout
 			var garage := board.pit_garage(_at[stopped])
@@ -219,7 +228,7 @@ func _show(event: Dictionary) -> void:
 			else:
 				car.say(tr("New tyres!"), Palette.SUN)
 				await get_tree().create_timer(1.2, false).timeout
-			close_up.emit(false)
+			close_up.emit(0.0)
 		"power_used":
 			hud.set_message(tr("%s adds their power: +%d squares") % [session.driver_name(event["player"]), event["value"]])
 			hud.show_bonus(event["value"])
@@ -258,7 +267,7 @@ func _show(event: Dictionary) -> void:
 			await _say(tr("%s is off track: the six is moved next turn") % session.driver_name(off), 2.0)
 		"back_on_track":
 			var back: int = event["player"]
-			_off_road[back] = false
+			_verge[back] = 0
 			var held_dice: int = event.get("dice", event["value"])
 			cars[back].say(tr("Back on track!"), Palette.SUN)
 			hud.set_message(tr("%s is back on track and moves the held roll: %d") % [session.driver_name(back), event["value"]])
@@ -278,8 +287,8 @@ func _show(event: Dictionary) -> void:
 			var done: int = event["player"]
 			board.audience_cheer(1.35, 2.5)
 			await _say(tr("%s finishes in place %d!") % [session.driver_name(done), event["place"]], 0.9)
-			_off_road[done] = true
-			cars[done].place(board.verge_position(_at[done], -1.0), board.travel_direction(_at[done]))
+			_verge[done] = -1
+			_place_at_rest(done)
 		"deck_reshuffled":
 			hud.set_message(tr("The deck is empty: shuffling the discard pile"))
 			await board.card_piles.animate_reshuffle(event["count"])
@@ -308,10 +317,9 @@ func _show(event: Dictionary) -> void:
 		"player_stranded":
 			var stranded: int = event["player"]
 			await _say(tr("%s is out of petrol!") % session.driver_name(stranded), 0.6)
-			# Pushed onto the left verge, so it blocks nobody: where begin() puts it in a loaded race.
-			_off_road[stranded] = true
-			var at := _at[stranded]
-			cars[stranded].place(board.verge_position(at, -1.0), board.travel_direction(at))
+			# Pushed onto the left verge, so it blocks nobody.
+			_verge[stranded] = -1
+			_place_at_rest(stranded)
 			await get_tree().create_timer(0.6, false).timeout
 		"player_blocked":
 			await _say(tr("%s is blocked by a full space and loses the turn") % session.driver_name(event["player"]), 1.4)
@@ -385,17 +393,11 @@ func _show_move_options() -> void:
 	board.show_options(options, state.current_player().color)
 
 
-## A spin card: the car fishtails forward, spins out and slides back from `from` to `to`.
+## A spin card: the car fishtails forward, spins out and slides back from `from` to `to` (on
+## the road, or along the pit lane).
 func _animate_spin(player: int, from: int, to: int) -> void:
-	if _in_pit[player] or _off_road[player] or from - to > 12:
-		cars[player].spin_out()
-		if to != from:
-			await _animate_shift(player, from, to)
-		else:
-			await get_tree().create_timer(0.9, false).timeout
-		return
 	# Through the lane it is in where that is free, round the cars standing on the squares.
-	var ahead: Array[Vector3] = [_clear_spot(player, from + 1), _clear_spot(player, from + 2)]
+	var ahead: Array[Vector3] = [_spin_ahead(player, from, 1), _spin_ahead(player, from, 2)]
 	var passing: Array[Vector3] = []
 	for progress in range(to + 1, from):
 		passing.append(_clear_spot(player, progress))
@@ -406,6 +408,17 @@ func _animate_spin(player: int, from: int, to: int) -> void:
 	road.append(cars[player].position)
 	road.append_array(ahead)
 	await cars[player].spin_back(road, here, board.travel_direction(to), board.travel_direction(from + 2))
+	_place_at_rest(player)
+
+
+## Where a spin carries `player`'s car past, `spaces` (1 or 2) ahead of `from`. In the pit lane
+## it stays in what is left of the lane, short of its end.
+func _spin_ahead(player: int, from: int, spaces: int) -> Vector3:
+	if not _in_pit[player]:
+		return _clear_spot(player, from + spaces)
+	var left := posmod(session.track.slip_space(false) - from, session.track.size())
+	var x := from + minf(spaces + 0.5, left - 0.45 + 0.2 * spaces)
+	return board.pit_position(floori(x), x - floori(x))
 
 
 ## Where `player`'s car can pass over the space after `progress` without driving through the
@@ -413,6 +426,8 @@ func _animate_spin(player: int, from: int, to: int) -> void:
 func _clear_spot(player: int, progress: int) -> Vector3:
 	if progress <= 0:
 		return car_spot(player, progress)
+	if _in_pit[player]:
+		return board.pit_position(progress)
 	var lanes := session.track.lanes_at(progress)
 	var taken := _taken_lanes(progress, player)
 	var lane := mini(_lane[player], lanes - 1)
@@ -427,39 +442,47 @@ func _clear_spot(player: int, progress: int) -> Vector3:
 ## backs up slowly onto the verge beside its own space, where it waits, still off the track.
 func _animate_off_track(player: int) -> void:
 	var at := _at[player]
-	var verge := board.verge_position(at, 1.0)
 	var facing := board.travel_direction(at)
-	_off_road[player] = true
-	if _in_pit[player]:
-		cars[player].say(tr("Crash!"), Palette.SQUARE_RED)
-		cars[player].spin_out(0.7, false)
-		await cars[player].drive_along([verge] as Array[Vector3], facing, [2])
-		return
+	_verge[player] = 1
 	await cars[player].skid_off(board.verge_position(at + 1, 1.35), facing)
 	cars[player].say(tr("Crash!"), Palette.SQUARE_RED)
 	await get_tree().create_timer(0.7, false).timeout
-	await cars[player].drive_along([verge] as Array[Vector3], facing, [1], [], true, 2.2)
+	await cars[player].drive_along([rest_spot(player)] as Array[Vector3], facing, [1], [], true, 2.2)
+	_place_at_rest(player)
 
 
 ## A console move: drives square by square (backing up for negative moves), burning no petrol.
 func _animate_shift(player: int, from: int, to: int) -> void:
-	_off_road[player] = false
+	_verge[player] = 0
 	_arrive(player, to)
 	if absi(to - from) > 12:
-		cars[player].place(car_spot(player, to), board.travel_direction(to))  # too far to drive
+		_place_at_rest(player)  # too far to drive
 		await get_tree().create_timer(0.3, false).timeout
 		return
-	var line := _drive_line(player, from, to, [], [])
-	await cars[player].drive_along(line["points"], board.travel_direction(to), line["smoke"],
-		line["rivals"], to < from)
+	await _drive(player, _drive_line(player, from, to, [], []), to < from)
 
 
 func _animate_move(player: int, from: int, to: int, costs: Array, pit: Array) -> void:
 	_arrive(player, to)
 	var was_in_pit := _in_pit[player]
 	_in_pit[player] = not pit.is_empty() and pit.back()
-	var line := _drive_line(player, from, to, costs, pit, was_in_pit)
-	await cars[player].drive_along(line["points"], board.travel_direction(to), line["smoke"], line["rivals"])
+	await _drive(player, _drive_line(player, from, to, costs, pit, was_in_pit))
+
+
+## Drives `player`'s car along `line` (see _drive_line) to its rest spot, backing up when
+## `reverse`. When it overtakes on the way, the camera takes a closer look at the tricks for
+## the whole drive.
+func _drive(player: int, line: Dictionary, reverse := false) -> void:
+	var car := cars[player]
+	var tricks: bool = line["rivals"].any(func(passed: Array) -> bool: return not passed.is_empty())
+	if tricks:
+		close_up.emit(CameraRig.TRICK_ZOOM)
+	await car.drive_along(line["points"], board.travel_direction(_at[player]), line["smoke"], line["rivals"], reverse)
+	if tricks:
+		if car.is_tricking():
+			await car.trick_finished
+		close_up.emit(0.0)
+	_place_at_rest(player)
 
 
 ## The line a car drives from space `from` to `to`: down the middle of the road, swerving into a

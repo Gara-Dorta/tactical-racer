@@ -53,7 +53,6 @@ func _ready() -> void:
 	add_child(presenter)
 	presenter.focus_changed.connect(rig.follow)
 	presenter.close_up.connect(rig.close_up)
-	presenter.trick_close_up.connect(rig.close_up.bind(CameraRig.TRICK_ZOOM))
 	input = LocalInput.new(presenter, rig)
 	input.name = "LocalInput"
 	add_child(input)
@@ -125,7 +124,6 @@ func _begin_session(config: RaceConfig, saved_state: Dictionary) -> void:
 	exit_menu.enabled = true
 	session = RaceSession.new(config, track, saved_state)
 	session.events_applied.connect(func(_events: Array[Dictionary]) -> void: _unsaved = true)
-	rig.reset_view()
 	presenter.begin(session)
 
 

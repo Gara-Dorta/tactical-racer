@@ -376,6 +376,8 @@ func _test_resume_view(race: Race) -> void:
 	var session := race.start_race(RaceConfig.local_hot_seat(3))
 	await _settle(race)
 	var state := session.state
+	check(race.rig.is_following() and is_equal_approx(race.rig._yaw, CameraRig.ISO_YAW),
+		"a race starts with the camera following a car from the isometric angle")
 	check(state.track.has_pit(), "the default circuit has a pit lane")
 	# The current car drives up to the pit entry, asks to stop and turns into the pit lane.
 	var pitting := state.current

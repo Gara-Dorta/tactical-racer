@@ -77,7 +77,7 @@ play their best card as soon as they have one.
 Controls: Space, the Roll button or a click on the die rolls; click a card in the hand to play it with the roll, click a lit square (or press 1-6) to move. Left-drag orbits the camera,
 the wheel or +/- zooms, right-drag, WASD or the arrows pan, Q/E turn 45°. In a race the camera
 follows the car whose turn it is (or whichever car is acting) until you pan away, and zooms in
-close for a pit stop; R switches between following and the whole circuit. The minimap under the standings shows every car and
+close for a pit stop and for a drive with overtaking tricks; R switches between following and the whole circuit. The minimap under the standings shows every car and
 the patch of ground on screen; click or drag on it to look there. Keys are input actions in the
 project settings.
 

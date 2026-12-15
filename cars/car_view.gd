@@ -4,8 +4,8 @@ extends Node3D
 ## It drives down the road: revs and wheelies off the line, leans through corners, nose-dives and
 ## skids as it brakes, puffs smoke for each cl of petrol burned and shows off as it overtakes.
 
-## An overtaking trick is coming up (true) or over (false): time for a closer look.
-signal trick_zoom(on: bool)
+## A trick, spin or skid is over (see is_tricking).
+signal trick_finished
 
 const CAR_SCALE := 0.86
 ## Seconds a move takes: a fixed part for pulling away and stopping, plus one per world unit.
@@ -13,9 +13,7 @@ const DRIVE_BASE_TIME := 0.45
 const DRIVE_SPEED := 7.0
 ## Fraction of a move spent speeding up, and the same again braking.
 const RAMP := 0.3
-## How far (world units) before an overtaking trick starts to ask for a closer look, and how
-## fast the trick (and the drive, so the car stays with it) plays: slow motion.
-const TRICK_ZOOM_LEAD := 2.0
+## How fast an overtaking trick (and the drive, so the car stays with it) plays: slow motion.
 const TRICK_SPEED := 0.5
 const REV_TIME := 0.32
 ## How far before the car it passes an overtake starts (world units).
@@ -69,9 +67,8 @@ var _tricking := false
 var _shake := Vector3.ZERO
 ## How high the pit crew's jack holds the car.
 var _lift := 0.0
-## The drive in progress (null: none), and whether a closer look at a trick was asked for.
+## The drive in progress (null: none).
 var _drive: Drive
-var _trick_zoomed := false
 
 
 ## A wheel under `parent`, its axle along x: a slick of `radius` and `width` with a grey rim and
@@ -168,8 +165,6 @@ func drive_along(points: Array[Vector3], facing: Vector3, smoke: Array[int], riv
 	_drive = drive
 	await drive.tween.finished
 	_drive = null
-	if not _tricking:
-		_set_trick_zoom(false)
 	_accel = Vector2.ZERO
 	place(points[-1], facing)
 	_land()
@@ -197,8 +192,7 @@ class Drive:
 	## How fast the drive plays (slow motion during a trick).
 	var time_scale := 1.0
 	var d := 0.0
-	## The next mark to zoom in for, to overtake at and to puff smoke at.
-	var next_zoom := 0
+	## The next mark to overtake at and to puff smoke at.
 	var next_overtake := 0
 	var next_puff := 0
 	var braking := false
@@ -243,13 +237,8 @@ func _drive_step(u: float, drive: Drive) -> void:
 		if drive.skid > 0.35:
 			drive.skid = 0.0
 			_rear_smoke(0.08, 0.5)
-	# A closer look a little before each overtake, the overtake just before each point, petrol
-	# smoke on reaching it.
+	# The overtake just before each point, petrol smoke on reaching it.
 	var marks := drive.marks
-	while drive.next_zoom < marks.size() and d >= marks[drive.next_zoom] - OVERTAKE_LEAD - TRICK_ZOOM_LEAD:
-		if _overtakes_at(drive, drive.next_zoom):
-			_set_trick_zoom(true)
-		drive.next_zoom += 1
 	while drive.next_overtake < marks.size() and d >= marks[drive.next_overtake] - OVERTAKE_LEAD:
 		var beaten: Array = drive.rivals[drive.next_overtake] if drive.next_overtake < drive.rivals.size() else []
 		if not beaten.is_empty():
@@ -305,7 +294,6 @@ func _overtake(beaten: Array) -> void:
 	if _tricking:
 		return
 	# In slow motion, the drive too so the car keeps pace with its trick.
-	_set_trick_zoom(true)
 	var drive := _drive
 	if drive:
 		drive.time_scale = TRICK_SPEED
@@ -314,27 +302,11 @@ func _overtake(beaten: Array) -> void:
 	if drive and drive == _drive:
 		drive.time_scale = 1.0
 		drive.tween.set_speed_scale(1.0)
-	# Zoom back out, unless the next overtake is already on its way.
-	if _drive == null or not _overtake_coming(_drive):
-		_set_trick_zoom(false)
 
 
-func _overtakes_at(drive: Drive, mark: int) -> bool:
-	return mark < drive.rivals.size() and not (drive.rivals[mark] as Array).is_empty()
-
-
-## Whether the camera already zoomed in for an overtake still to come.
-func _overtake_coming(drive: Drive) -> bool:
-	for mark in range(drive.next_overtake, drive.next_zoom):
-		if _overtakes_at(drive, mark):
-			return true
-	return false
-
-
-func _set_trick_zoom(on: bool) -> void:
-	if on != _trick_zoomed:
-		_trick_zoomed = on
-		trick_zoom.emit(on)
+## Whether a trick, spin or skid is playing.
+func is_tricking() -> bool:
+	return _tricking
 
 
 ## Adds overtaking trick `trick` to `tween`.
@@ -369,6 +341,7 @@ func _run_trick(build: Callable, speed := 1.0) -> void:
 	_wheelie = 0.0
 	_tricking = false
 	_land()
+	trick_finished.emit()
 
 
 ## Adds `turns` turns on the spot over `time` seconds to `tween`.
@@ -376,17 +349,6 @@ func _twirl(tween: Tween, turns: float, time: float, ease_type: Tween.EaseType) 
 	tween.tween_method(func(t: float) -> void:
 		_trick.rotation.y = TAU * turns * t
 		, 0.0, 1.0, time).set_trans(Tween.TRANS_QUAD).set_ease(ease_type)
-
-
-## A spin: the car twirls round twice in a cloud of smoke, slowing down, and the driver yelps.
-## Lasts `time` seconds; runs alongside a move back (drive_along in reverse). `yelp` false: no
-## bubble (the caller says something of its own).
-func spin_out(time := 0.9, yelp := true) -> void:
-	if yelp:
-		say([tr("Whoa!"), tr("Oops!"), tr("Aaah!")].pick_random(), Palette.WHITE)
-	for i in 4:
-		_dust(global_position + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), 0.25, 0.6)
-	await _run_trick(_twirl.bind(2.0, time, Tween.EASE_OUT))
 
 
 ## A spin card, in one continuous motion. `road` runs forward along the track: the squares the
@@ -426,6 +388,7 @@ func spin_back(road: Array[Vector3], here: int, back_facing: Vector3, far_facing
 	place(road[0], back_facing)
 	_tricking = false
 	_land()
+	trick_finished.emit()
 
 
 ## A spin-out in progress (see spin_back): its timing and shape.
@@ -513,6 +476,7 @@ func skid_off(out: Vector3, road_facing: Vector3) -> void:
 	await tween.finished
 	_accel = Vector2.ZERO
 	_tricking = false
+	trick_finished.emit()
 	# The thump into the grass.
 	_kick(Vector2(2.8, -2.5))
 	_land()

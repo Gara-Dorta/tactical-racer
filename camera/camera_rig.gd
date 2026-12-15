@@ -4,7 +4,7 @@ extends Node3D
 ## zoom (wheel, +/-), pan (right- or middle-drag, WASD/arrows) and reset to isometric (R).
 ## Keys are the camera_* input actions in the project settings.
 ## In a race it follows a car (follow()) until the player pans away; R toggles between
-## following and the whole circuit.
+## following and the whole circuit. The race presenter asks for close-ups (close_up()).
 ## A left click without a drag is reported as `clicked` so the board can pick a square.
 
 signal clicked(screen_position: Vector2)
@@ -75,23 +75,36 @@ func reset_view() -> void:
 
 ## Follows `node` (null: nobody), zooming in to the follow zoom if further out. A new node
 ## always takes the camera back, even if the player had panned away; the same one again only
-## if `resume`.
+## if `resume`. The first node after nobody (a race starting) is followed from the isometric
+## angle, whatever the camera was showing.
 func follow(node: Node3D, resume := false) -> void:
 	var changed := node != _follow_node
+	var after_nobody := _follow_node == null
 	_follow_node = node
 	if node == null:
 		_following = false
+	elif after_nobody:
+		_follow_from_home()
 	elif changed or resume:
 		if not _following:
 			_zoom = minf(_zoom, FOLLOW_ZOOM)
 		_following = true
 
 
-## Zooms in to `zoom` on the followed car (on), or back out to where it was (off). Does nothing
-## while the player looks elsewhere or is already as close; zooming by hand during the close-up
-## keeps that zoom.
-func close_up(on: bool, zoom := CLOSE_UP_ZOOM) -> void:
-	if on:
+## Follows the followed car again from the isometric angle, at the follow zoom, with no close-up.
+func _follow_from_home() -> void:
+	_yaw = ISO_YAW
+	_pitch = ISO_PITCH
+	_zoom = minf(FOLLOW_ZOOM, max_zoom)
+	_zoom_before_close_up = -1.0
+	_following = true
+
+
+## Zooms in to `zoom` on the followed car, or back out to where it was (0). Does nothing while
+## the player looks elsewhere, is already as close, or a close-up is already on; zooming by
+## hand during the close-up keeps that zoom.
+func close_up(zoom: float) -> void:
+	if zoom > 0.0:
 		if is_following() and _zoom_before_close_up < 0.0 and _zoom > zoom:
 			_zoom_before_close_up = _zoom
 			_close_up_zoom = zoom
@@ -143,10 +156,7 @@ func run_action(action: StringName) -> void:
 			if is_following() or not is_instance_valid(_follow_node):
 				reset_view()
 			else:
-				_yaw = ISO_YAW
-				_pitch = ISO_PITCH
-				_zoom = minf(FOLLOW_ZOOM, max_zoom)
-				_following = true
+				_follow_from_home()
 		&"camera_orbit_left":
 			orbit_step(-1)
 		&"camera_orbit_right":

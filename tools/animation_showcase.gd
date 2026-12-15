@@ -28,11 +28,11 @@ const DEMOS := [
 	["Back on track", "\"Back on track!\" over the car; the die hops in place, showing the held six", "_demo_back_on_track"],
 	["Reverse drive", "A console move back: the car reverses the whole way, tail tipping up as it pulls away", "_demo_reverse"],
 	["Pit lane + pit stop", "Takes the slip road into the pit lane and stops in a box; the garage shutter rolls up and the crew swaps the tyres, flinging the old ones away; then drives out up the exit's slip road", "_demo_pit"],
+	["Spin in the pit lane", "A spin card in the pit lane: the car fishtails and spins along the lane, short of its end, and slides back", "_demo_pit_spin"],
 	["Mark a card", "The marked bonus card rises out of the hand", "_demo_mark_card"],
 	["Play a card", "The marked card spins out of the hand and drops onto the discard pile with a bounce", "_demo_play_card"],
 	["Draw a bonus card", "The top card lifts off the deck, flies to the middle, flips in a burst of light, joins the hand", "_demo_draw_card"],
 	["Deck reshuffle", "Discards hop back onto the deck one by one, flipping face down; the deck shakes", "_demo_reshuffle"],
-	["Spin out (close-up)", "The driver yelps and the car twirls in smoke", "_demo_spin_out"],
 	["Being overtaken (close-up)", "The helmet whips round, the car rocks, the driver complains", "_demo_overtaken"],
 	["Race results", "The game-over table", "_demo_results"],
 ]
@@ -241,6 +241,19 @@ func _demo_pit() -> void:
 		"costs": out.map(func(p: bool) -> int: return 0 if p else 1), "pit": out}])
 
 
+func _demo_pit_spin() -> void:
+	var entry: int = race.track.pit["from"]
+	var at := entry + race.track.pit_length() - 2
+	presenter._verge[2] = 0
+	presenter._in_pit[2] = true
+	presenter._arrive(2, at)
+	cars[2].place(presenter.car_spot(2, at), race.board.travel_direction(at))
+	_look_at(at, 8.0)
+	await _frames(40)
+	await presenter._animate_spin(2, at, at - 2)
+	await _frames(int(PAUSE * 60))
+
+
 func _demo_mark_card() -> void:
 	await _give_hand([9, 7, 10])
 	await _present([{"type": "card_selected", "player": session.state.current, "card": 2}])
@@ -263,13 +276,6 @@ func _demo_reshuffle() -> void:
 	_look_at_point(race.board.card_piles.global_position, 8.0)
 	await _frames(40)
 	await _present([{"type": "deck_reshuffled", "player": 0, "count": _deck.size()}])
-
-
-func _demo_spin_out() -> void:
-	_look_at_point(cars[0].global_position, 4.0)
-	await _frames(40)
-	cars[0].spin_out()
-	await _frames(int(1.8 * 60))
 
 
 func _demo_overtaken() -> void:
@@ -300,7 +306,7 @@ func _give_hand(values: Array[int]) -> void:
 
 ## Puts car `i` on space `progress` at once, on the road.
 func _put(i: int, progress: int) -> void:
-	presenter._off_road[i] = false
+	presenter._verge[i] = 0
 	presenter._in_pit[i] = false
 	presenter._arrive(i, progress)
 	cars[i].place(presenter.car_spot(i, progress), race.board.travel_direction(progress))
