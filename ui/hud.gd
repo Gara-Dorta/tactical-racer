@@ -40,6 +40,10 @@ var _grid_rows: GridContainer
 ## Counts grid cards shown, so an old card's timer cannot close a new one.
 var _grids_shown := 0
 var _bonus_label: Label
+## The off-track check die, shown beside the dice face after a six.
+var _check_box: VBoxContainer
+var _check_label: Label
+var _check_caption: Label
 ## The squares the bonus label shows.
 var _bonus := 0
 var hand: HandView
@@ -138,6 +142,8 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 		can_act and state.phase == GameState.Phase.ROLL, p.sixes, p.ones)
 	show_bonus(state.power_bonus + state.card_bonus)
 	_dice_label.text = "–" if state.phase == GameState.Phase.ROLL else str(state.dice)
+	if state.phase == GameState.Phase.ROLL:
+		hide_check()
 	_turn_message = _turn_text(state, human, current_name)
 	_message.text = _turn_message
 
@@ -220,10 +226,59 @@ func animate_roll(value: int) -> void:
 	_roll_button.disabled = true
 	hand.lock()
 	show_bonus(0)
+	hide_check()
 	for i in 9:
 		_dice_label.text = str(randi_range(1, 6))
 		await get_tree().create_timer(0.05 + i * 0.01, false).timeout
 	_dice_label.text = str(value)
+
+
+## The off-track check after a six: a second die appears beside the first, spins, and lands
+## on `value`, red with "Off track!" on a crash (`off_track`), green with "Safe" otherwise.
+func animate_check(value: int, off_track: bool) -> void:
+	_tint_check(Palette.PAPER)
+	_check_caption.text = tr("Check")
+	_check_box.visible = true
+	_check_box.pivot_offset = _check_box.size / 2
+	for i in 12:
+		_check_label.text = str(randi_range(1, 6))
+		await get_tree().create_timer(0.06 + i * 0.015, false).timeout
+	_check_label.text = str(value)
+	_tint_check(Palette.SQUARE_RED if off_track else Palette.GRASS)
+	_check_caption.text = tr("Off track!") if off_track else tr("Safe")
+	var tween := _check_box.create_tween()
+	tween.tween_property(_check_box, "scale", Vector2.ONE * 1.35, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_check_box, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	if off_track:
+		var shake := _check_box.create_tween()
+		var x := _check_box.position.x
+		for i in 6:
+			shake.tween_property(_check_box, "position:x", x + (6.0 if i % 2 == 0 else -6.0), 0.04)
+		shake.tween_property(_check_box, "position:x", x, 0.04)
+	await tween.finished
+
+
+func hide_check() -> void:
+	_check_box.visible = false
+
+
+## Shows a roll held from an earlier turn: the die alone on the dice face, the rest as a bonus.
+func show_held_roll(dice: int, bonus: int) -> void:
+	hide_check()
+	_dice_label.text = str(dice)
+	show_bonus(bonus)
+	_dice_label.pivot_offset = _dice_label.size / 2
+	var tween := _dice_label.create_tween()
+	tween.tween_property(_dice_label, "scale", Vector2.ONE * 1.3, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_dice_label, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	await tween.finished
+
+
+func _tint_check(color: Color) -> void:
+	var face := (_dice_label.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	face.bg_color = color
+	_check_label.add_theme_stylebox_override("normal", face)
+	_check_label.add_theme_color_override("font_color", Palette.INK if color == Palette.PAPER else Palette.WHITE)
 
 
 func _player_row(color: Color, driver: String, status: String, active: bool) -> HBoxContainer:
@@ -283,6 +338,18 @@ func _build_dice_panel() -> void:
 	_dice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dice_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_dice_label)
+	_check_box = VBoxContainer.new()
+	_check_box.add_theme_constant_override("separation", 0)
+	_check_label = UiKit.label("", &"DiceFace")
+	_check_label.custom_minimum_size = Vector2(56, 56)
+	_check_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_check_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_check_box.add_child(_check_label)
+	_check_caption = UiKit.label("", &"Small", true)
+	_check_box.add_child(_check_caption)
+	_check_box.tooltip_text = "After every six a check die is rolled: on a 1 the car goes off track"
+	_check_box.visible = false
+	row.add_child(_check_box)
 	_bonus_label = UiKit.label("", &"Heading")
 	_bonus_label.add_theme_color_override("font_color", CardView.accent_of(10).darkened(0.2))
 	_bonus_label.visible = false

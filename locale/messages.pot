@@ -5,55 +5,55 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8-bit\n"
 
-#: cars/car_view.gd:264
+#: cars/car_view.gd:269
 msgid "Woohoo!"
 msgstr ""
 
-#: cars/car_view.gd:264
+#: cars/car_view.gd:269
 msgid "Yeehaw!"
 msgstr ""
 
-#: cars/car_view.gd:265
+#: cars/car_view.gd:270
 msgid "Wheee!"
 msgstr ""
 
-#: cars/car_view.gd:265
+#: cars/car_view.gd:270
 msgid "Ta-da!"
 msgstr ""
 
-#: cars/car_view.gd:266
+#: cars/car_view.gd:271
 msgid "See ya!"
 msgstr ""
 
-#: cars/car_view.gd:266
+#: cars/car_view.gd:271
 msgid "Beep beep!"
 msgstr ""
 
-#: cars/car_view.gd:300
+#: cars/car_view.gd:323
 msgid "Whoa!"
 msgstr ""
 
-#: cars/car_view.gd:300
+#: cars/car_view.gd:323
 msgid "Oops!"
 msgstr ""
 
-#: cars/car_view.gd:300
+#: cars/car_view.gd:323
 msgid "Aaah!"
 msgstr ""
 
-#: cars/car_view.gd:321
+#: cars/car_view.gd:334
 msgid "Hey!"
 msgstr ""
 
-#: cars/car_view.gd:321
+#: cars/car_view.gd:334
 msgid "Rude!"
 msgstr ""
 
-#: cars/car_view.gd:321
+#: cars/car_view.gd:334
 msgid "Grrr!"
 msgstr ""
 
-#: cars/car_view.gd:321
+#: cars/car_view.gd:334
 msgid "No fair!"
 msgstr ""
 
@@ -89,123 +89,143 @@ msgstr ""
 msgid "Max Muffler"
 msgstr ""
 
-#: race/race.gd:111
+#: race/race.gd:108
 msgid "The saved game could not be loaded."
 msgstr ""
 
-#: race/race_presenter.gd:176
+#: race/race_presenter.gd:180
 msgid "%s's tyres are worn out: into the pits at the next entry!"
 msgstr ""
 
-#: race/race_presenter.gd:180
+#: race/race_presenter.gd:183
 msgid "%s waits in the pit box: new tyres"
 msgstr ""
 
-#: race/race_presenter.gd:181
+#: race/race_presenter.gd:184
 msgid "New tyres!"
 msgstr ""
 
-#: race/race_presenter.gd:184
+#: race/race_presenter.gd:187
 msgid "%s adds their power: +%d squares"
 msgstr ""
 
-#: race/race_presenter.gd:198
+#: race/race_presenter.gd:201
 msgid "%s rolled a 1: a spin after this move!"
 msgstr ""
 
-#: race/race_presenter.gd:199
+#: race/race_presenter.gd:202
 msgid "%s rolled a 1 (%d of 3 towards a spin)"
 msgstr ""
 
-#: race/race_presenter.gd:202
+#: race/race_presenter.gd:205
 msgid "%s skids: %d of %d"
 msgstr ""
 
-#: race/race_presenter.gd:207
-msgid "%s goes off track! They move the six next turn"
+#: race/race_presenter.gd:210
+msgid "%s rolled a six! Off-track check: a 1 sends the car off the road…"
 msgstr ""
 
-#: race/race_presenter.gd:217
-msgid "%s is back on track with a roll of %d"
+#: race/race_presenter.gd:213
+msgid "%s rolled a 1 on the check: off track!"
 msgstr ""
 
-#: race/race_presenter.gd:220
-msgid "The spin deck is empty: shuffling it"
+#: race/race_presenter.gd:216
+msgid "Check %d: %s stays on the road"
+msgstr ""
+
+#: race/race_presenter.gd:222
+msgid "Crash!"
 msgstr ""
 
 #: race/race_presenter.gd:226
+msgid "%s is off track: the six is moved next turn"
+msgstr ""
+
+#: race/race_presenter.gd:231
+msgid "Back on track!"
+msgstr ""
+
+#: race/race_presenter.gd:232
+msgid "%s is back on track and moves the held roll: %d"
+msgstr ""
+
+#: race/race_presenter.gd:236
+msgid "The spin deck is empty: shuffling it"
+msgstr ""
+
+#: race/race_presenter.gd:242
 msgid "%s spins and goes back %d squares"
 msgstr ""
 
-#: race/race_presenter.gd:235
+#: race/race_presenter.gd:251
 msgid "%s finishes in place %d!"
 msgstr ""
 
-#: race/race_presenter.gd:240
+#: race/race_presenter.gd:255
 msgid "The deck is empty: shuffling the discard pile"
 msgstr ""
 
-#: race/race_presenter.gd:247
+#: race/race_presenter.gd:262
 msgid "Console: %s moves %+d squares"
 msgstr ""
 
-#: race/race_presenter.gd:250
+#: race/race_presenter.gd:265
 msgid "Console: %s now has %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:253
+#: race/race_presenter.gd:268
 msgid "Console: %s has rolled %d sixes"
 msgstr ""
 
-#: race/race_presenter.gd:256
+#: race/race_presenter.gd:268
 msgid "Console: %s has rolled %d ones"
 msgstr ""
 
-#: race/race_presenter.gd:256
+#: race/race_presenter.gd:269
 msgid "Console: %s has %d skids"
 msgstr ""
 
-#: race/race_presenter.gd:257
+#: race/race_presenter.gd:269
 msgid "Console: %s has %d power"
 msgstr ""
 
-#: race/race_presenter.gd:265
+#: race/race_presenter.gd:277
 msgid "%s is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:274
+#: race/race_presenter.gd:284
 msgid "%s is blocked by a full space and loses the turn"
 msgstr ""
 
-#: race/race_presenter.gd:282
+#: race/race_presenter.gd:296
 msgid "finished"
 msgstr ""
 
-#: race/race_presenter.gd:282 ui/hud.gd:133
+#: race/race_presenter.gd:296 ui/hud.gd:123
 msgid "out of petrol"
 msgstr ""
 
-#: race/race_presenter.gd:283
+#: race/race_presenter.gd:297
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:284
+#: race/race_presenter.gd:298
 msgid "%s wins the %s!"
 msgstr ""
 
-#: race/race_presenter.gd:303
+#: race/race_presenter.gd:323
 msgid "Move %d: %s = %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:312
+#: race/race_presenter.gd:332
 msgid "Console: %s gets a +%d card"
 msgstr ""
 
-#: race/race_presenter.gd:313
+#: race/race_presenter.gd:333
 msgid "Another three sixes: %s draws a bonus card!"
 msgstr ""
 
-#: ui/confirm_popup.gd:34 ui/exit_menu.gd:80
+#: ui/confirm_popup.gd:34 ui/exit_menu.gd:78
 msgid "Cancel"
 msgstr ""
 
@@ -229,51 +249,51 @@ msgstr ""
 msgid "Change colour"
 msgstr ""
 
-#: ui/exit_menu.gd:56
+#: ui/exit_menu.gd:54
 msgid "Paused"
 msgstr ""
 
-#: ui/exit_menu.gd:57
+#: ui/exit_menu.gd:55
 msgid "Resume"
 msgstr ""
 
-#: ui/exit_menu.gd:58 ui/exit_menu.gd:77 ui/save_slots.gd:43
+#: ui/exit_menu.gd:56 ui/exit_menu.gd:75 ui/save_slots.gd:43
 msgid "Save game"
 msgstr ""
 
-#: ui/exit_menu.gd:60
+#: ui/exit_menu.gd:58
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:61 ui/exit_menu.gd:126 ui/hud.gd:379
+#: ui/exit_menu.gd:59 ui/exit_menu.gd:124 ui/hud.gd:420
 msgid "Back to setup"
 msgstr ""
 
-#: ui/exit_menu.gd:62 ui/exit_menu.gd:126
+#: ui/exit_menu.gd:60 ui/exit_menu.gd:124
 msgid "Quit game"
 msgstr ""
 
-#: ui/exit_menu.gd:63
+#: ui/exit_menu.gd:61
 msgid "Esc to resume"
 msgstr ""
 
-#: ui/exit_menu.gd:76
+#: ui/exit_menu.gd:74
 msgid "This race has not been saved. Save it before you leave?"
 msgstr ""
 
-#: ui/exit_menu.gd:100
+#: ui/exit_menu.gd:98
 msgid "Quit game?"
 msgstr ""
 
-#: ui/exit_menu.gd:100
+#: ui/exit_menu.gd:98
 msgid "Back to setup?"
 msgstr ""
 
-#: ui/exit_menu.gd:101
+#: ui/exit_menu.gd:99
 msgid "Quit without saving"
 msgstr ""
 
-#: ui/exit_menu.gd:101
+#: ui/exit_menu.gd:99
 msgid "Leave without saving"
 msgstr ""
 
@@ -281,155 +301,171 @@ msgstr ""
 msgid "Every third six wins a card. Play it before rolling to add it to the dice. Every third 1 spins the car back."
 msgstr ""
 
-#: ui/hand_view.gd:34
+#: ui/hand_view.gd:33
 msgid "Sixes"
 msgstr ""
 
-#: ui/hand_view.gd:39
+#: ui/hand_view.gd:34
 msgid "Ones"
 msgstr ""
 
-#: ui/hud.gd:97
+#: ui/hud.gd:96
 msgid "%d."
 msgstr ""
 
-#: ui/hud.gd:117
+#: ui/hud.gd:112
 msgid "%s's turn · Lap %d/%d"
 msgstr ""
 
-#: ui/hud.gd:118
+#: ui/hud.gd:113
 msgid "Fuel · %d cl"
 msgstr ""
 
-#: ui/hud.gd:129
+#: ui/hud.gd:119
 msgid "lap %d · %d cl"
 msgstr ""
 
-#: ui/hud.gd:131
+#: ui/hud.gd:121
 msgid "finished · place %d"
 msgstr ""
 
-#: ui/hud.gd:135
+#: ui/hud.gd:125
 msgid "off track"
 msgstr ""
 
-#: ui/hud.gd:137
+#: ui/hud.gd:127
 msgid "in the pits"
 msgstr ""
 
-#: ui/hud.gd:139
+#: ui/hud.gd:129
 msgid "tyres worn"
 msgstr ""
 
-#: ui/hud.gd:141
+#: ui/hud.gd:131
 msgid "skids: %d/%d"
 msgstr ""
 
-#: ui/hud.gd:142
+#: ui/hud.gd:132
 msgid "skids: %d"
 msgstr ""
 
-#: ui/hud.gd:144
+#: ui/hud.gd:134
 msgid "cards: %d"
 msgstr ""
 
-#: ui/hud.gd:145 ui/local_game_setup.gd:201
+#: ui/hud.gd:135 ui/local_game_setup.gd:201
 msgid "(bot)"
 msgstr ""
 
-#: ui/hud.gd:169
+#: ui/hud.gd:156
 msgid "%s is thinking…"
 msgstr ""
 
-#: ui/hud.gd:171
+#: ui/hud.gd:158
 msgid "Card +%d ready: roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:173
+#: ui/hud.gd:160
 msgid "In the pit lane: roll to drive on  (Space)"
 msgstr ""
 
-#: ui/hud.gd:175
+#: ui/hud.gd:162
 msgid "Worn tyres: you will turn into the pits at the next entry. Roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:179
+#: ui/hud.gd:164
 msgid "First turn of the lap: your power (+%d) adds to the roll. Roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:181
+#: ui/hud.gd:166
 msgid "Roll the dice  (Space), or click a card to add it first"
 msgstr ""
 
-#: ui/hud.gd:182
+#: ui/hud.gd:167
 msgid "Roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:186
+#: ui/hud.gd:171
 msgid "%s rolled %d and is picking a square…"
 msgstr ""
 
-#: ui/hud.gd:188
+#: ui/hud.gd:173
 msgid "Rolled %d: click a lit square, or press 1-%d"
 msgstr ""
 
-#: ui/hud.gd:190
+#: ui/hud.gd:175
 msgid "%d + power %d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:193
+#: ui/hud.gd:178
 msgid "%d + power %d = %d: click a lit square"
 msgstr ""
 
-#: ui/hud.gd:195
+#: ui/hud.gd:180
 msgid "%d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:199
+#: ui/hud.gd:184
 msgid "(petrol for %d at most)"
 msgstr ""
 
-#: ui/hud.gd:275
+#: ui/hud.gd:240
+msgid "Check"
+msgstr ""
+
+#: ui/hud.gd:248
+msgid "Off track!"
+msgstr ""
+
+#: ui/hud.gd:248
+msgid "Safe"
+msgstr ""
+
+#: ui/hud.gd:309
 msgid "Menu (Esc)"
 msgstr ""
 
-#: ui/hud.gd:316
+#: ui/hud.gd:350
+msgid "After every six a check die is rolled: on a 1 the car goes off track"
+msgstr ""
+
+#: ui/hud.gd:357
 msgid "Pit stop"
 msgstr ""
 
-#: ui/hud.gd:317
+#: ui/hud.gd:358
 msgid "Turn into the pits at the next pit entry for new tyres (no skids)"
 msgstr ""
 
-#: ui/hud.gd:320
+#: ui/hud.gd:361
 msgid "Roll 1d6"
 msgstr ""
 
-#: ui/hud.gd:356
+#: ui/hud.gd:397
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: reset"
 msgstr ""
 
-#: ui/hud.gd:378
+#: ui/hud.gd:419
 msgid "Race again"
 msgstr ""
 
-#: ui/hud.gd:397
+#: ui/hud.gd:432
 msgid "%d. %s"
 msgstr ""
 
-#: ui/hud.gd:399
+#: ui/hud.gd:434
 msgid "power %d"
 msgstr ""
 
-#: ui/hud.gd:425
+#: ui/hud.gd:476
 msgid "Starting grid"
 msgstr ""
 
-#: ui/hud.gd:426
+#: ui/hud.gd:477
 msgid "Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."
 msgstr ""
 
-#: ui/hud.gd:432
+#: ui/hud.gd:483
 msgid "Start!"
 msgstr ""
 
@@ -501,7 +537,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: ui/save_slots.gd:74 ui/save_slots.gd:167
+#: ui/save_slots.gd:74 ui/save_slots.gd:168
 msgid "Delete"
 msgstr ""
 
@@ -517,31 +553,31 @@ msgstr ""
 msgid "Not saved"
 msgstr ""
 
-#: ui/save_slots.gd:152
+#: ui/save_slots.gd:153
 msgid "Overwrite save?"
 msgstr ""
 
-#: ui/save_slots.gd:153
+#: ui/save_slots.gd:154
 msgid "Slot %d already holds a saved race. Replace it with this one?"
 msgstr ""
 
-#: ui/save_slots.gd:154
+#: ui/save_slots.gd:155
 msgid "Overwrite"
 msgstr ""
 
-#: ui/save_slots.gd:166
+#: ui/save_slots.gd:167
 msgid "Delete save?"
 msgstr ""
 
-#: ui/save_slots.gd:167
+#: ui/save_slots.gd:168
 msgid "Delete the race saved in slot %d? This cannot be undone."
 msgstr ""
 
-#: ui/save_slots.gd:197
+#: ui/save_slots.gd:198
 msgid "Slot %d: empty"
 msgstr ""
 
-#: ui/save_slots.gd:201
+#: ui/save_slots.gd:202
 msgid "Slot %d: %s, lap %d of %d, %s"
 msgstr ""
 

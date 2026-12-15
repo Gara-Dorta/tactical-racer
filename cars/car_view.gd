@@ -316,9 +316,11 @@ func _twirl(tween: Tween, turns: float, time: float, ease_type: Tween.EaseType) 
 
 
 ## A spin: the car twirls round twice in a cloud of smoke, slowing down, and the driver yelps.
-## Lasts `time` seconds; runs alongside a move back (drive_along in reverse).
-func spin_out(time := 0.9) -> void:
-	say([tr("Whoa!"), tr("Oops!"), tr("Aaah!")].pick_random(), Palette.WHITE)
+## Lasts `time` seconds; runs alongside a move back (drive_along in reverse). `yelp` false: no
+## bubble (the caller says something of its own).
+func spin_out(time := 0.9, yelp := true) -> void:
+	if yelp:
+		say([tr("Whoa!"), tr("Oops!"), tr("Aaah!")].pick_random(), Palette.WHITE)
 	for i in 4:
 		_dust(global_position + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), 0.25, 0.6)
 	await _run_trick(_twirl.bind(2.0, time, Tween.EASE_OUT))

@@ -22,7 +22,9 @@ const DEMOS := [
 	["Overtake: spin", "A pirouette while it keeps rolling forward", "_demo_trick_spin"],
 	["Overtake: wheelie", "Front wheels up, then a bouncy landing", "_demo_wheelie"],
 	["Spin (spin card)", "A card hops from the spin deck to its discard pile, then the car twirls twice and backs up", "_demo_spin_card"],
-	["Off track", "The car spins and slides sideways onto the verge in a cloud of smoke", "_demo_off_track"],
+	["Off-track check: safe", "After a six a check die appears beside the dice, spins and lands green: \"Safe\"", "_demo_check_safe"],
+	["Off track", "The check die lands on a red 1 and shakes; \"Crash!\" and the car spins onto the verge in smoke", "_demo_off_track"],
+	["Back on track", "\"Back on track!\" over the car; the held six pops onto the dice face", "_demo_back_on_track"],
 	["Reverse drive", "A console move back: the car reverses the whole way, tail tipping up as it pulls away", "_demo_reverse"],
 	["Pit lane + pit stop", "Drives down the pit lane into a box; \"New tyres!\" pops up over the car", "_demo_pit"],
 	["Mark a card", "The marked bonus card rises out of the hand", "_demo_mark_card"],
@@ -176,10 +178,23 @@ func _demo_spin_card() -> void:
 	await _frames(int(PAUSE * 60))
 
 
+func _demo_check_safe() -> void:
+	await _present([{"type": "dice_rolled", "player": 0, "value": 6},
+		{"type": "check_rolled", "player": 0, "value": 4, "off_track": false}])
+
+
 func _demo_off_track() -> void:
 	_look_at(BASE, 7.0)
 	await _frames(20)
-	await _present([{"type": "went_off_track", "player": 0}])
+	await _present([{"type": "dice_rolled", "player": 0, "value": 6},
+		{"type": "check_rolled", "player": 0, "value": 1, "off_track": true},
+		{"type": "went_off_track", "player": 0, "check": 1}])
+
+
+func _demo_back_on_track() -> void:
+	_look_at(BASE, 7.0)
+	await _frames(20)
+	await _present([{"type": "back_on_track", "player": 0, "value": 9, "dice": 6}])
 
 
 func _demo_reverse() -> void:

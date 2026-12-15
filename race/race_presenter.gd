@@ -205,18 +205,33 @@ func _show(event: Dictionary) -> void:
 			hud.set_message(tr("%s skids: %d of %d") % [session.driver_name(event["player"]), event["count"],
 				GameState.SKIDS_PER_PIT])
 			await get_tree().create_timer(0.8, false).timeout
+		"check_rolled":
+			var checker: int = event["player"]
+			hud.set_message(tr("%s rolled a six! Off-track check: a 1 sends the car off the road…") % session.driver_name(checker))
+			await hud.animate_check(event["value"], event["off_track"])
+			if event["off_track"]:
+				hud.set_message(tr("%s rolled a 1 on the check: off track!") % session.driver_name(checker))
+				await get_tree().create_timer(0.8, false).timeout
+			else:
+				hud.set_message(tr("Check %d: %s stays on the road") % [event["value"], session.driver_name(checker)])
+				await get_tree().create_timer(0.5, false).timeout
 		"went_off_track":
 			var off: int = event["player"]
-			await _say(tr("%s goes off track! They move the six next turn") % session.driver_name(off), 0.5)
 			_off_road[off] = true
 			# It slides off onto the verge, sideways, with smoke.
+			cars[off].say(tr("Crash!"), Palette.SQUARE_RED)
 			var verge := board.verge_position(_at[off], 1.0)
-			cars[off].spin_out(0.7)
+			cars[off].spin_out(0.7, false)
 			await cars[off].drive_along([verge] as Array[Vector3], board.travel_direction(_at[off]), [2])
-			await get_tree().create_timer(0.4, false).timeout
+			await _say(tr("%s is off track: the six is moved next turn") % session.driver_name(off), 2.0)
 		"back_on_track":
-			_off_road[event["player"]] = false
-			await _say(tr("%s is back on track with a roll of %d") % [session.driver_name(event["player"]), event["value"]], 0.6)
+			var back: int = event["player"]
+			_off_road[back] = false
+			var held_dice: int = event.get("dice", event["value"])
+			cars[back].say(tr("Back on track!"), Palette.SUN)
+			hud.set_message(tr("%s is back on track and moves the held roll: %d") % [session.driver_name(back), event["value"]])
+			await hud.show_held_roll(held_dice, event["value"] - held_dice)
+			await get_tree().create_timer(0.8, false).timeout
 		"spin_reshuffled":
 			hud.set_message(tr("The spin deck is empty: shuffling it"))
 			board.card_piles.show_spin_piles(event["count"], [] as Array[int])

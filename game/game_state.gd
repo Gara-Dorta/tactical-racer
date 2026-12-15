@@ -21,8 +21,11 @@ extends RefCounted
 ##   {"type": "one_rolled", "player": p, "count": ones so far}
 ##   {"type": "deck_reshuffled", "count": n}   (the discard pile becomes the deck)
 ##   {"type": "card_drawn", "player": p, "value": v, "source": "deck" | "discard" | "new"}
+##   {"type": "check_rolled", "player": p, "value": c, "off_track": bool}   (the off-track check
+##       roll after every six; off_track: it was a 1, outside the pit lane)
 ##   {"type": "went_off_track", "player": p, "check": c}   (no move this turn)
-##   {"type": "back_on_track", "player": p, "value": roll}  (the held roll is moved now)
+##   {"type": "back_on_track", "player": p, "value": roll, "dice": d}  (the held roll is moved
+##       now; dice: its die alone, the rest is power and card)
 ##   {"type": "car_moved", "player": p, "from": a, "to": b, "cost": c, "costs": [per square],
 ##       "overtook": bool, "pit": [per square: in the pit lane]}
 ##       (overtook: the cost was doubled for passing on red or blue)
@@ -519,7 +522,9 @@ func _roll(value: int, check: int, events: Array[Dictionary]) -> void:
 		events.append({"type": "six_rolled", "player": current, "count": p.sixes})
 		if p.sixes % SIXES_PER_CARD == 0:
 			_draw_card(events)
-		if check == OFF_TRACK_CHECK and not p.in_pit:
+		var crashed := check == OFF_TRACK_CHECK and not p.in_pit
+		events.append({"type": "check_rolled", "player": current, "value": check, "off_track": crashed})
+		if crashed:
 			p.off_track = true
 			p.held = {"dice": dice, "power": power_bonus, "card": card_bonus}
 			events.append({"type": "went_off_track", "player": current, "check": check})
@@ -748,7 +753,7 @@ func _back_on_track(events: Array[Dictionary]) -> void:
 	card_bonus = int(p.held.get("card", 0))
 	p.held = {}
 	phase = Phase.MOVE
-	events.append({"type": "back_on_track", "player": current, "value": roll})
+	events.append({"type": "back_on_track", "player": current, "value": roll, "dice": dice})
 	_check_blocked(events)
 
 

@@ -7,6 +7,7 @@ captions passed to the UiKit helpers. This script finds:
   - the first string argument of UiKit.button / toggle / label / paragraph / field,
   - "label": "..." entries, STEP_NAMES, WINDOW_MODE_NAMES and DEFAULT_NAMES,
   - both strings of TitleScreen._placeholder("...", "...") and tooltip_text = "..." assignments,
+  - the title of HandView._meter(parent, "...", ...),
   - circuit names from maps/*.json.
 
 Existing translations are kept, new strings are added with an empty msgstr (fill them in),
@@ -31,6 +32,7 @@ PATTERNS = [
     rf'\b_placeholder\(\s*{JOINED}',
     rf'\b_placeholder\(\s*{STRING}\s*,\s*{JOINED}',
     rf'tooltip_text\s*=\s*{JOINED}',
+    rf'\b_meter\(\s*\w+\s*,\s*{JOINED}',
 ]
 # Constant tables of display text: step names and the default driver names.
 TABLES = re.compile(r'const (?:STEP_NAMES|DEFAULT_NAMES|WINDOW_MODE_NAMES) := [\[{]([^\]}]*)[\]}]')
