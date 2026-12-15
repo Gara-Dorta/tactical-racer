@@ -387,15 +387,43 @@ func _build_camera_panel() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	for spec in [["◀ Q", &"camera_orbit_left"], ["E ▶", &"camera_orbit_right"], ["+", &"camera_zoom_in"],
-			["−", &"camera_zoom_out"], ["ISO", &"camera_reset"]]:
+			["−", &"camera_zoom_out"], ["", &"camera_reset"]]:
 		var action: StringName = spec[1]
 		row.add_child(UiKit.button(spec[0], func() -> void: camera_requested.emit(action), 52))
+	var reset: Button = row.get_child(-1)
+	reset.tooltip_text = "Reset the view (R)"
+	reset.draw.connect(_draw_reset_icon.bind(reset))
 	box.add_child(row)
 	var hint := UiKit.label("Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit", &"Small")
 	hint.add_theme_font_size_override("font_size", 13)
 	box.add_child(hint)
 	panel.add_child(box)
 	_game_widgets.append(panel)
+
+
+## Draws a circular arrow, the "reset view" icon, in the button's current text colour.
+func _draw_reset_icon(b: Button) -> void:
+	var color_name := &"font_color"
+	match b.get_draw_mode():
+		BaseButton.DRAW_HOVER, BaseButton.DRAW_HOVER_PRESSED:
+			color_name = &"font_hover_color"
+		BaseButton.DRAW_PRESSED:
+			color_name = &"font_pressed_color"
+	var color := b.get_theme_color(color_name)
+	var center := b.size * 0.5
+	var radius := 9.0
+	var start := deg_to_rad(-30.0)
+	var end := deg_to_rad(245.0)
+	b.draw_arc(center, radius, start, end, 32, color, 3.0, true)
+	# Arrowhead: its base centred on the arc's end, pointing along the direction of travel.
+	var base := center + Vector2.from_angle(end) * radius
+	var along := Vector2.from_angle(end + PI * 0.5)
+	var side := Vector2.from_angle(end)
+	var head := PackedVector2Array([base + along * 6.0, base + side * 5.0, base - side * 5.0])
+	b.draw_colored_polygon(head, color)
+	# Polygons are not antialiased: trace the edge with a smooth line to hide the jaggies.
+	head.append(head[0])
+	b.draw_polyline(head, color, 1.0, true)
 
 
 func _build_game_over() -> void:

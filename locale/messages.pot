@@ -265,7 +265,7 @@ msgstr ""
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:59 ui/exit_menu.gd:124 ui/hud.gd:417
+#: ui/exit_menu.gd:59 ui/exit_menu.gd:124 ui/hud.gd:442
 msgid "Back to setup"
 msgstr ""
 
@@ -458,30 +458,34 @@ msgid "Roll 1d6"
 msgstr ""
 
 #: ui/hud.gd:394
+msgid "Reset the view (R)"
+msgstr ""
+
+#: ui/hud.gd:397
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit"
 msgstr ""
 
-#: ui/hud.gd:416
+#: ui/hud.gd:441
 msgid "Race again"
 msgstr ""
 
-#: ui/hud.gd:429
+#: ui/hud.gd:454
 msgid "%d. %s"
 msgstr ""
 
-#: ui/hud.gd:431
+#: ui/hud.gd:456
 msgid "power %d"
 msgstr ""
 
-#: ui/hud.gd:473
+#: ui/hud.gd:498
 msgid "Starting grid"
 msgstr ""
 
-#: ui/hud.gd:474
+#: ui/hud.gd:499
 msgid "Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."
 msgstr ""
 
-#: ui/hud.gd:480
+#: ui/hud.gd:505
 msgid "Start!"
 msgstr ""
 
