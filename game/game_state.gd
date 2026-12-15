@@ -4,7 +4,6 @@ extends RefCounted
 ##
 ## Every change goes through apply_action() with a plain Dictionary naming the acting player:
 ##   {"type": "select_card", "player": 0, "card": index in hand, or -1 for none}  (before rolling)
-##   {"type": "select_power", "player": 0, "on": true}   (before rolling, when power_ready())
 ##   {"type": "select_pit", "player": 0, "on": true}     (before rolling: stop at the next pit entry)
 ##   {"type": "roll", "player": 0, "value": 1..6, "check": 1..6}
 ##       "check" is the off-track check roll, needed when value is 6 (the session rolls both).
@@ -14,10 +13,9 @@ extends RefCounted
 ##       first; only when the drivers have power)
 ##   {"type": "turn_started", "player": p}
 ##   {"type": "card_selected", "player": p, "card": i}
-##   {"type": "power_selected", "player": p, "on": bool}
 ##   {"type": "pit_selected", "player": p, "on": bool}
 ##   {"type": "dice_rolled", "player": p, "value": v}
-##   {"type": "power_used", "player": p, "value": v}       (added to this roll)
+##   {"type": "power_used", "player": p, "value": v}       (added to this roll, automatically)
 ##   {"type": "card_played", "player": p, "card": i, "value": v}   (the card marked before rolling)
 ##   {"type": "six_rolled", "player": p, "count": sixes so far}
 ##   {"type": "one_rolled", "player": p, "count": ones so far}
@@ -51,7 +49,7 @@ extends RefCounted
 ## off track, finished or out of petrol do not count.
 ##
 ## A move is made of parts: the dice, plus the driver's power on the first turn of a lap from
-## lap 2 (when they choose to), plus a bonus card. The dice and power pay the running maximum
+## lap 2 (added automatically), plus a bonus card. The dice and power pay the running maximum
 ## (FuelRules.step_costs); the card's squares pay only their own colour. Passing a car that
 ## stands on a red or blue space doubles the whole move's cost.
 ##
@@ -117,8 +115,6 @@ var roll: int:
 		return dice + power_bonus + card_bonus
 ## Card the current player marked to play with the next roll (index in their hand), -1 none.
 var selected_card: int = -1
-## The current player chose to add their power to the next roll.
-var power_selected: bool = false
 ## A third 1 was rolled this turn: the car spins once it has moved.
 var spin_due: bool = false
 ## The lap the current player's turn started in.
@@ -225,7 +221,7 @@ func is_racing(player: int) -> bool:
 	return players[player].is_racing()
 
 
-## True when the current player may add their power to this turn's roll: it is the first turn
+## True when the current player's power will be added to this turn's roll: it is the first turn
 ## of a lap, from lap 2 on, and they have not rolled yet.
 func power_ready() -> bool:
 	var p := current_player()
@@ -472,8 +468,6 @@ func apply_action(action: Dictionary) -> Array[Dictionary]:
 	match str(action.get("type", "")):
 		"select_card":
 			_select_card(int(action.get("card", -1)), events)
-		"select_power":
-			_select_power(bool(action.get("on", false)), events)
 		"select_pit":
 			_select_pit(bool(action.get("on", false)), events)
 		"roll":
@@ -488,13 +482,6 @@ func _select_card(card: int, events: Array[Dictionary]) -> void:
 		return
 	selected_card = card
 	events.append({"type": "card_selected", "player": current, "card": card})
-
-
-func _select_power(on: bool, events: Array[Dictionary]) -> void:
-	if not power_ready():
-		return
-	power_selected = on
-	events.append({"type": "power_selected", "player": current, "on": on})
 
 
 ## Choosing to stop at the next pit entry (or not): only with a pit lane, outside it, and
@@ -512,14 +499,14 @@ func _roll(value: int, check: int, events: Array[Dictionary]) -> void:
 	if value == DICE_SIDES and (check < 1 or check > DICE_SIDES):
 		return
 	var p := current_player()
+	var with_power := power_ready()
 	dice = value
 	power_bonus = 0
 	card_bonus = 0
 	phase = Phase.MOVE
 	events.append({"type": "dice_rolled", "player": current, "value": value})
-	if power_selected:
+	if with_power:
 		power_bonus = p.power
-		power_selected = false
 		events.append({"type": "power_used", "player": current, "value": power_bonus})
 	if selected_card >= 0:
 		card_bonus = p.cards[selected_card]
@@ -674,7 +661,6 @@ func _clear_turn() -> void:
 	power_bonus = 0
 	card_bonus = 0
 	selected_card = -1
-	power_selected = false
 	spin_due = false
 
 
@@ -768,7 +754,7 @@ func _back_on_track(events: Array[Dictionary]) -> void:
 
 ## Top-level fields saved as they are, under their own names: ints and bools, and int arrays.
 const _SAVED := ["current", "turn_index", "laps", "dice", "power_bonus", "card_bonus",
-	"selected_card", "power_selected", "spin_due", "turn_lap", "order", "draw_pile",
+	"selected_card", "spin_due", "turn_lap", "order", "draw_pile",
 	"discard_pile", "spin_pile", "spin_discard", "finishers", "retirees"]
 
 

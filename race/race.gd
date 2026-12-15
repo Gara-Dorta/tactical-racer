@@ -62,7 +62,6 @@ func _ready() -> void:
 	add_child(console)
 	hud.roll_requested.connect(input.roll)
 	hud.card_clicked.connect(input.toggle_card)
-	hud.power_requested.connect(input.toggle_power)
 	hud.pit_requested.connect(input.toggle_pit)
 	hud.menu_requested.connect(exit_menu.open)
 	hud.restart_requested.connect(restart_race)

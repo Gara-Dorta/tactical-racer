@@ -257,8 +257,8 @@ The video game follows this reference with these changes:
   side of one second per space). The fastest time gets power 25, the next 24, and so on; power
   then sets the lap-1 start space and the turn order exactly as in §7 and §9.
 - **Up to 8 players.**
-- **Power** is added to the roll on the first turn of each lap from lap 2, if the player chooses;
-  the extra spaces pay the normal fuel cost. Unused, it is lost for that lap.
+- **Power** is added to the roll automatically on the first turn of each lap from lap 2 (no
+  choice); the extra spaces pay the normal fuel cost.
 - **Circuits.** The game ships two full-length circuits (Volcano Bay, the default: 80 spaces, 3
   laps, colours as circuit F; Glacier Gap: 69 spaces, 4 laps, colours as circuit D) and two short
   test circuits without a pit lane, where skids are counted but no pit

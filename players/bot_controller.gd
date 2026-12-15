@@ -7,7 +7,6 @@ extends PlayerController
 ## - with plenty of petrol it goes as far as it can, when short it avoids pricey squares;
 ## - it plays its best bonus card as soon as it has one (a card only adds options and makes
 ##   the move cheaper);
-## - it adds its power whenever it may (more squares to choose from: the move weighs them);
 ## - on a circuit with a pit lane each skid counts against a move, and with SKIDS_TO_PIT skids
 ##   or more it pits by choice when the entry is near, unless that would end after the finish.
 
@@ -33,8 +32,6 @@ func on_turn_started(state: GameState, player: int) -> void:
 	var card := choose_card(state)
 	if card >= 0 and state.selected_card != card:
 		choices.append({"type": "select_card", "player": player, "card": card})
-	if state.power_ready() and not state.power_selected:
-		choices.append({"type": "select_power", "player": player, "on": true})
 	if wants_pit(state):
 		choices.append({"type": "select_pit", "player": player, "on": true})
 	for choice in choices:

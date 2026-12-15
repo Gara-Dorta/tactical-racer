@@ -1,7 +1,7 @@
 class_name LocalInput
 extends Node
 ## Turns the mouse and keyboard of this computer into actions for the local human whose turn
-## it is: mark a bonus card (click it in the hand), add the power, roll (Space or the HUD button), move (click a lit square or press 1-6) and the move
+## it is: mark a bonus card (click it in the hand), roll (Space or the HUD button), move (click a lit square or press 1-6) and the move
 ## preview while hovering. Ignored while it is not a local human's turn or the presenter is busy.
 
 var presenter: RacePresenter
@@ -38,13 +38,6 @@ func toggle_card(index: int) -> void:
 	if can_act() and state.phase == GameState.Phase.ROLL:
 		presenter.session.submit({"type": "select_card", "player": state.current,
 			"card": -1 if state.selected_card == index else index})
-
-
-## Adds the driver's power to the next roll, or stops adding it.
-func toggle_power() -> void:
-	var state := presenter.session.state if presenter.session else null
-	if can_act() and state.power_ready():
-		presenter.session.submit({"type": "select_power", "player": state.current, "on": not state.power_selected})
 
 
 ## Chooses to stop at the next pit entry, or not.

@@ -7,8 +7,6 @@ extends CanvasLayer
 ## message ids the controls translate themselves; text built from values goes through tr().
 
 signal roll_requested
-## The power button was clicked: add (or stop adding) the driver's power to the roll.
-signal power_requested
 ## The pit button was clicked: stop (or not) at the next pit entry.
 signal pit_requested
 ## A card in the hand was clicked (its index).
@@ -31,7 +29,6 @@ var _fuel_label: Label
 var _fuel_bar: ProgressBar
 var _standings: VBoxContainer
 var _roll_button: Button
-var _power_button: Button
 var _pit_button: Button
 var _dice_label: Label
 var _message: Label
@@ -134,10 +131,6 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 		var driver := session.driver_name(i) + (" " + tr("(bot)") if session.is_bot(i) else "")
 		_standings.add_child(_player_row(other.color, driver, status, i == state.current))
 	_roll_button.disabled = not (can_act and state.phase == GameState.Phase.ROLL)
-	_power_button.visible = state.power_ready()
-	_power_button.disabled = not can_act
-	_power_button.button_pressed = state.power_selected
-	_power_button.text = tr("Power +%d") % p.power
 	_pit_button.visible = state.can_select_pit()
 	_pit_button.disabled = not can_act
 	_pit_button.button_pressed = p.pit_wanted
@@ -161,10 +154,8 @@ func _turn_text(state: GameState, human: bool, current_name: String) -> String:
 			return tr("In the pit lane: roll to drive on  (Space)")
 		if state.pit_owed(state.current):
 			return tr("Worn tyres: you will turn into the pits at the next entry. Roll  (Space)")
-		if state.power_selected:
-			return tr("Power +%d ready: roll the dice  (Space)") % p.power
 		if state.power_ready():
-			return tr("First turn of the lap: add your power (+%d) to the roll, then roll  (Space)") % p.power
+			return tr("First turn of the lap: your power (+%d) adds to the roll. Roll  (Space)") % p.power
 		if not p.cards.is_empty():
 			return tr("Roll the dice  (Space), or click a card to add it first")
 		return tr("Roll the dice  (Space)")
@@ -296,11 +287,6 @@ func _build_dice_panel() -> void:
 	_bonus_label.add_theme_color_override("font_color", CardView.accent_of(10).darkened(0.2))
 	_bonus_label.visible = false
 	row.add_child(_bonus_label)
-	_power_button = UiKit.toggle("", func() -> void: power_requested.emit(), 150, false)
-	_power_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_power_button.tooltip_text = "Once a lap, from lap 2, on its first turn: add your starting power to the roll"
-	_power_button.visible = false
-	row.add_child(_power_button)
 	_pit_button = UiKit.toggle("Pit stop", func() -> void: pit_requested.emit(), 130, false)
 	_pit_button.tooltip_text = "Turn into the pits at the next pit entry for new tyres (no skids)"
 	_pit_button.visible = false

@@ -43,8 +43,8 @@ starts on the space matching its power. Each round the race leader moves first
 (level cars in the order they got there). A move pays the most expensive colour entered so far
 on every square; passing a car on a red or blue square doubles it, and a move of 6 cl or more is
 a skid. A car moves only as far as its petrol pays for and retires when it cannot afford the next
-square. From lap 2, on the first turn of each lap, a driver may add their starting power to the
-roll (the Power button). Every third 1 rolled spins the car back by a card from a spin deck (eight
+square. From lap 2, on the first turn of each lap, a driver's starting power is added to the
+roll automatically. Every third 1 rolled spins the car back by a card from a spin deck (eight
 3s, seven 2s, seven 1s, three 0s; it lies on the board beside the bonus cards). After every six a check die is rolled: on a 1 the car goes off
 track, misses the turn and moves the six on its next one. The race runs until every car has
 finished or retired. The house rules against the tabletop ruleset are in
@@ -155,7 +155,7 @@ players run `./tactical-racer.x86_64`.
   `SavedGame` (the save slots) and `RaceSession` (the authority: applies
   actions, rolls the dice, logs actions, broadcasts events, tells seats when to act).
 - `players/`: seat controllers. `LocalHumanController` (mouse and keys) and `BotController`
-  (weighs squares gained against petrol left and, with a pit lane, skids; adds its power and its
+  (weighs squares gained against petrol left and, with a pit lane, skids; plays its
   best card whenever it can; pits by choice with three skids near the entry; waits for the screen
   to catch up before acting); online peers will subclass `PlayerController` and submit the same
   actions.

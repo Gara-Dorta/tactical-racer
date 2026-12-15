@@ -338,10 +338,6 @@ msgstr "cartas: %d"
 msgid "(bot)"
 msgstr "(bot)"
 
-#: ui/hud.gd:151
-msgid "Power +%d"
-msgstr "Potencia +%d"
-
 #: ui/hud.gd:169
 msgid "%s is thinking…"
 msgstr "%s está pensando…"
@@ -358,13 +354,9 @@ msgstr "En el carril de boxes: tira para seguir  (Espacio)"
 msgid "Worn tyres: you will turn into the pits at the next entry. Roll  (Space)"
 msgstr "Neumáticos gastados: entrarás en boxes en la próxima entrada. Tira  (Espacio)"
 
-#: ui/hud.gd:177
-msgid "Power +%d ready: roll the dice  (Space)"
-msgstr "Potencia +%d lista: tira el dado  (Espacio)"
-
 #: ui/hud.gd:179
-msgid "First turn of the lap: add your power (+%d) to the roll, then roll  (Space)"
-msgstr "Primer turno de la vuelta: suma tu potencia (+%d) a la tirada y tira  (Espacio)"
+msgid "First turn of the lap: your power (+%d) adds to the roll. Roll  (Space)"
+msgstr "Primer turno de la vuelta: tu potencia (+%d) se suma a la tirada. Tira  (Espacio)"
 
 #: ui/hud.gd:181
 msgid "Roll the dice  (Space), or click a card to add it first"
@@ -401,10 +393,6 @@ msgstr "(gasolina para %d como mucho)"
 #: ui/hud.gd:275
 msgid "Menu (Esc)"
 msgstr "Menú (Esc)"
-
-#: ui/hud.gd:313
-msgid "Once a lap, from lap 2, on its first turn: add your starting power to the roll"
-msgstr "Una vez por vuelta, desde la vuelta 2, en su primer turno: suma tu potencia de salida a la tirada"
 
 #: ui/hud.gd:316
 msgid "Pit stop"

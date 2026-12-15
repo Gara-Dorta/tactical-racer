@@ -174,7 +174,7 @@ func _show(event: Dictionary) -> void:
 			refresh_view(false)
 		"card_selected":
 			await hud.show_selected_card(event["card"])
-		"power_selected", "pit_selected":
+		"pit_selected":
 			refresh_view(session.is_local_human(event["player"]))
 		"tyres_worn":
 			await _say(tr("%s's tyres are worn out: into the pits at the next entry!") % session.driver_name(event["player"]), 1.0)

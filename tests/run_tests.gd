@@ -443,29 +443,26 @@ func _test_power() -> void:
 	g.setup(track, [{"name": "A", "color": Color.WHITE, "power": 4}], 100)
 	g.start()
 	check(not g.power_ready(), "no power on lap 1")
-	check(g.apply_action({"type": "select_power", "player": 0, "on": true}).is_empty(), "so it cannot be chosen")
+	check(g.apply_action({"type": "select_power", "player": 0, "on": true}).is_empty(), "and there is no action to choose it")
 	_play(g, 5)  # 4 to 9
 	_play(g, 3)  # 9 to 12: crosses into lap 2 on this turn
 	check(g.lap_of(0) == 2 and g.power_ready(), "the first turn that starts in lap 2 has the power ready")
-	var events := g.apply_action({"type": "select_power", "player": 0, "on": true})
-	check(events == [{"type": "power_selected", "player": 0, "on": true}], "the power is chosen")
-	events = _roll(g, 2)
-	check(events.has({"type": "power_used", "player": 0, "value": 4}) and g.roll == 6, "it adds to the dice")
+	var events := _roll(g, 2)
+	check(events.has({"type": "power_used", "player": 0, "value": 4}) and g.roll == 6, "it adds to the dice by itself")
 	_move(g, 6)
 	check(g.players[0].progress == 18 and not g.power_ready(), "used once, not again this lap")
 	_play(g, 1)
 	check(not g.power_ready(), "nor later in the lap")
 	_play(g, 1)  # 19 to 20: lap 3 starts on the next turn
 	check(g.power_ready(), "ready again on the next lap")
-	_play(g, 2)
-	check(not g.power_ready(), "left unused, it is lost for that lap")
+	events = _play(g, 1, 5)
+	check(events.has({"type": "power_used", "player": 0, "value": 4}) and not g.power_ready(), "used again, then gone for that lap")
 	# Power pays the running maximum, a card only its own colour.
 	var c := GameState.new()
 	c.setup(_ring("YRYYYYYYBY", "3333333333", 9), [{"name": "A", "color": Color.WHITE, "power": 3}], 100)
 	c.players[0].progress = 10
 	c.start()
 	c.players[0].cards.assign([7])
-	c.apply_action({"type": "select_power", "player": 0, "on": true})
 	c.apply_action({"type": "select_card", "player": 0, "card": 0})
 	_roll(c, 1)
 	# From 10: squares 11 R, 12..14 Y (dice + power: 1 1 1 1), 15..21: Y Y Y B Y Y R (card: own colour).

@@ -337,10 +337,6 @@ msgstr ""
 msgid "(bot)"
 msgstr ""
 
-#: ui/hud.gd:151
-msgid "Power +%d"
-msgstr ""
-
 #: ui/hud.gd:169
 msgid "%s is thinking…"
 msgstr ""
@@ -357,12 +353,8 @@ msgstr ""
 msgid "Worn tyres: you will turn into the pits at the next entry. Roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:177
-msgid "Power +%d ready: roll the dice  (Space)"
-msgstr ""
-
 #: ui/hud.gd:179
-msgid "First turn of the lap: add your power (+%d) to the roll, then roll  (Space)"
+msgid "First turn of the lap: your power (+%d) adds to the roll. Roll  (Space)"
 msgstr ""
 
 #: ui/hud.gd:181
@@ -399,10 +391,6 @@ msgstr ""
 
 #: ui/hud.gd:275
 msgid "Menu (Esc)"
-msgstr ""
-
-#: ui/hud.gd:313
-msgid "Once a lap, from lap 2, on its first turn: add your starting power to the roll"
 msgstr ""
 
 #: ui/hud.gd:316
