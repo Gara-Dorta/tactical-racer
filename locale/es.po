@@ -280,7 +280,7 @@ msgstr "Reiniciar carrera"
 
 #: ui/exit_menu.gd:59 ui/exit_menu.gd:124 ui/hud.gd:445
 msgid "Back to setup"
-msgstr "Volver a la preparación"
+msgstr "Menú principal"
 
 #: ui/exit_menu.gd:60 ui/exit_menu.gd:124
 msgid "Quit game"
@@ -300,7 +300,7 @@ msgstr "¿Salir del juego?"
 
 #: ui/exit_menu.gd:98
 msgid "Back to setup?"
-msgstr "¿Volver a la preparación?"
+msgstr "¿Volver al menú principal?"
 
 #: ui/exit_menu.gd:99
 msgid "Quit without saving"
@@ -500,7 +500,7 @@ msgstr "La clasificación decide la potencia: el más rápido sale en la casilla
 
 #: ui/hud.gd:508
 msgid "Start!"
-msgstr "¡Salida!"
+msgstr "Vale"
 
 #: ui/local_game_setup.gd:19
 msgid "Circuit"

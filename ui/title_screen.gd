@@ -23,7 +23,6 @@ func _ready() -> void:
 	add_child(load_button)
 	add_child(_placeholder("Create online game", "Online games are coming soon."))
 	add_child(_placeholder("Join online game", "Online games are coming soon."))
-	add_child(_placeholder("Create new circuit", "The circuit editor is coming soon."))
 	add_child(UiKit.expand(UiKit.button("Settings", settings_requested.emit)))
 	add_child(UiKit.expand(UiKit.button("Quit", quit_requested.emit)))
 	note = UiKit.label("", &"Small", true)
