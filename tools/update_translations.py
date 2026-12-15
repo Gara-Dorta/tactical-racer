@@ -34,8 +34,9 @@ PATTERNS = [
     rf'tooltip_text\s*=\s*{JOINED}',
     rf'\b_meter\(\s*\w+\s*,\s*{JOINED}',
 ]
-# Constant tables of display text: step names and the default driver names.
-TABLES = re.compile(r'const (?:STEP_NAMES|DEFAULT_NAMES|WINDOW_MODE_NAMES) := [\[{]([^\]}]*)[\]}]')
+# Constant tables of display text: step names, the default driver names, settings choices.
+TABLES = re.compile(
+    r'const (?:STEP_NAMES|DEFAULT_NAMES|WINDOW_MODE_NAMES|STYLE_NAMES|VOLUME_NAMES) := [\[{]([^\]}]*)[\]}]')
 
 
 def unquote(joined: str) -> str:

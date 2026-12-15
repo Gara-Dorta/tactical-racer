@@ -1,13 +1,17 @@
 extends Node
-## The game's entry point. Applies the player's saved settings (language, window) and starts
-## the Race scene on their last setup, which Race then remembers again. Tools and tests make a
-## Race directly instead, so nothing the player saved changes their output.
+## The game's entry point. Applies the player's saved settings (language, window), adds the
+## Audio node and starts the Race scene on their last setup, which Race then remembers again.
+## Tools and tests make a Race directly instead, so nothing the player saved changes their
+## output, and they make no sound.
 
 const RACE_SCENE := preload("res://race/race.tscn")
 
 
 func _ready() -> void:
 	UserSettings.apply()
+	var audio := Audio.new()
+	audio.name = "Audio"
+	add_child(audio)
 	# Closing the window asks Race first, so it can offer to save the race.
 	get_tree().auto_accept_quit = false
 	var race: Race = RACE_SCENE.instantiate()

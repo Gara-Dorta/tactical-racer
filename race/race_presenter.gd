@@ -207,13 +207,18 @@ func _show(event: Dictionary) -> void:
 				rows.append({"color": state.players[p].color, "name": session.driver_name(p),
 					"time": row["time"], "power": row["power"]})
 			await hud.show_grid(rows)
+			_start_lights()
 		"turn_started":
 			refresh_view(false)
+			if session.is_local_human(about):
+				Audio.play(&"turn_start")
 		"card_selected":
+			Audio.play(&"card_select")
 			await hud.show_selected_card(event["card"])
 		"pit_selected":
 			refresh_view(session.is_local_human(event["player"]))
 		"tyres_worn":
+			Audio.play(&"tyre_squeal")
 			await _say(tr("%s's tyres are worn out: into the pits at the next entry!") % session.driver_name(event["player"]), 1.0)
 		"pit_stop":
 			var stopped: int = event["player"]
@@ -226,28 +231,34 @@ func _show(event: Dictionary) -> void:
 			if garage:
 				await PitCrew.service(car, garage)
 			else:
+				Audio.play(&"pit_wrench")
 				car.say(tr("New tyres!"), Palette.SUN)
 				await get_tree().create_timer(1.2, false).timeout
 			close_up.emit(0.0)
 		"power_used":
 			hud.set_message(tr("%s adds their power: +%d squares") % [session.driver_name(event["player"]), event["value"]])
 			hud.show_bonus(event["value"])
+			Audio.play(&"power_used")
 			await get_tree().create_timer(0.5, false).timeout
 		"dice_rolled":
 			await hud.animate_roll(event["value"])
 		"card_played":
 			var drop := board.card_piles.screen_spot(board.card_piles.discard_drop_point())
+			Audio.play(&"card_play")
 			await hud.animate_play_card(event["card"], event["value"], drop["center"], drop["scale"])
 			await board.card_piles.drop_on_discard(event["value"])
 		"six_rolled":
+			Audio.play(&"dice_six", 0.0, 0.0)
 			await hud.animate_six(event["count"])
 		"one_rolled":
+			Audio.play(&"dice_one", 0.0, 0.0)
 			hud.animate_one(event["count"])
 			var ones: int = event["count"] % GameState.ONES_PER_SPIN
 			hud.set_message(tr("%s rolled a 1: a spin after this move!") % session.driver_name(event["player"]) if ones == 0
 				else tr("%s rolled a 1 (%d of 3 towards a spin)") % [session.driver_name(event["player"]), ones])
 			await get_tree().create_timer(0.8, false).timeout
 		"skid":
+			Audio.play(&"tyre_skid")
 			hud.set_message(tr("%s skids: %d of %d") % [session.driver_name(event["player"]), event["count"],
 				GameState.SKIDS_PER_PIT])
 			await get_tree().create_timer(0.8, false).timeout
@@ -269,6 +280,7 @@ func _show(event: Dictionary) -> void:
 			var back: int = event["player"]
 			_verge[back] = 0
 			var held_dice: int = event.get("dice", event["value"])
+			Audio.play(&"back_on_track")
 			cars[back].say(tr("Back on track!"), Palette.SUN)
 			hud.set_message(tr("%s is back on track and moves the held roll: %d") % [session.driver_name(back), event["value"]])
 			await hud.show_held_roll(held_dice, event["value"] - held_dice)
@@ -276,36 +288,45 @@ func _show(event: Dictionary) -> void:
 		"spin_reshuffled":
 			hud.set_message(tr("The spin deck is empty: shuffling it"))
 			board.card_piles.show_spin_piles(event["count"], [] as Array[int])
+			Audio.play(&"deck_shuffle")
 			await get_tree().create_timer(0.6, false).timeout
 		"spun":
 			board.clear_options()
 			var spinner: int = event["player"]
 			hud.set_message(tr("%s spins and goes back %d squares") % [session.driver_name(spinner), event["card"]])
+			Audio.play(&"card_flip")
 			await board.card_piles.draw_spin(event["card"])
+			Audio.play(&"car_spin")
 			await _animate_spin(spinner, event["from"], event["to"])
 		"player_finished":
 			var done: int = event["player"]
 			board.audience_cheer(1.35, 2.5)
+			Audio.play(&"player_finished", 0.0, 0.0)
 			await _say(tr("%s finishes in place %d!") % [session.driver_name(done), event["place"]], 0.9)
 			_verge[done] = -1
 			_place_at_rest(done)
 		"deck_reshuffled":
 			hud.set_message(tr("The deck is empty: shuffling the discard pile"))
+			Audio.play(&"deck_shuffle")
 			await board.card_piles.animate_reshuffle(event["count"])
 		"card_drawn":
+			Audio.play(&"card_draw")
 			await _show_card_drawn(event)
 		"car_shifted":
 			board.clear_options()
 			var squares: int = event["to"] - event["from"]
 			hud.set_message(tr("Console: %s moves %+d squares") % [session.driver_name(event["player"]), squares])
+			Audio.play(&"cheat")
 			await _animate_shift(event["player"], event["from"], event["to"])
 		"fuel_set":
 			hud.set_message(tr("Console: %s now has %d cl") % [session.driver_name(event["player"]), event["fuel"]])
+			Audio.play(&"cheat")
 			refresh_view(false)
 		"counter_set":
 			var texts := {"sixes": tr("Console: %s has rolled %d sixes"), "ones": tr("Console: %s has rolled %d ones"),
 				"skids": tr("Console: %s has %d skids"), "power": tr("Console: %s has %d power")}
 			hud.set_message(texts[event["counter"]] % [session.driver_name(event["player"]), event["value"]])
+			Audio.play(&"cheat")
 			refresh_view(false)
 		"car_moved":
 			board.clear_options()
@@ -313,18 +334,23 @@ func _show(event: Dictionary) -> void:
 			var spaces := board.track.size()
 			if floori(float(event["to"]) / spaces) > floori(float(event["from"]) / spaces):
 				board.audience_cheer()
+				_lap_sound(event["to"])
+			Audio.play(&"engine_short" if absi(event["to"] - event["from"]) <= 2 else &"engine_rev")
 			await _animate_move(event["player"], event["from"], event["to"], event["costs"], event.get("pit", []))
 		"player_stranded":
 			var stranded: int = event["player"]
+			Audio.play(&"engine_sputter")
 			await _say(tr("%s is out of petrol!") % session.driver_name(stranded), 0.6)
 			# Pushed onto the left verge, so it blocks nobody.
 			_verge[stranded] = -1
 			_place_at_rest(stranded)
 			await get_tree().create_timer(0.6, false).timeout
 		"player_blocked":
+			Audio.play(&"car_blocked")
 			await _say(tr("%s is blocked by a full space and loses the turn") % session.driver_name(event["player"]), 1.4)
 		"race_over":
 			refresh_view(false)
+			Audio.play(&"race_over", 0.0, 0.0)
 			show_results(event["winner"], event.get("results", []))
 
 
@@ -337,6 +363,23 @@ func show_results(winner: int, order: Array) -> void:
 			"status": tr("finished") if state.players[p].finished else tr("out of petrol")})
 	hud.show_game_over(tr("Nobody made it home. Everyone is out of petrol!") if winner < 0
 		else tr("%s wins the %s!") % [session.driver_name(winner), tr(session.track.name)], rows)
+
+
+## The start lights after the grid: three beeps, then lights out. It runs on alongside the first
+## turn rather than holding it up.
+func _start_lights() -> void:
+	for i in 3:
+		Audio.play_after(&"start_beep", 0.5 * i)
+	Audio.play_after(&"start_go", 1.6)
+
+
+## A car crossed the line onto space `to`: a chime for a new lap, a fanfare-ish one for the
+## last (finishing has its own, in player_finished).
+func _lap_sound(to: int) -> void:
+	var lap := floori(float(to) / session.track.size())  # laps done
+	if lap >= session.state.laps:
+		return
+	Audio.play(&"final_lap" if lap == session.state.laps - 1 else &"lap_complete", 0.0, 0.0)
 
 
 ## Shows `text` as the message for `seconds`.
@@ -444,6 +487,8 @@ func _animate_off_track(player: int) -> void:
 	var at := _at[player]
 	var facing := board.travel_direction(at)
 	_verge[player] = 1
+	Audio.play(&"tyre_skid")
+	Audio.play(&"off_track")
 	await cars[player].skid_off(board.verge_position(at + 1, 1.35), facing)
 	cars[player].say(tr("Crash!"), Palette.SQUARE_RED)
 	await get_tree().create_timer(0.7, false).timeout

@@ -196,6 +196,8 @@ func roll(face: int) -> void:
 	var turns := randf_range(2.0, 2.8) * TAU
 	var from_x := -0.5 if randf() < 0.5 else 0.5
 	# A tween runs in game time: scaled by Engine.time_scale, and stopped while paused.
+	# It clatters from its first bounce (see _bounce).
+	Audio.play_after(&"dice_land", 0.3 * ROLL_TIME)
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
 		var spin := Basis(axis, turns * pow(1.0 - t, 3.0))

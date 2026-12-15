@@ -83,6 +83,7 @@ func _ready() -> void:
 	exit_menu.leave_requested.connect(request_leave)
 	exit_menu.leave_confirmed.connect(leave)
 	setup_menu.open(initial_config)
+	Audio.menu_music()
 
 
 ## Starts a race. Returns the session, e.g. for tests and tools to drive.
@@ -125,6 +126,7 @@ func _begin_session(config: RaceConfig, saved_state: Dictionary) -> void:
 	session = RaceSession.new(config, track, saved_state)
 	session.events_applied.connect(func(_events: Array[Dictionary]) -> void: _unsaved = true)
 	presenter.begin(session)
+	Audio.race_music()
 
 
 ## Same drivers and settings, from the start line.
@@ -141,6 +143,7 @@ func show_setup() -> void:
 	var config := session.config if session else initial_config
 	session = null
 	setup_menu.open(config)
+	Audio.menu_music()
 	_frame_menu_view()
 
 

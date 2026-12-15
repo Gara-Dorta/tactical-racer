@@ -5,236 +5,256 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8-bit\n"
 
-#: cars/car_view.gd:288
+#: app/audio.gd:16
+msgid "Synthwave"
+msgstr ""
+
+#: app/audio.gd:16
+msgid "Funk"
+msgstr ""
+
+#: app/audio.gd:16
+msgid "Jazz"
+msgstr ""
+
+#: app/audio.gd:16
+msgid "Rock"
+msgstr ""
+
+#: app/audio.gd:16
+msgid "Chiptune"
+msgstr ""
+
+#: cars/car_view.gd:289
 msgid "Woohoo!"
 msgstr ""
 
-#: cars/car_view.gd:288
+#: cars/car_view.gd:289
 msgid "Yeehaw!"
 msgstr ""
 
-#: cars/car_view.gd:289
+#: cars/car_view.gd:290
 msgid "Wheee!"
 msgstr ""
 
-#: cars/car_view.gd:289
+#: cars/car_view.gd:290
 msgid "Ta-da!"
 msgstr ""
 
-#: cars/car_view.gd:290
+#: cars/car_view.gd:291
 msgid "See ya!"
 msgstr ""
 
-#: cars/car_view.gd:290
+#: cars/car_view.gd:291
 msgid "Beep beep!"
 msgstr ""
 
-#: cars/car_view.gd:342
+#: cars/car_view.gd:376 cars/car_view.gd:462
 msgid "Whoa!"
 msgstr ""
 
-#: cars/car_view.gd:342 cars/pit_crew.gd:172
+#: cars/car_view.gd:376 cars/car_view.gd:462 cars/pit_crew.gd:233
 msgid "Oops!"
 msgstr ""
 
-#: cars/car_view.gd:342
+#: cars/car_view.gd:379
 msgid "Aaah!"
 msgstr ""
 
-#: cars/car_view.gd:383
+#: cars/car_view.gd:604
 msgid "Hey!"
 msgstr ""
 
-#: cars/car_view.gd:383
+#: cars/car_view.gd:604
 msgid "Rude!"
 msgstr ""
 
-#: cars/car_view.gd:383
+#: cars/car_view.gd:604
 msgid "Grrr!"
 msgstr ""
 
-#: cars/car_view.gd:383
+#: cars/car_view.gd:604
 msgid "No fair!"
 msgstr ""
 
-#: cars/pit_crew.gd:68
+#: cars/pit_crew.gd:123
 msgid "Chop chop!"
 msgstr ""
 
-#: cars/pit_crew.gd:72
+#: cars/pit_crew.gd:127 race/race_presenter.gd:235
 msgid "New tyres!"
 msgstr ""
 
-#: cars/pit_crew.gd:75
+#: cars/pit_crew.gd:130
 msgid "Go go go!"
 msgstr ""
 
-#: cars/pit_crew.gd:162
+#: cars/pit_crew.gd:223
 msgid "Boing!"
 msgstr ""
 
-#: game/race_config.gd:24
+#: game/race_config.gd:28
 msgid "Rusty Gasket"
 msgstr ""
 
-#: game/race_config.gd:24
+#: game/race_config.gd:28
 msgid "Penny Pitstop"
 msgstr ""
 
-#: game/race_config.gd:24
+#: game/race_config.gd:28
 msgid "Vroom Vroomski"
 msgstr ""
 
-#: game/race_config.gd:24
+#: game/race_config.gd:28
 msgid "Dotty Diesel"
 msgstr ""
 
-#: game/race_config.gd:24
+#: game/race_config.gd:28
 msgid "Benny Bumper"
 msgstr ""
 
-#: game/race_config.gd:24
+#: game/race_config.gd:28
 msgid "Clara Clutch"
 msgstr ""
 
-#: game/race_config.gd:25
+#: game/race_config.gd:29
 msgid "Turbo Tilly"
 msgstr ""
 
-#: game/race_config.gd:25
+#: game/race_config.gd:29
 msgid "Max Muffler"
 msgstr ""
 
-#: race/race.gd:110
+#: race/race.gd:112
 msgid "The saved game could not be loaded."
 msgstr ""
 
-#: race/race_presenter.gd:191
+#: race/race_presenter.gd:222
 msgid "%s's tyres are worn out: into the pits at the next entry!"
 msgstr ""
 
-#: race/race_presenter.gd:194
+#: race/race_presenter.gd:225
 msgid "%s waits in the pit box: new tyres"
 msgstr ""
 
-#: race/race_presenter.gd:198
+#: race/race_presenter.gd:239
 msgid "%s adds their power: +%d squares"
 msgstr ""
 
-#: race/race_presenter.gd:212
+#: race/race_presenter.gd:257
 msgid "%s rolled a 1: a spin after this move!"
 msgstr ""
 
-#: race/race_presenter.gd:213
+#: race/race_presenter.gd:258
 msgid "%s rolled a 1 (%d of 3 towards a spin)"
 msgstr ""
 
-#: race/race_presenter.gd:216
+#: race/race_presenter.gd:262
 msgid "%s skids: %d of %d"
 msgstr ""
 
-#: race/race_presenter.gd:221
+#: race/race_presenter.gd:267
 msgid "%s rolled a six! Off-track check: a 1 sends the car off the road…"
 msgstr ""
 
-#: race/race_presenter.gd:224
+#: race/race_presenter.gd:270
 msgid "%s rolled a 1 on the check: off track!"
 msgstr ""
 
-#: race/race_presenter.gd:227
+#: race/race_presenter.gd:273
 msgid "Check %d: %s stays on the road"
 msgstr ""
 
-#: race/race_presenter.gd:233
-msgid "Crash!"
-msgstr ""
-
-#: race/race_presenter.gd:237
+#: race/race_presenter.gd:278
 msgid "%s is off track: the six is moved next turn"
 msgstr ""
 
-#: race/race_presenter.gd:242
+#: race/race_presenter.gd:284
 msgid "Back on track!"
 msgstr ""
 
-#: race/race_presenter.gd:243
+#: race/race_presenter.gd:285
 msgid "%s is back on track and moves the held roll: %d"
 msgstr ""
 
-#: race/race_presenter.gd:247
+#: race/race_presenter.gd:289
 msgid "The spin deck is empty: shuffling it"
 msgstr ""
 
-#: race/race_presenter.gd:253
+#: race/race_presenter.gd:296
 msgid "%s spins and goes back %d squares"
 msgstr ""
 
-#: race/race_presenter.gd:262
+#: race/race_presenter.gd:305
 msgid "%s finishes in place %d!"
 msgstr ""
 
-#: race/race_presenter.gd:266
+#: race/race_presenter.gd:309
 msgid "The deck is empty: shuffling the discard pile"
 msgstr ""
 
-#: race/race_presenter.gd:273
+#: race/race_presenter.gd:318
 msgid "Console: %s moves %+d squares"
 msgstr ""
 
-#: race/race_presenter.gd:276
+#: race/race_presenter.gd:322
 msgid "Console: %s now has %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:279
+#: race/race_presenter.gd:326
 msgid "Console: %s has rolled %d sixes"
 msgstr ""
 
-#: race/race_presenter.gd:279
+#: race/race_presenter.gd:326
 msgid "Console: %s has rolled %d ones"
 msgstr ""
 
-#: race/race_presenter.gd:280
+#: race/race_presenter.gd:327
 msgid "Console: %s has %d skids"
 msgstr ""
 
-#: race/race_presenter.gd:280
+#: race/race_presenter.gd:327
 msgid "Console: %s has %d power"
 msgstr ""
 
-#: race/race_presenter.gd:288
+#: race/race_presenter.gd:343
 msgid "%s is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:295
+#: race/race_presenter.gd:350
 msgid "%s is blocked by a full space and loses the turn"
 msgstr ""
 
-#: race/race_presenter.gd:307
+#: race/race_presenter.gd:363
 msgid "finished"
 msgstr ""
 
-#: race/race_presenter.gd:307 ui/hud.gd:131
+#: race/race_presenter.gd:363 ui/hud.gd:130
 msgid "out of petrol"
 msgstr ""
 
-#: race/race_presenter.gd:308
+#: race/race_presenter.gd:364
 msgid "Nobody made it home. Everyone is out of petrol!"
 msgstr ""
 
-#: race/race_presenter.gd:309
+#: race/race_presenter.gd:365
 msgid "%s wins the %s!"
 msgstr ""
 
-#: race/race_presenter.gd:334
+#: race/race_presenter.gd:407
 msgid "Move %d: %s = %d cl"
 msgstr ""
 
-#: race/race_presenter.gd:343
+#: race/race_presenter.gd:416
 msgid "Console: %s gets a +%d card"
 msgstr ""
 
-#: race/race_presenter.gd:344
+#: race/race_presenter.gd:417
 msgid "Another three sixes: %s draws a bonus card!"
+msgstr ""
+
+#: race/race_presenter.gd:493
+msgid "Crash!"
 msgstr ""
 
 #: ui/confirm_popup.gd:34 ui/exit_menu.gd:78
@@ -277,11 +297,11 @@ msgstr ""
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:59 ui/exit_menu.gd:124 ui/hud.gd:445
+#: ui/exit_menu.gd:59 ui/exit_menu.gd:126 ui/hud.gd:444
 msgid "Back to setup"
 msgstr ""
 
-#: ui/exit_menu.gd:60 ui/exit_menu.gd:124
+#: ui/exit_menu.gd:60 ui/exit_menu.gd:126
 msgid "Quit game"
 msgstr ""
 
@@ -293,19 +313,19 @@ msgstr ""
 msgid "This race has not been saved. Save it before you leave?"
 msgstr ""
 
-#: ui/exit_menu.gd:98
+#: ui/exit_menu.gd:99
 msgid "Quit game?"
 msgstr ""
 
-#: ui/exit_menu.gd:98
+#: ui/exit_menu.gd:99
 msgid "Back to setup?"
 msgstr ""
 
-#: ui/exit_menu.gd:99
+#: ui/exit_menu.gd:100
 msgid "Quit without saving"
 msgstr ""
 
-#: ui/exit_menu.gd:99
+#: ui/exit_menu.gd:100
 msgid "Leave without saving"
 msgstr ""
 
@@ -325,179 +345,179 @@ msgstr ""
 msgid "%d."
 msgstr ""
 
-#: ui/hud.gd:118
+#: ui/hud.gd:117
 msgid "%s's turn · Lap %d/%d"
 msgstr ""
 
-#: ui/hud.gd:119
+#: ui/hud.gd:118
 msgid "Fuel · %d cl"
 msgstr ""
 
-#: ui/hud.gd:121
+#: ui/hud.gd:120
 msgid "Skids · %d/%d"
 msgstr ""
 
-#: ui/hud.gd:122
+#: ui/hud.gd:121
 msgid "Skids · %d"
 msgstr ""
 
-#: ui/hud.gd:127
+#: ui/hud.gd:126
 msgid "lap %d · %d cl"
 msgstr ""
 
-#: ui/hud.gd:129
+#: ui/hud.gd:128
 msgid "finished · place %d"
 msgstr ""
 
-#: ui/hud.gd:133
+#: ui/hud.gd:132
 msgid "off track"
 msgstr ""
 
-#: ui/hud.gd:135
+#: ui/hud.gd:134
 msgid "in the pits"
 msgstr ""
 
-#: ui/hud.gd:137
+#: ui/hud.gd:136
 msgid "tyres worn"
 msgstr ""
 
-#: ui/hud.gd:139
+#: ui/hud.gd:138
 msgid "skids: %d/%d"
 msgstr ""
 
-#: ui/hud.gd:140
+#: ui/hud.gd:139
 msgid "skids: %d"
 msgstr ""
 
-#: ui/hud.gd:142
+#: ui/hud.gd:141
 msgid "cards: %d"
 msgstr ""
 
-#: ui/hud.gd:143 ui/local_game_setup.gd:201
+#: ui/hud.gd:142 ui/local_game_setup.gd:222
 msgid "(bot)"
 msgstr ""
 
-#: ui/hud.gd:166
+#: ui/hud.gd:164
 msgid "%s is thinking…"
 msgstr ""
 
-#: ui/hud.gd:168
+#: ui/hud.gd:166
 msgid "Card +%d ready: roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:170
+#: ui/hud.gd:168
 msgid "In the pit lane: roll to drive on  (Space)"
 msgstr ""
 
-#: ui/hud.gd:172
+#: ui/hud.gd:170
 msgid "Worn tyres: you will turn into the pits at the next entry. Roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:174
+#: ui/hud.gd:172
 msgid "First turn of the lap: your power (+%d) adds to the roll. Roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:176
+#: ui/hud.gd:174
 msgid "Roll the dice  (Space), or click a card to add it first"
 msgstr ""
 
-#: ui/hud.gd:177
+#: ui/hud.gd:175
 msgid "Roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:181
+#: ui/hud.gd:179
 msgid "%s rolled %d and is picking a square…"
 msgstr ""
 
-#: ui/hud.gd:183
+#: ui/hud.gd:181
 msgid "Rolled %d: click a lit square, or press 1-%d"
 msgstr ""
 
-#: ui/hud.gd:185
+#: ui/hud.gd:183
 msgid "%d + power %d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:188
+#: ui/hud.gd:186
 msgid "%d + power %d = %d: click a lit square"
 msgstr ""
 
-#: ui/hud.gd:190
+#: ui/hud.gd:188
 msgid "%d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:194
+#: ui/hud.gd:192
 msgid "(petrol for %d at most)"
 msgstr ""
 
-#: ui/hud.gd:248
+#: ui/hud.gd:245
 msgid "Check"
 msgstr ""
 
-#: ui/hud.gd:253
+#: ui/hud.gd:250
 msgid "Off track!"
 msgstr ""
 
-#: ui/hud.gd:253
+#: ui/hud.gd:250
 msgid "Safe"
 msgstr ""
 
-#: ui/hud.gd:303
+#: ui/hud.gd:302
 msgid "Menu (Esc)"
 msgstr ""
 
-#: ui/hud.gd:320
+#: ui/hud.gd:319
 msgid "A move costing 6 cl or more is a skid; five skids owe a pit stop for new tyres"
 msgstr ""
 
-#: ui/hud.gd:337
+#: ui/hud.gd:336
 msgid "Click the die (or press Space) to roll"
 msgstr ""
 
-#: ui/hud.gd:347
+#: ui/hud.gd:346
 msgid "After every six a check die is rolled: on a 1 the car goes off track"
 msgstr ""
 
-#: ui/hud.gd:354
+#: ui/hud.gd:353
 msgid "Pit stop"
 msgstr ""
 
-#: ui/hud.gd:355
+#: ui/hud.gd:354
 msgid "Turn into the pits at the next pit entry for new tyres (no skids)"
 msgstr ""
 
-#: ui/hud.gd:358
+#: ui/hud.gd:357
 msgid "Roll 1d6"
 msgstr ""
 
-#: ui/hud.gd:394
+#: ui/hud.gd:393
 msgid "Reset the view (R)"
 msgstr ""
 
-#: ui/hud.gd:397
+#: ui/hud.gd:396
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit"
 msgstr ""
 
-#: ui/hud.gd:444
+#: ui/hud.gd:443
 msgid "Race again"
 msgstr ""
 
-#: ui/hud.gd:457
+#: ui/hud.gd:456
 msgid "%d. %s"
 msgstr ""
 
-#: ui/hud.gd:459
+#: ui/hud.gd:458
 msgid "power %d"
 msgstr ""
 
-#: ui/hud.gd:501
+#: ui/hud.gd:500
 msgid "Starting grid"
 msgstr ""
 
-#: ui/hud.gd:502
+#: ui/hud.gd:501
 msgid "Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."
 msgstr ""
 
-#: ui/hud.gd:508
+#: ui/hud.gd:507
 msgid "Start!"
 msgstr ""
 
@@ -517,71 +537,55 @@ msgstr ""
 msgid "Local game"
 msgstr ""
 
-#: ui/local_game_setup.gd:130
-msgid "laps"
-msgstr ""
-
-#: ui/local_game_setup.gd:139
+#: ui/local_game_setup.gd:154
 msgid "Title screen"
 msgstr ""
 
-#: ui/local_game_setup.gd:139 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:51
+#: ui/local_game_setup.gd:154 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:70
 msgid "Back"
 msgstr ""
 
-#: ui/local_game_setup.gd:140
+#: ui/local_game_setup.gd:155
 msgid "Start race"
 msgstr ""
 
-#: ui/local_game_setup.gd:141
+#: ui/local_game_setup.gd:156
 msgid "Next: %s"
 msgstr ""
 
-#: ui/local_game_setup.gd:146
+#: ui/local_game_setup.gd:161
 msgid "Pick a circuit. It is shown in full on the right: drag to look around."
 msgstr ""
 
-#: ui/local_game_setup.gd:165
+#: ui/local_game_setup.gd:182
 msgid "Laps"
 msgstr ""
 
-#: ui/local_game_setup.gd:167
+#: ui/local_game_setup.gd:187
 msgid "Starting petrol"
 msgstr ""
 
-#: ui/local_game_setup.gd:174
+#: ui/local_game_setup.gd:188
 msgid "Reset to defaults"
 msgstr ""
 
-#: ui/local_game_setup.gd:211
-msgid "Hard"
-msgstr ""
-
-#: ui/local_game_setup.gd:211
-msgid "Default"
-msgstr ""
-
-#: ui/local_game_setup.gd:211
-msgid "Easy"
-msgstr ""
-
-#: ui/local_game_setup.gd:168
+#: ui/local_game_setup.gd:189
 msgid "Roll 1d6 and move up to that many squares. Each square costs the priciest colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. First across the line after the last lap wins."
 msgstr ""
 
-#: ui/local_game_setup.gd:171
+#: ui/local_game_setup.gd:192
 msgid "Ready to race"
 msgstr ""
 
-#: ui/local_game_setup.gd:183
+#: ui/local_game_setup.gd:204
 msgid "%d squares a lap: %d yellow, %d red, %d blue. %d laps by default."
 msgstr ""
 
-#: ui/local_game_setup.gd:202
+#: ui/local_game_setup.gd:223
 msgid "%s, %d laps."
 msgstr ""
 
-#: ui/minimap_view.gd:31
+#: ui/minimap_view.gd:38
 msgid "Click the map to look there; R follows the cars again"
 msgstr ""
 
@@ -645,23 +649,39 @@ msgstr ""
 msgid "Exclusive fullscreen"
 msgstr ""
 
-#: ui/settings_menu.gd:26 ui/title_screen.gd:27
+#: ui/settings_menu.gd:17
+msgid "Volume"
+msgstr ""
+
+#: ui/settings_menu.gd:17
+msgid "Music"
+msgstr ""
+
+#: ui/settings_menu.gd:17
+msgid "Effects"
+msgstr ""
+
+#: ui/settings_menu.gd:31 ui/title_screen.gd:26
 msgid "Settings"
 msgstr ""
 
-#: ui/settings_menu.gd:34
+#: ui/settings_menu.gd:39
 msgid "Language"
 msgstr ""
 
-#: ui/settings_menu.gd:42
+#: ui/settings_menu.gd:47
 msgid "Display"
 msgstr ""
 
-#: ui/settings_menu.gd:47
+#: ui/settings_menu.gd:52
 msgid "Resolution"
 msgstr ""
 
-#: ui/settings_menu.gd:80
+#: ui/settings_menu.gd:58
+msgid "Music style"
+msgstr ""
+
+#: ui/settings_menu.gd:99
 msgid "Only used in windowed mode"
 msgstr ""
 
@@ -693,19 +713,15 @@ msgstr ""
 msgid "Join online game"
 msgstr ""
 
-#: ui/title_screen.gd:26
-msgid "Create new circuit"
-msgstr ""
-
-#: ui/title_screen.gd:26
-msgid "The circuit editor is coming soon."
-msgstr ""
-
-#: ui/title_screen.gd:28
+#: ui/title_screen.gd:27
 msgid "Quit"
 msgstr ""
 
-#: ui/title_screen.gd:35
+#: ui/title_screen.gd:30
+msgid "v"
+msgstr ""
+
+#: ui/title_screen.gd:38
 msgid "No saved game yet: save one from the race menu (Esc)."
 msgstr ""
 

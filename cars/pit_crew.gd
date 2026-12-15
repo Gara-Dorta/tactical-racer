@@ -117,6 +117,9 @@ func _service(car: CarView, garage: Node3D) -> void:
 	timeline.tween_interval(JACK_AT)
 	timeline.tween_callback(func() -> void:
 		car.jack(true, PACE)
+		# The wheel guns, while the tyres come off and go on.
+		Audio.play(&"pit_wrench")
+		Audio.play_after(&"pit_wrench", 0.9, -2.0)
 		MeshKit.pop_word(get_parent(), car.global_position + Vector3.UP * 1.1, tr("Chop chop!"), Palette.WHITE, 0.0, 30))
 	timeline.tween_interval(CHEER_AT - JACK_AT)
 	timeline.tween_callback(func() -> void:

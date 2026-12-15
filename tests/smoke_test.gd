@@ -37,6 +37,7 @@ func _run() -> void:
 	await _test_resume_view(race)
 	await _test_bot_race(race)
 	await _test_spanish(race)
+	await _test_audio(race)
 	print("smoke test: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -490,3 +491,44 @@ func _check_translated(node: Node, english: Dictionary, where: String) -> void:
 			shown = child.tr(shown)
 		if english.has(shown):
 			check(false, "%s shows untranslated \"%s\"" % [where, shown])
+
+
+## Every effect the code plays exists, every music style has its tracks, and an Audio node
+## follows the screens: menu music on the setup screen, the playlist in a race, muffled in the
+## pause menu. (The race itself has no Audio node: app/boot.gd adds it only for the game.)
+func _test_audio(race: Race) -> void:
+	var effects := Audio.effect_names()
+	var called := RegEx.create_from_string("Audio\\.play(?:_after)?\\(&\"(\\w+)\"")
+	var used := 0
+	for dir in ["app", "board", "cars", "race", "ui"]:
+		for file in DirAccess.get_files_at("res://" + dir):
+			if not file.ends_with(".gd"):
+				continue
+			for m in called.search_all(FileAccess.get_file_as_string("res://%s/%s" % [dir, file])):
+				used += 1
+				check(StringName(m.get_string(1)) in effects, "%s/%s plays an effect that exists: %s" % [dir, file, m.get_string(1)])
+	check(used > 30, "the game plays sound effects (%d calls)" % used)
+	check(Audio.STYLES.size() == Audio.STYLE_NAMES.size(), "every music style has a name")
+	for style in Audio.STYLES:
+		var tracks := Audio.tracks(style)
+		check(not (tracks["menu"] as String).is_empty(), "the %s style has menu music" % style)
+		check((tracks["race"] as Array).size() >= 4, "the %s style has a race playlist" % style)
+	var audio := Audio.new()
+	root.add_child(audio)
+	race.show_setup()
+	Audio.menu_music()
+	check(audio._playing_path().contains("/menu_"), "the setup screen plays menu music")
+	race.start_race(RaceConfig.local_hot_seat(2))
+	Audio.race_music()
+	check(audio._playing_path().contains("/race_01_"), "a race starts the playlist")
+	race.exit_menu.open()
+	check(audio._muffle_tween != null, "the pause menu muffles the music")
+	race.exit_menu.close()
+	check(&"dice_land" in effects and &"dice_land_1" in effects, "numbered variants play by their shared name too")
+	for name in effects:
+		Audio.play(name)
+	check(audio._voices.any(func(v: AudioStreamPlayer) -> bool: return v.stream != null), "effects play")
+	audio.queue_free()
+	# The audio server lets go of stopped streams on its own thread.
+	await create_timer(0.2, true, false, true).timeout
+	check(AudioServer.get_bus_index(&"SFX") >= 0, "the effects have their own bus")

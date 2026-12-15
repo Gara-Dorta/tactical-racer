@@ -1,8 +1,8 @@
 class_name UserSettings
 extends RefCounted
 ## Preferences that belong to the player rather than to a race, kept in user://settings.cfg:
-## language, display mode and window resolution. With no language saved, Godot picks the
-## system language if the game has a translation for it, and English otherwise.
+## language, display mode, window resolution, music style and volumes. With no language saved,
+## Godot picks the system language if the game has a translation for it, and English otherwise.
 
 const PATH := "user://settings.cfg"
 
@@ -19,6 +19,9 @@ const WINDOW_MODES := {
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160),
 ]
+
+## Volumes before the player sets any: music sits under the effects.
+const DEFAULT_VOLUMES := {&"Master": 1.0, &"Music": 0.6, &"SFX": 0.8}
 
 
 ## Applies the saved preferences. Call once at startup.
@@ -56,6 +59,27 @@ static func resolution() -> Vector2i:
 static func set_resolution(size: Vector2i) -> void:
 	_save("display", "resolution", size)
 	_apply_display()
+
+
+## The music style (one of Audio.STYLES).
+static func music_style() -> String:
+	var style: String = _load().get_value("audio", "music_style", Audio.DEFAULT_STYLE)
+	return style if style in Audio.STYLES else Audio.DEFAULT_STYLE
+
+
+static func set_music_style(style: String) -> void:
+	_save("audio", "music_style", style)
+	Audio.style_changed()
+
+
+## A bus's volume (one of Audio.BUSES), from 0 (silent) to 1.
+static func volume(bus: StringName) -> float:
+	return _load().get_value("audio", "volume_" + String(bus).to_lower(), DEFAULT_VOLUMES.get(bus, 1.0))
+
+
+static func set_volume(bus: StringName, value: float) -> void:
+	_save("audio", "volume_" + String(bus).to_lower(), clampf(value, 0.0, 1.0))
+	Audio.apply_volumes()
 
 
 ## The resolutions that fit on the screen the window is on (always at least the smallest).

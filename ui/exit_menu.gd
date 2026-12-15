@@ -88,6 +88,7 @@ func open() -> void:
 	_show(View.MENU)
 	visible = true
 	get_tree().paused = true
+	Audio.muffle(true)
 
 
 ## Opens (or switches to) the prompt offering to save before leaving the race `how`.
@@ -108,6 +109,7 @@ func show_save_result(saved: bool, slot: int) -> void:
 func close() -> void:
 	visible = false
 	get_tree().paused = false
+	Audio.muffle(false)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -14,7 +14,10 @@ flatpak run org.godotengine.Godot --path . --editor   # open the editor
 
 The game is in English and Spanish. Settings on the title screen has the language (the first
 time, it follows the system language), the display mode (windowed, borderless or exclusive
-fullscreen) and the window resolution. The game opens on a title screen. Create local game sets a race up in three steps: the circuit
+fullscreen), the window resolution, the music style (synthwave, funk, jazz, rock or chiptune) and
+the overall, music and effects volumes. Each style has a tune for the menus and a playlist that
+plays through races, one song after another; the next race carries on with the next song. The
+music is muffled while the game is paused. The game opens on a title screen. Create local game sets a race up in three steps: the circuit
 (shown in full beside the menu), the drivers (name, colour, human or bot), then laps and
 starting petrol. It remembers the last setup. Create online game, Join online game and Create
 new circuit are greyed out for now. Esc or the Menu button pauses with Resume, Save game,
@@ -112,7 +115,16 @@ flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -
 flatpak run org.godotengine.Godot --path . --script res://tools/animation_showcase.gd [-- shots]
 python3 tools/design_circuit.py maps/cliffside.json             # check a circuit, draw its top view
 python3 tools/design_circuit.py maps/cliffside.json --solve 10 12  # close the lap after an edit
+python3 tools/gen_sfx.py [name]     # regenerate the sound effects (needs numpy)
+python3 tools/fetch_music.py        # download and encode the music (needs ffmpeg)
 ```
+
+`gen_sfx.py` synthesises every sound effect (oscillators, noise, filters) into
+`assets/audio/sfx/`; edit a function there and re-run it, or pass a name prefix to rebuild only
+those. `fetch_music.py` holds the music track list with each track's source and licence: it
+downloads them from OpenGameArt (cached in `~/.cache/tactical-racer-music`), brings them all to the
+same loudness, encodes them as Ogg Vorbis into `assets/audio/music/<style>/` and rewrites
+`assets/audio/music/CREDITS.md`. It skips files that already exist, so delete one to rebuild it.
 
 `design_circuit.py` checks a circuit file without Godot: that the road closes, how long each
 piece's spaces are (suggesting a count when they are off), and that props and the card piles are
@@ -162,8 +174,12 @@ More info > Run anyway.
 ## Layout
 
 - `app/`: the entry point. `boot.tscn` applies the player's saved settings (`UserSettings`:
-  language, display mode, resolution) and starts the race scene on their last setup. Tools and
-  tests create the race scene directly, so the player's saved state never affects them.
+  language, display mode, resolution, music style, volumes), adds the `Audio` node and starts the
+  race scene on their last setup. Tools and tests create the race scene directly, so the player's
+  saved state never affects them and they make no sound. `Audio` plays the sound effects
+  (`Audio.play(&"name")`, a random pick among `name_1`, `name_2`… for variants) and the music; its
+  static functions do nothing without the node. The presenter, die, pit crew and `UiKit` widgets
+  call it, timed to their animations.
 - `game/`: rules with no visuals. `Track` (circuit loaded from JSON), `MapCatalog` (every valid
   circuit in `maps/`, parsed once), `FuelRules`, `GameState` (actions in, events out,
   save/load) with its `PlayerState`s and the console's `Cheats`, `RaceConfig` (map, fuel, seats),
@@ -199,6 +215,10 @@ More info > Run anyway.
   Strings that disappear from the code are kept as obsolete (`#~`) entries rather than deleted.
   The chosen language is kept in `user://settings.cfg` (`UserSettings`).
 - `assets/fonts/`: Lilita One (SIL Open Font License, see `OFL.txt`).
+- `assets/audio/`: `sfx/*.wav` (made by `tools/gen_sfx.py`) and `music/<style>/`: `menu_*.ogg`
+  (looped on the menus) and `race_NN_*.ogg` (the race playlist, in order). The music is from
+  OpenGameArt, CC0 apart from one CC-BY track; see `music/CREDITS.md`. A new style needs a folder
+  and an entry in `Audio.STYLES` and `Audio.STYLE_NAMES`.
 - `maps/*.json`: circuits: name, theme, laps, the start point and heading, then the road as
   pieces in order, `{"straight": length}` or `{"curve": degrees, "radius": r}` (positive turns
   right), each with `"spaces"` (one letter per space: Y, R, B) and `"lanes"` (1 to 3 per space).

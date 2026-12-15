@@ -9,7 +9,10 @@ static func button(text: String, on_press: Callable, min_width := 44, variation 
 	b.theme_type_variation = variation
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(min_width, 44)
+	# The click first: on_press may close the screen the button is on.
+	b.pressed.connect(func() -> void: Audio.play(&"ui_toggle" if b.toggle_mode else &"ui_click"))
 	b.pressed.connect(on_press)
+	_hover_sound(b)
 	return b
 
 
@@ -48,7 +51,30 @@ static func option(min_width := 0) -> OptionButton:
 	var o := OptionButton.new()
 	o.focus_mode = Control.FOCUS_NONE
 	o.custom_minimum_size = Vector2(min_width, 44)
+	o.pressed.connect(Audio.play.bind(&"ui_click"))
+	o.item_selected.connect(func(_i: int) -> void: Audio.play(&"ui_click"))
+	_hover_sound(o)
 	return o
+
+
+## A slider from 0 to 1 that calls `on_change` with its value as it moves.
+static func slider(value: float, on_change: Callable, min_width := 0) -> HSlider:
+	var s := HSlider.new()
+	s.min_value = 0.0
+	s.max_value = 1.0
+	s.step = 0.05
+	s.value = value
+	s.focus_mode = Control.FOCUS_NONE
+	s.custom_minimum_size = Vector2(min_width, 44)
+	s.value_changed.connect(on_change)
+	return s
+
+
+## A soft tick when the mouse comes onto `control`, unless it is greyed out.
+static func _hover_sound(control: BaseButton) -> void:
+	control.mouse_entered.connect(func() -> void:
+		if not control.disabled:
+			Audio.play(&"ui_hover", -8.0))
 
 
 ## Makes `control` take the free width of its row. Returns it, for chaining.
