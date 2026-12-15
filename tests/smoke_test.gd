@@ -55,6 +55,11 @@ func _test_setup_menu(race: Race) -> void:
 	check(menu.settings.language_buttons.size() == SettingsMenu.LANGUAGES.size(), "settings offers every language")
 	check(menu.settings.window_mode.item_count == 3 and menu.settings.resolution.item_count >= 1,
 		"settings offers display modes and resolutions")
+	menu.go_to(SetupMenu.Page.CREDITS)
+	check(menu.credits.is_visible_in_tree() and not menu.title.is_visible_in_tree(), "credits has its own screen")
+	check(menu.credits.names.map(func(l: Label) -> String: return l.text) == ["Gara Dorta", "Gustavo Dorta Dorta"],
+		"the credits name the author and the board game's inventor")
+	check(menu.credits.source_link.uri == CreditsScreen.SOURCE_URL, "the credits link to the source code")
 	menu.go_to(SetupMenu.Page.TITLE)
 	menu.open(RaceConfig.local_hot_seat(2))
 	menu.go_to(SetupMenu.Page.CIRCUIT)

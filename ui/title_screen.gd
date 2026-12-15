@@ -1,11 +1,12 @@
 class_name TitleScreen
 extends VBoxContainer
-## The title screen's content: start a local game, load a saved one (SaveSlots), settings and quit. The
+## The title screen's content: start a local game, load a saved one (SaveSlots), settings, credits and quit. The
 ## online and circuit editor buttons are greyed out until those screens exist.
 
 signal local_requested
 signal load_requested
 signal settings_requested
+signal credits_requested
 signal quit_requested
 
 var note: Label
@@ -24,6 +25,7 @@ func _ready() -> void:
 	add_child(_placeholder("Create online game", "Online games are coming soon."))
 	add_child(_placeholder("Join online game", "Online games are coming soon."))
 	add_child(UiKit.expand(UiKit.button("Settings", settings_requested.emit)))
+	add_child(UiKit.expand(UiKit.button("Credits", credits_requested.emit)))
 	add_child(UiKit.expand(UiKit.button("Quit", quit_requested.emit)))
 	note = UiKit.label("", &"Small", true)
 	add_child(note)

@@ -1,7 +1,7 @@
 class_name SetupMenu
 extends CanvasLayer
 ## The screens before a race, one at a time: the title screen (TitleScreen), settings
-## (SettingsMenu), the save slots to load from (SaveSlots) and setting up a local game (LocalGameSetup, in a side panel beside the
+## (SettingsMenu), the credits (CreditsScreen), the save slots to load from (SaveSlots) and setting up a local game (LocalGameSetup, in a side panel beside the
 ## circuit). This class only switches between them and passes their requests on.
 
 signal start_requested(config: RaceConfig)
@@ -12,7 +12,7 @@ signal map_selected(path: String)
 ## A different page is showing; the scene moves the camera clear of the panel (covered_width).
 signal page_changed(page: Page)
 
-enum Page { TITLE, SETTINGS, LOAD, CIRCUIT, DRIVERS, OPTIONS }
+enum Page { TITLE, SETTINGS, CREDITS, LOAD, CIRCUIT, DRIVERS, OPTIONS }
 const STEP_PAGES := {
 	LocalGameSetup.Step.CIRCUIT: Page.CIRCUIT,
 	LocalGameSetup.Step.DRIVERS: Page.DRIVERS,
@@ -24,11 +24,13 @@ const PANEL_MARGIN := 24.0
 var page: Page = Page.TITLE
 var title: TitleScreen
 var settings: SettingsMenu
+var credits: CreditsScreen
 var local: LocalGameSetup
 var load_slots: SaveSlots
 
 var _title_panel: PanelContainer
 var _settings_panel: PanelContainer
+var _credits_panel: PanelContainer
 var _load_panel: PanelContainer
 var _side_panel: PanelContainer
 
@@ -40,6 +42,7 @@ func _ready() -> void:
 	title = TitleScreen.new()
 	title.local_requested.connect(go_to.bind(Page.CIRCUIT))
 	title.settings_requested.connect(go_to.bind(Page.SETTINGS))
+	title.credits_requested.connect(go_to.bind(Page.CREDITS))
 	title.quit_requested.connect(quit_requested.emit)
 	title.load_requested.connect(go_to.bind(Page.LOAD))
 	_title_panel.add_child(title)
@@ -48,6 +51,11 @@ func _ready() -> void:
 	settings = SettingsMenu.new()
 	settings.back_requested.connect(go_to.bind(Page.TITLE))
 	_settings_panel.add_child(settings)
+
+	_credits_panel = UiKit.center_panel(root)
+	credits = CreditsScreen.new()
+	credits.back_requested.connect(go_to.bind(Page.TITLE))
+	_credits_panel.add_child(credits)
 
 	_load_panel = UiKit.center_panel(root)
 	load_slots = SaveSlots.new(false)
@@ -94,6 +102,7 @@ func _show(to: Page) -> void:
 	page = to
 	_title_panel.visible = to == Page.TITLE
 	_settings_panel.visible = to == Page.SETTINGS
+	_credits_panel.visible = to == Page.CREDITS
 	_load_panel.visible = to == Page.LOAD
 	_side_panel.visible = STEP_PAGES.find_key(to) != null
 	if to == Page.SETTINGS:

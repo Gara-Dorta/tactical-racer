@@ -8,7 +8,7 @@ config/name="Tactical Racer"
 config/name_localized={
 "es": "Carrera Táctica"
 }
-config/description="A turn-based, board-game style F1 racer."
+config/description="A turn-based, board-game style racing game."
 config/version="0.1.0"
 run/main_scene="res://app/boot.tscn"
 config/icon="res://icon.svg"

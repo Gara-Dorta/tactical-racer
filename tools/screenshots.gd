@@ -5,7 +5,7 @@ extends SceneTree
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- board car
 ##   ... -- map:mirage_mesa board props     (another map; images get the map name as a prefix)
 ##   ... -- lang:es setup circuit           (another language; images get it as a prefix)
-## Views: setup (title screen), settings, circuit, drivers, options (the local game steps), grid
+## Views: setup (title screen), settings, credits, circuit, drivers, options (the local game steps), grid
 ## (the starting grid card), board, tooltip (the HUD with a help tooltip showing),
 ## markers (close-up of the move markers), cards (a hand with a card marked) and card_draw
 ## (a bonus card being revealed), piles (close-up of the deck and discard pile on the board), console, exit,
@@ -13,7 +13,7 @@ extends SceneTree
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "grid", "board", "tooltip", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
+const ALL_VIEWS := ["setup", "settings", "credits", "circuit", "drivers", "options", "grid", "board", "tooltip", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -49,7 +49,7 @@ func _run() -> void:
 	await _frames(20)
 	if views.has("setup"):
 		await _save("setup")
-	for step in ["settings", "circuit", "drivers", "options"]:
+	for step in ["settings", "credits", "circuit", "drivers", "options"]:
 		if views.has(step):
 			race.setup_menu.go_to(SetupMenu.Page[step.to_upper()])
 			if step == "circuit" and _map_path != "":

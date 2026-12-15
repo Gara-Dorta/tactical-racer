@@ -1,7 +1,9 @@
 # <img src="icon.svg" width="56" align="center" alt="Tactical Racer icon"> Tactical Racer
 
-A turn-based, board-game style F1 racer in 3D. Roll the dice, pick a square, and make your petrol
+A turn-based, board-game style racing game in 3D. Roll the dice, pick a square, and make your petrol
 last: up to 8 drivers, human or bot, race on a circuit laid out like a board game.
+
+Made by Gara Dorta. Based on Gustavo Dorta Dorta's racing board game.
 
 <p align="center"><img src="docs/images/screenshot.png" width="60%" alt="A race on Volcano Bay: the purple car's move choices are lit up on the track"></p>
 
