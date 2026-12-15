@@ -204,12 +204,12 @@ func _test_exit_menu(race: Race) -> void:
 	race.exit_menu.open()
 	race.exit_menu._choose(race.exit_menu.restart_requested)
 	check(race.session != old_session and race.session.state.players.all(
-		func(p: GameState.PlayerState) -> bool: return p.progress == p.power), "restart puts everyone back on the grid")
+		func(p: PlayerState) -> bool: return p.progress == p.power), "restart puts everyone back on the grid")
 	check(not paused, "restart unpauses")
 	race.input.roll()
 	await _settle(race)
 	# No save folder here, so nothing to offer: it leaves straight away (see _test_save_load).
-	race.exit_menu.setup_requested.emit()
+	race.exit_menu.leave_requested.emit(ExitMenu.Leave.SETUP)
 	check(race.setup_menu.visible and race.session == null and race.presenter.cars.is_empty(),
 		"back to setup ends the race")
 	check(not race.presenter.busy, "nothing left playing after leaving the race")
@@ -233,7 +233,7 @@ func _test_save_load(race: Race) -> void:
 	await _settle(race)
 	var menu := race.exit_menu
 	check(race.needs_saving(), "a race that has started needs saving")
-	race.request_quit()
+	race.request_leave(ExitMenu.Leave.QUIT)
 	check(menu.visible and menu.view == ExitMenu.View.LEAVE_PROMPT, "quitting an unsaved race offers to save it first")
 	menu._show(ExitMenu.View.MENU)
 	check(not menu.save_button.disabled, "a race in progress can be saved")
@@ -289,7 +289,7 @@ func _test_save_load(race: Race) -> void:
 	await _settle(race)
 	check(loaded.action_log.size() >= 1, "and play carries on")
 	check(race.needs_saving(), "a move after loading needs saving again")
-	race.request_quit()
+	race.request_leave(ExitMenu.Leave.QUIT)
 	check(menu.view == ExitMenu.View.LEAVE_PROMPT, "so quitting offers to save")
 	menu._open_slots(true)
 	var before := FileAccess.get_file_as_string(SavedGame.slot_path(race.save_dir, 2))
@@ -316,7 +316,7 @@ func _test_save_load(race: Race) -> void:
 	else:
 		race.input.roll()
 	await _settle(race)
-	race.request_setup()
+	race.request_leave(ExitMenu.Leave.SETUP)
 	check(menu.view == ExitMenu.View.LEAVE_PROMPT and menu._prompt_title.text == "Back to setup?",
 		"back to setup asks too")
 	menu._open_slots(true)
@@ -347,7 +347,7 @@ func _test_save_load(race: Race) -> void:
 
 func _clear_saves(dir: String) -> void:
 	for slot in SavedGame.SLOTS:
-		DirAccess.remove_absolute(SavedGame.slot_path(dir, slot))
+		SavedGame.delete(SavedGame.slot_path(dir, slot))
 
 
 ## Three bots race to the end with no help: checks the bots and the pacing between them.
@@ -373,7 +373,7 @@ func _test_bot_race(race: Race) -> void:
 	var moves := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "move").size()
 	check(rolls + counts["back_on_track"] == moves + counts["player_blocked"] + counts["went_off_track"],
 		"every bot roll is followed by a move, unless blocked or off track")
-	check(session.state.players.all(func(p: GameState.PlayerState) -> bool: return p.finished or p.stranded),
+	check(session.state.players.all(func(p: PlayerState) -> bool: return p.finished or p.stranded),
 		"the race ends once every car has finished or is out of petrol")
 
 

@@ -89,17 +89,11 @@ func show_game() -> void:
 ## {"color", "name", "status"}, first place first.
 func show_game_over(text: String, rows: Array[Dictionary] = []) -> void:
 	_over_label.text = text
-	for child in _results.get_children():
-		_results.remove_child(child)
-		child.queue_free()
+	_clear(_results)
 	for i in rows.size():
 		var row := rows[i]
 		_results.add_child(UiKit.label("%d." % (i + 1), &"Heading"))
-		var dot := ColorRect.new()
-		dot.color = row["color"]
-		dot.custom_minimum_size = Vector2(16, 16)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_results.add_child(dot)
+		_results.add_child(_dot(row["color"]))
 		_results.add_child(UiKit.label(row["name"]))
 		_results.add_child(UiKit.label(row["status"], &"Small"))
 	_results.visible = not rows.is_empty()
@@ -119,12 +113,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	_fuel_bar.value = p.fuel
 	for child in _standings.get_children():
 		child.queue_free()
-	# Finishers first, then the race order, then those out of petrol.
-	var rows := state.finishers.duplicate()
-	rows.append_array(state.ranking())
-	for i in range(state.retirees.size() - 1, -1, -1):
-		rows.append(state.retirees[i])
-	for i in rows:
+	for i in state.standings():
 		var other := state.players[i]
 		var status := tr("lap %d · %d cl") % [state.lap_of(i), other.fuel]
 		if other.finished:
@@ -135,7 +124,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 			status = tr("off track") + " · " + status
 		elif other.in_pit:
 			status = tr("in the pits") + " · " + status
-		elif state.pit_owed(i) and state.track.has_pit():
+		elif state.pit_owed(i):
 			status = tr("tyres worn") + " · " + status
 		if not other.finished and not other.stranded and other.skids > 0:
 			status += " · " + (tr("skids: %d/%d") % [other.skids, GameState.SKIDS_PER_PIT] if state.track.has_pit()
@@ -149,8 +138,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	_power_button.disabled = not can_act
 	_power_button.button_pressed = state.power_selected
 	_power_button.text = tr("Power +%d") % p.power
-	_pit_button.visible = state.track.has_pit() and state.phase == GameState.Phase.ROLL and not p.in_pit \
-		and not p.off_track and not state.pit_owed(state.current)
+	_pit_button.visible = state.can_select_pit()
 	_pit_button.disabled = not can_act
 	_pit_button.button_pressed = p.pit_wanted
 	hand.show_hand(state.current, p.cards, state.selected_card if state.phase == GameState.Phase.ROLL else -1,
@@ -171,7 +159,7 @@ func _turn_text(state: GameState, human: bool, current_name: String) -> String:
 			return tr("Card +%d ready: roll the dice  (Space)") % p.cards[state.selected_card]
 		if p.in_pit:
 			return tr("In the pit lane: roll to drive on  (Space)")
-		if state.pit_owed(state.current) and state.track.has_pit():
+		if state.pit_owed(state.current):
 			return tr("Worn tyres: you will turn into the pits at the next entry. Roll  (Space)")
 		if state.power_selected:
 			return tr("Power +%d ready: roll the dice  (Space)") % p.power
@@ -384,16 +372,10 @@ func _build_game_over() -> void:
 ## Shows the starting grid until Start is pressed or grid_card_seconds pass. Each row:
 ## {"color", "name", "time" (ms), "power"}, first on the grid first.
 func show_grid(rows: Array[Dictionary]) -> void:
-	for child in _grid_rows.get_children():
-		_grid_rows.remove_child(child)
-		child.queue_free()
+	_clear(_grid_rows)
 	for i in rows.size():
 		var row := rows[i]
-		var dot := ColorRect.new()
-		dot.color = row["color"]
-		dot.custom_minimum_size = Vector2(16, 16)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_grid_rows.add_child(dot)
+		_grid_rows.add_child(_dot(row["color"]))
 		_grid_rows.add_child(UiKit.label("%d. %s" % [i + 1, row["name"]]))
 		_grid_rows.add_child(UiKit.label(format_time(row["time"])))
 		_grid_rows.add_child(UiKit.label(tr("power %d") % row["power"]))
@@ -402,14 +384,30 @@ func show_grid(rows: Array[Dictionary]) -> void:
 	var shown := _grids_shown
 	get_tree().create_timer(grid_card_seconds, false).timeout.connect(func() -> void:
 		if shown == _grids_shown:  # not a timer left from an earlier race
-			_close_grid())
+			close_grid())
 	await grid_closed
 
 
-func _close_grid() -> void:
+func close_grid() -> void:
 	if _grid_card.visible:
 		_grid_card.visible = false
 		grid_closed.emit()
+
+
+## Empties a grid of rows straight away (queue_free alone would leave them for this frame).
+static func _clear(container: Container) -> void:
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+
+
+## A driver's colour as a small square, for the result and grid rows.
+static func _dot(color: Color) -> ColorRect:
+	var dot := ColorRect.new()
+	dot.color = color
+	dot.custom_minimum_size = Vector2(16, 16)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return dot
 
 
 ## A lap time as minutes:seconds.thousandths, e.g. 1:04.250.
@@ -429,7 +427,7 @@ func _build_grid_card() -> void:
 	_grid_rows.add_theme_constant_override("h_separation", 18)
 	_grid_rows.add_theme_constant_override("v_separation", 6)
 	box.add_child(_grid_rows)
-	box.add_child(UiKit.button("Start!", _close_grid, 180, &"BigButton"))
+	box.add_child(UiKit.button("Start!", close_grid, 180, &"BigButton"))
 	_grid_card.add_child(box)
 	_grid_card.visible = false
 

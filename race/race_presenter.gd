@@ -173,8 +173,7 @@ func _show(event: Dictionary) -> void:
 		"power_selected", "pit_selected":
 			refresh_view(session.is_local_human(event["player"]))
 		"tyres_worn":
-			hud.set_message(tr("%s's tyres are worn out: into the pits at the next entry!") % session.driver_name(event["player"]))
-			await get_tree().create_timer(1.0, false).timeout
+			await _say(tr("%s's tyres are worn out: into the pits at the next entry!") % session.driver_name(event["player"]), 1.0)
 		"pit_stop":
 			var stopped: int = event["player"]
 			hud.set_message(tr("%s waits in the pit box: new tyres") % session.driver_name(stopped))
@@ -204,8 +203,7 @@ func _show(event: Dictionary) -> void:
 			await get_tree().create_timer(0.8, false).timeout
 		"went_off_track":
 			var off: int = event["player"]
-			hud.set_message(tr("%s goes off track! They move the six next turn") % session.driver_name(off))
-			await get_tree().create_timer(0.5, false).timeout
+			await _say(tr("%s goes off track! They move the six next turn") % session.driver_name(off), 0.5)
 			_off_road[off] = true
 			# It slides off onto the verge, sideways, with smoke.
 			var verge := board.verge_position(_at[off], 1.0)
@@ -214,8 +212,7 @@ func _show(event: Dictionary) -> void:
 			await get_tree().create_timer(0.4, false).timeout
 		"back_on_track":
 			_off_road[event["player"]] = false
-			hud.set_message(tr("%s is back on track with a roll of %d") % [session.driver_name(event["player"]), event["value"]])
-			await get_tree().create_timer(0.6, false).timeout
+			await _say(tr("%s is back on track with a roll of %d") % [session.driver_name(event["player"]), event["value"]], 0.6)
 		"spin_reshuffled":
 			hud.set_message(tr("The spin deck is empty: shuffling it"))
 			board.card_piles.show_spin_piles(event["count"], [] as Array[int])
@@ -232,8 +229,7 @@ func _show(event: Dictionary) -> void:
 				await get_tree().create_timer(0.9, false).timeout
 		"player_finished":
 			var done: int = event["player"]
-			hud.set_message(tr("%s finishes in place %d!") % [session.driver_name(done), event["place"]])
-			await get_tree().create_timer(0.9, false).timeout
+			await _say(tr("%s finishes in place %d!") % [session.driver_name(done), event["place"]], 0.9)
 			_off_road[done] = true
 			cars[done].place(board.verge_position(_at[done], -1.0), board.travel_direction(_at[done]))
 		"deck_reshuffled":
@@ -249,12 +245,9 @@ func _show(event: Dictionary) -> void:
 		"fuel_set":
 			hud.set_message(tr("Console: %s now has %d cl") % [session.driver_name(event["player"]), event["fuel"]])
 			refresh_view(false)
-		"sixes_set":
-			hud.set_message(tr("Console: %s has rolled %d sixes") % [session.driver_name(event["player"]), event["sixes"]])
-			refresh_view(false)
 		"counter_set":
-			var texts := {"ones": tr("Console: %s has rolled %d ones"), "skids": tr("Console: %s has %d skids"),
-				"power": tr("Console: %s has %d power")}
+			var texts := {"sixes": tr("Console: %s has rolled %d sixes"), "ones": tr("Console: %s has rolled %d ones"),
+				"skids": tr("Console: %s has %d skids"), "power": tr("Console: %s has %d power")}
 			hud.set_message(texts[event["counter"]] % [session.driver_name(event["player"]), event["value"]])
 			refresh_view(false)
 		"car_moved":
@@ -262,8 +255,7 @@ func _show(event: Dictionary) -> void:
 			await _animate_move(event["player"], event["from"], event["to"], event["costs"], event.get("pit", []))
 		"player_stranded":
 			var stranded: int = event["player"]
-			hud.set_message(tr("%s is out of petrol!") % session.driver_name(stranded))
-			await get_tree().create_timer(0.6, false).timeout
+			await _say(tr("%s is out of petrol!") % session.driver_name(stranded), 0.6)
 			# Pushed off the road, so it blocks nobody.
 			_off_road[stranded] = true
 			var at := _at[stranded]
@@ -271,17 +263,27 @@ func _show(event: Dictionary) -> void:
 				board.travel_direction(at))
 			await get_tree().create_timer(0.6, false).timeout
 		"player_blocked":
-			hud.set_message(tr("%s is blocked by a full space and loses the turn") % session.driver_name(event["player"]))
-			await get_tree().create_timer(1.4, false).timeout
+			await _say(tr("%s is blocked by a full space and loses the turn") % session.driver_name(event["player"]), 1.4)
 		"race_over":
-			var w: int = event["winner"]
 			refresh_view(false)
-			var rows: Array[Dictionary] = []
-			for p: int in event.get("results", []):
-				rows.append({"color": state.players[p].color, "name": session.driver_name(p),
-					"status": tr("finished") if state.players[p].finished else tr("out of petrol")})
-			hud.show_game_over(tr("Nobody made it home. Everyone is out of petrol!") if w < 0
-				else tr("%s wins the %s!") % [session.driver_name(w), tr(session.track.name)], rows)
+			show_results(event["winner"], event.get("results", []))
+
+
+## The finish screen for `winner` (-1: nobody) over the drivers in `order`, first place first.
+func show_results(winner: int, order: Array) -> void:
+	var state := session.state
+	var rows: Array[Dictionary] = []
+	for p: int in order:
+		rows.append({"color": state.players[p].color, "name": session.driver_name(p),
+			"status": tr("finished") if state.players[p].finished else tr("out of petrol")})
+	hud.show_game_over(tr("Nobody made it home. Everyone is out of petrol!") if winner < 0
+		else tr("%s wins the %s!") % [session.driver_name(winner), tr(session.track.name)], rows)
+
+
+## Shows `text` as the message for `seconds`.
+func _say(text: String, seconds: float) -> void:
+	hud.set_message(text)
+	await get_tree().create_timer(seconds, false).timeout
 
 
 ## Brings the HUD and the board's card piles up to date with the rules.
@@ -325,10 +327,10 @@ func _show_card_drawn(event: Dictionary) -> void:
 func _show_move_options() -> void:
 	var state := session.state
 	var options := []
-	for steps in state.legal_steps():
-		var to := state.current_player().progress + steps
-		options.append({"square": posmod(to, session.track.size()), "steps": steps,
-			"cost": state.move_cost(state.current, steps), "pit": state.on_pit(state.current, to)})
+	for option in state.move_options():
+		var to: int = state.current_player().progress + option["steps"]
+		options.append({"square": posmod(to, session.track.size()), "steps": option["steps"],
+			"cost": option["cost"], "pit": option["pit"].back()})
 	board.show_options(options, state.current_player().color)
 
 

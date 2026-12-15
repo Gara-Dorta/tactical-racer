@@ -12,8 +12,8 @@ const HOVER_RAISE := 8.0
 ## One slot per card in the hand; each slot's only child is its CardView.
 var cards: HBoxContainer
 var fly_layer: Control
-var _sixes: CardFx.SixesMeter
-var _ones: CardFx.SixesMeter
+var _sixes: CardFx.DiceMeter
+var _ones: CardFx.DiceMeter
 ## What the hand shows: whose cards, their values, the marked one, and whether it takes clicks.
 var _player := -1
 var _values: Array[int] = []
@@ -30,17 +30,8 @@ func _init(p_fly_layer: Control) -> void:
 	meter_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	meter_panel.tooltip_text = "Every third six wins a card. Play it before rolling to add it to the dice. Every third 1 spins the car back."
 	var meters := UiKit.hbox(14)
-	var meter_box := UiKit.vbox(4)
-	meter_box.add_child(UiKit.label("Sixes", &"Small", true))
-	_sixes = CardFx.SixesMeter.new()
-	meter_box.add_child(_sixes)
-	meters.add_child(meter_box)
-	var ones_box := UiKit.vbox(4)
-	ones_box.add_child(UiKit.label("Ones", &"Small", true))
-	_ones = CardFx.SixesMeter.new()
-	_ones.face = 1
-	ones_box.add_child(_ones)
-	meters.add_child(ones_box)
+	_sixes = _meter(meters, "Sixes", GameState.DICE_SIDES, GameState.SIXES_PER_CARD)
+	_ones = _meter(meters, "Ones", 1, GameState.ONES_PER_SPIN)
 	meter_panel.add_child(meters)
 	add_child(meter_panel)
 	cards = UiKit.hbox(10)
@@ -52,8 +43,8 @@ func _init(p_fly_layer: Control) -> void:
 ## Shows `values` as the hand of `player`, rebuilt only when the cards change, so a card being
 ## raised or lowered keeps animating. `sixes` and `ones` are how many the player has rolled.
 func show_hand(player: int, values: Array[int], selected: int, clickable: bool, sixes: int, ones := 0) -> void:
-	_sixes.lit = sixes % GameState.SIXES_PER_CARD
-	_ones.lit = ones % GameState.ONES_PER_SPIN
+	_sixes.lit = sixes % _sixes.period
+	_ones.lit = ones % _ones.period
 	_clickable = clickable
 	if player != _player or values != _values or cards.get_child_count() != values.size():
 		_player = player
@@ -93,10 +84,20 @@ func animate_one(count: int) -> void:
 	await _bump(_ones, count)
 
 
-## Lights `count` (mod 3, all three on the third) on `meter` with a bounce.
-func _bump(meter: CardFx.SixesMeter, count: int) -> void:
-	var lit := count % 3
-	meter.lit = 3 if lit == 0 else lit
+## A labelled DiceMeter of `face` added to `parent`.
+static func _meter(parent: Control, title: String, face: int, period: int) -> CardFx.DiceMeter:
+	var box := UiKit.vbox(4)
+	box.add_child(UiKit.label(title, &"Small", true))
+	var meter := CardFx.DiceMeter.new(face, period)
+	box.add_child(meter)
+	parent.add_child(box)
+	return meter
+
+
+## Lights `count` (modulo the meter's period, all lit on the last one) on `meter` with a bounce.
+func _bump(meter: CardFx.DiceMeter, count: int) -> void:
+	var lit := count % meter.period
+	meter.lit = meter.period if lit == 0 else lit
 	meter.pivot_offset = meter.size * 0.5
 	var tween := create_tween()
 	tween.tween_property(meter, "scale", Vector2.ONE * 1.35, 0.12).set_trans(Tween.TRANS_BACK)

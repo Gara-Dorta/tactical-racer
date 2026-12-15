@@ -49,8 +49,7 @@ func on_turn_started(state: GameState, player: int) -> void:
 ## entry close, and the stop over before the finish.
 static func wants_pit(state: GameState) -> bool:
 	var p := state.current_player()
-	if not state.track.has_pit() or p.in_pit or p.pit_wanted or state.pit_owed(state.current) \
-			or p.skids < SKIDS_TO_PIT:
+	if not state.can_select_pit() or p.pit_wanted or p.skids < SKIDS_TO_PIT:
 		return false
 	var entry := state.pit_start_of(state.current)
 	return entry - p.progress <= PIT_REACH and entry + state.track.pit_length() < state.race_length()
@@ -72,19 +71,20 @@ func on_dice_rolled(state: GameState, player: int, _value: int) -> void:
 
 ## The move this bot makes in `state` (the current player has rolled). Pure, so it is testable.
 static func choose_steps(state: GameState) -> int:
-	var legal := state.legal_steps()
+	var options := state.move_options()
 	var p := state.current_player()
 	var remaining := state.race_length() - p.progress
-	for steps in legal:
-		if steps >= remaining:
-			return steps
+	for option in options:
+		if option["steps"] >= remaining:
+			return option["steps"]
 	# Petrol per square still to cover; a small budget makes each cl weigh more.
 	var budget := float(p.fuel) / remaining
 	var cl_weight := clampf(0.6 / maxf(budget, 0.05), 0.2, 4.0)
-	var best := legal[0]
+	var best: int = options[0]["steps"]
 	var best_score := -INF
-	for steps in legal:
-		var cost := state.move_cost(state.current, steps)
+	for option in options:
+		var steps: int = option["steps"]
+		var cost: int = option["cost"]
 		var fuel_left := p.fuel - cost
 		var score := steps - cost * cl_weight
 		if cost >= GameState.SKID_COST and state.track.has_pit():

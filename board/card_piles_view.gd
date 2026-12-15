@@ -22,9 +22,9 @@ const SPIN_DISCARD_Z := 0.62
 const SCALE := 1.2
 
 ## The spin cards' slab mesh.
-static var _spin_mesh := _make_spin_mesh()
+static var _spin_mesh := _make_mesh(SPIN_CARD)
 ## One mesh for every card's slab.
-static var _slab_mesh := _make_slab_mesh()
+static var _slab_mesh := _make_mesh(CARD)
 
 var deck_count := GameState.deck_size()
 ## Values on the discard pile, bottom first.
@@ -39,9 +39,12 @@ var _spin_root: Node3D
 var _spin_discard_root: Node3D
 ## Cards in flight (lifted, dropping, hopping), freed by reset().
 var _loose: Node3D
-## The deck's top card back and the discard pile's top face, moved onto whichever card is on top.
+## The top card back of each deck and the top face of each discard pile, moved onto whichever
+## card is on top.
 var _back: Node3D
 var _face: Node3D
+var _spin_back: Node3D
+var _spin_face: Node3D
 
 
 func _ready() -> void:
@@ -74,15 +77,15 @@ func show_spin_piles(count: int, values: Array[int]) -> void:
 		return
 	spin_count = count
 	spin_discard = values.duplicate()
-	_rebuild_spin()
+	_rebuild()
 
 
 ## A spin card hops from the spin deck onto its discard pile, turning face up to show `value`.
 func draw_spin(value: int) -> void:
 	var from := _spin_root.global_position + Vector3.UP * _pile_height(spin_count)
 	spin_count = maxi(spin_count - 1, 0)
-	_rebuild_spin()
-	var card := _spin_card(value, true)
+	_rebuild()
+	var card := _card(value, true, true)
 	_loose.add_child(card)
 	card.global_position = from
 	card.rotation.z = PI
@@ -94,7 +97,7 @@ func draw_spin(value: int) -> void:
 	await tween.finished
 	card.queue_free()
 	spin_discard.append(value)
-	_rebuild_spin()
+	_rebuild()
 	await CardFx.thump(_spin_discard_root, Vector3(1.1, 0.85, 1.1))
 
 
@@ -209,141 +212,127 @@ func _tilt(index: int) -> float:
 	return sin(index * 12.9898) * 0.22
 
 
-## Brings both piles to `deck_count` and `discard`: adds or removes only the cards that changed,
-## then moves each pile's face or back onto its top card.
+## Brings the piles to `deck_count`, `discard`, `spin_count` and `spin_discard`: adds or removes
+## only the cards that changed, then moves each pile's face or back onto its top card.
 func _rebuild() -> void:
 	if _deck_root == null:
 		return
-	for dressing in [_back, _face]:
+	for dressing in [_back, _face, _spin_back, _spin_face]:
 		if dressing and dressing.get_parent():
 			dressing.get_parent().remove_child(dressing)
-	_sync_pile(_deck_root, deck_count, false)
-	_sync_pile(_discard_root, discard.size(), true)
+	_sync_pile(_deck_root, deck_count, _slab_mesh, 0.0)
+	_sync_pile(_discard_root, discard.size(), _slab_mesh, 1.0)
+	_sync_pile(_spin_root, spin_count, _spin_mesh, 0.0)
+	_sync_pile(_spin_discard_root, spin_discard.size(), _spin_mesh, 0.6)
 	if _back == null:
 		_back = _dressing(0, false)
-	if not discard.is_empty() and (_face == null or _face.get_meta("value") != discard.back()):
-		if _face:
-			_face.free()
-		_face = _dressing(discard.back(), true)
-		_face.set_meta("value", discard.back())
-	if deck_count > 0:
-		_deck_root.get_child(-1).add_child(_back)
-	if not discard.is_empty():
-		_discard_root.get_child(-1).add_child(_face)
-	_rebuild_spin()
+		_spin_back = _spin_dressing(0, false)
+	_face = _top_face(_face, discard, _dressing)
+	_spin_face = _top_face(_spin_face, spin_discard, _spin_dressing)
+	_dress(_deck_root, _back)
+	_dress(_discard_root, _face)
+	_dress(_spin_root, _spin_back)
+	_dress(_spin_discard_root, _spin_face)
 
 
-## Rebuilds the spin piles: plain small cards, the top of each dressed (back or face).
-func _rebuild_spin() -> void:
-	if _spin_root == null:
-		return
-	for root: Node3D in [_spin_root, _spin_discard_root]:
-		for child in root.get_children():
-			root.remove_child(child)
-			child.queue_free()
-	for i in spin_count:
-		var card := _spin_card(0, false) if i == spin_count - 1 else _spin_slab(i)
-		card.position.y = i * THICK
-		_spin_root.add_child(card)
-	for i in spin_discard.size():
-		var top := i == spin_discard.size() - 1
-		var card := _spin_card(spin_discard[i], true) if top else _spin_slab(i)
-		card.position.y = i * THICK
-		card.rotation.y = _tilt(i) * 0.6
-		_spin_discard_root.add_child(card)
+## The face for the top of a discard pile holding `values`: `face` if it already shows the top
+## value, else a new one made by `make` (the old one freed).
+static func _top_face(face: Node3D, values: Array[int], make: Callable) -> Node3D:
+	if values.is_empty() or (face and face.get_meta("value") == values.back()):
+		return face
+	if face:
+		face.free()
+	face = make.call(values.back(), true)
+	face.set_meta("value", values.back())
+	return face
 
 
-## The face or back not on a pile right now is not in the tree, so is freed by hand.
+## Puts `dressing` on the top card of `root`, if it has one.
+static func _dress(root: Node3D, dressing: Node3D) -> void:
+	if dressing and root.get_child_count() > 0:
+		root.get_child(-1).add_child(dressing)
+
+
+## The faces and backs not on a pile right now are not in the tree, so are freed by hand.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for dressing in [_back, _face]:
+		for dressing in [_back, _face, _spin_back, _spin_face]:
 			if is_instance_valid(dressing) and dressing.get_parent() == null:
 				dressing.free()
 
 
-## Adds or removes plain cards at the top of `root` until it holds `count`.
-func _sync_pile(root: Node3D, count: int, askew: bool) -> void:
+## Adds or removes plain cards (of `mesh`) at the top of `root` until it holds `count`, each
+## twisted by `askew` times its _tilt().
+func _sync_pile(root: Node3D, count: int, mesh: Mesh, askew: float) -> void:
 	while root.get_child_count() > count:
 		var card := root.get_child(-1)
 		root.remove_child(card)
 		card.queue_free()
 	while root.get_child_count() < count:
 		var i := root.get_child_count()
-		var card := _slab(i)
+		var card := _slab(i, mesh)
 		card.position.y = i * THICK
-		if askew:
-			card.rotation.y = _tilt(i)
+		card.rotation.y = _tilt(i) * askew
 		root.add_child(card)
 
 
-## A loose card with its face or back, its bottom at the node's origin.
-func _card(value: int, face_up: bool) -> Node3D:
-	var card := _slab(0)
-	card.add_child(_dressing(value, face_up))
+## A loose card (a spin card when `spin`) with its face or back, its bottom at the node's origin.
+func _card(value: int, face_up: bool, spin := false) -> Node3D:
+	var card := _slab(0, _spin_mesh if spin else _slab_mesh)
+	card.add_child(_spin_dressing(value, face_up) if spin else _dressing(value, face_up))
 	return card
 
 
-## A plain card, its bottom at the node's origin; cards in a pile are a shade apart (`layer`)
-## so the layers show.
-func _slab(layer: int) -> Node3D:
+## A plain card (of `mesh`), its bottom at the node's origin; cards in a pile are a shade apart
+## (`layer`) so the layers show.
+func _slab(layer: int, mesh: Mesh = _slab_mesh) -> Node3D:
 	var card := Node3D.new()
 	var slab := MeshInstance3D.new()
-	slab.mesh = _slab_mesh
+	slab.mesh = mesh
 	slab.position.y = THICK * 0.45
 	slab.material_override = MeshKit.mat(Palette.PAPER if layer % 2 == 0 else Palette.PAPER.darkened(0.12), 0.7)
 	card.add_child(slab)
 	return card
 
 
-## A plain spin card (smaller than a bonus card).
-func _spin_slab(layer: int) -> Node3D:
-	var card := Node3D.new()
-	var slab := MeshInstance3D.new()
-	slab.mesh = _spin_mesh
-	slab.position.y = THICK * 0.45
-	slab.material_override = MeshKit.mat(Palette.PAPER if layer % 2 == 0 else Palette.PAPER.darkened(0.12), 0.7)
-	card.add_child(slab)
-	return card
-
-
-## A spin card with its back (blue, a white swirl) or its face (how many squares back).
-func _spin_card(value: int, face_up: bool) -> Node3D:
-	var card := _spin_slab(0)
+## What is drawn on top of a spin card: its back (blue, a white swirl) or its face (how many
+## squares back).
+func _spin_dressing(value: int, face_up: bool) -> Node3D:
 	var under := Node3D.new()
 	under.position.y = THICK * 0.9
-	card.add_child(under)
 	var size := Vector3(SPIN_CARD.x, 0.006, SPIN_CARD.y)
 	if face_up:
 		MeshKit.box(under, size - Vector3(0.08, 0, 0.08), Vector3(0, 0.003, 0), Palette.SQUARE_BLUE, 0.6)
 		MeshKit.box(under, size - Vector3(0.2, -0.002, 0.2), Vector3(0, 0.005, 0), Palette.PAPER, 0.6)
-		var label := Label3D.new()
-		label.text = "-%d" % value if value > 0 else "0"
-		label.font = UiTheme.TITLE_FONT
-		label.font_size = 96
-		label.pixel_size = 0.004
-		label.outline_size = 18
-		label.modulate = Palette.SQUARE_BLUE.lightened(0.2)
-		label.outline_modulate = Palette.INK
-		label.rotation = Vector3(-PI * 0.5, CameraRig.ISO_YAW - rotation.y, 0)
-		label.position = Vector3(0, 0.012, 0)
-		under.add_child(label)
+		under.add_child(_flat_label("-%d" % value if value > 0 else "0", 0.004, 18,
+			Palette.SQUARE_BLUE.lightened(0.2)))
 	else:
 		MeshKit.box(under, size - Vector3(0.04, 0, 0.04), Vector3(0, 0.003, 0), Palette.SQUARE_BLUE, 0.6)
 		MeshKit.torus(under, 0.14, 0.22, Vector3(0, 0.008, 0), Palette.WHITE)
 		MeshKit.sphere(under, 0.05, Vector3(0, 0.01, 0), Palette.WHITE)
-	return card
+	return under
 
 
-static func _make_slab_mesh() -> BoxMesh:
+static func _make_mesh(size: Vector2) -> BoxMesh:
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(CARD.x, THICK * 0.9, CARD.y)
+	mesh.size = Vector3(size.x, THICK * 0.9, size.y)
 	return mesh
 
 
-static func _make_spin_mesh() -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(SPIN_CARD.x, THICK * 0.9, SPIN_CARD.y)
-	return mesh
+## A card's number, lying flat and turned so it reads upright from the isometric camera
+## whatever the mat's turn.
+func _flat_label(text: String, pixel_size: float, outline: int, color: Color) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.font = UiTheme.TITLE_FONT
+	label.font_size = 96
+	label.pixel_size = pixel_size
+	label.outline_size = outline
+	label.modulate = color
+	label.outline_modulate = Palette.INK
+	label.rotation = Vector3(-PI * 0.5, CameraRig.ISO_YAW - rotation.y, 0)
+	label.position = Vector3(0, 0.012, 0)
+	return label
 
 
 ## What is drawn on top of a card: its face (value and accent) or its back, lying on the slab.
@@ -355,18 +344,7 @@ func _dressing(value: int, face_up: bool) -> Node3D:
 		MeshKit.box(under, Vector3(CARD.x - 0.12, 0.006, CARD.y - 0.12), Vector3(0, 0.003, 0), accent, 0.6)
 		MeshKit.box(under, Vector3(CARD.x - 0.28, 0.008, CARD.y - 0.28), Vector3(0, 0.005, 0),
 			Palette.PAPER.lerp(accent, CardView.FACE_TINT), 0.6)
-		var label := Label3D.new()
-		label.text = "+%d" % value
-		label.font = UiTheme.TITLE_FONT
-		label.font_size = 96
-		label.pixel_size = 0.006
-		label.outline_size = 22
-		label.modulate = accent.lightened(0.15)
-		label.outline_modulate = Palette.INK
-		# Lying flat, turned so it reads upright from the isometric camera whatever the mat's turn.
-		label.rotation = Vector3(-PI * 0.5, CameraRig.ISO_YAW - rotation.y, 0)
-		label.position = Vector3(0, 0.012, 0)
-		under.add_child(label)
+		under.add_child(_flat_label("+%d" % value, 0.006, 22, accent.lightened(0.15)))
 	else:
 		# Red back, white frame, a chequered flag in the middle.
 		MeshKit.box(under, Vector3(CARD.x - 0.06, 0.006, CARD.y - 0.06), Vector3(0, 0.003, 0), Palette.KERB_RED, 0.6)

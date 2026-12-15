@@ -270,11 +270,12 @@ func _overtake(beaten: Array) -> void:
 		Trick.SPIN: [tr("Wheee!"), tr("Ta-da!")],
 		Trick.WHEELIE: [tr("See ya!"), tr("Beep beep!")],
 	}
-	_shout(shouts[trick].pick_random(), Palette.SUN)
-	if _tricking:
-		return
-	_tricking = true
-	var tween := create_tween()
+	say(shouts[trick].pick_random(), Palette.SUN)
+	await _run_trick(_trick_moves.bind(trick))
+
+
+## Adds overtaking trick `trick` to `tween`.
+func _trick_moves(tween: Tween, trick: Trick) -> void:
 	match trick:
 		Trick.BARREL_ROLL:
 			# A hop and a full roll about its nose.
@@ -285,13 +286,21 @@ func _overtake(beaten: Array) -> void:
 				, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		Trick.SPIN:
 			# A pirouette on the spot while it keeps rolling forward.
-			tween.tween_method(func(t: float) -> void:
-				_trick.rotation.y = TAU * t
-				, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+			_twirl(tween, 1.0, 0.5, Tween.EASE_IN_OUT)
 		Trick.WHEELIE:
 			tween.tween_property(self, "_wheelie", 0.55, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tween.tween_interval(0.3)
 			tween.tween_property(self, "_wheelie", 0.0, 0.2).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+## Plays the trick `build` adds to a new tween, unless one is already running, then sets the
+## car straight again and lands it.
+func _run_trick(build: Callable) -> void:
+	if _tricking:
+		return
+	_tricking = true
+	var tween := create_tween()
+	build.call(tween)
 	await tween.finished
 	_trick.transform = Transform3D(Basis(), Vector3.UP * CENTRE_HEIGHT)
 	_wheelie = 0.0
@@ -299,23 +308,20 @@ func _overtake(beaten: Array) -> void:
 	_land()
 
 
+## Adds `turns` turns on the spot over `time` seconds to `tween`.
+func _twirl(tween: Tween, turns: float, time: float, ease_type: Tween.EaseType) -> void:
+	tween.tween_method(func(t: float) -> void:
+		_trick.rotation.y = TAU * turns * t
+		, 0.0, 1.0, time).set_trans(Tween.TRANS_QUAD).set_ease(ease_type)
+
+
 ## A spin: the car twirls round twice in a cloud of smoke, slowing down, and the driver yelps.
 ## Lasts `time` seconds; runs alongside a move back (drive_along in reverse).
 func spin_out(time := 0.9) -> void:
-	_shout([tr("Whoa!"), tr("Oops!"), tr("Aaah!")].pick_random(), Palette.WHITE)
+	say([tr("Whoa!"), tr("Oops!"), tr("Aaah!")].pick_random(), Palette.WHITE)
 	for i in 4:
 		_dust(global_position + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), 0.25, 0.6)
-	if _tricking:
-		return
-	_tricking = true
-	var tween := create_tween()
-	tween.tween_method(func(t: float) -> void:
-		_trick.rotation.y = TAU * 2.0 * t
-		, 0.0, 1.0, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await tween.finished
-	_trick.transform = Transform3D(Basis(), Vector3.UP * CENTRE_HEIGHT)
-	_tricking = false
-	_land()
+	await _run_trick(_twirl.bind(2.0, time, Tween.EASE_OUT))
 
 
 ## Another car just shot past `by`: the helmet whips round, the car rocks, the driver complains.
@@ -323,7 +329,7 @@ func get_overtaken(by: CarView) -> void:
 	var side := signf(transform.basis.x.dot(by.position - position))
 	_kick(Vector2(randf_range(-0.5, 0.5), side * 3.0))
 	_lean_velocity.y += -side * 5.0
-	_shout([tr("Hey!"), tr("Rude!"), tr("Grrr!"), tr("No fair!")].pick_random(), Palette.WHITE, 0.15)
+	say([tr("Hey!"), tr("Rude!"), tr("Grrr!"), tr("No fair!")].pick_random(), Palette.WHITE, 0.15)
 
 
 func _process(delta: float) -> void:
@@ -371,13 +377,8 @@ func _flames() -> void:
 		tween.chain().tween_callback(flame.queue_free)
 
 
-## A word that pops up over the car and floats away.
-## A word popping up over the car, e.g. on a pit stop.
-func say(text: String, color: Color) -> void:
-	_shout(text, color)
-
-
-func _shout(text: String, color: Color, delay := 0.0) -> void:
+## A word that pops up over the car (after `delay` seconds) and floats away.
+func say(text: String, color: Color, delay := 0.0) -> void:
 	var label := MeshKit.billboard_label(text, 40, color, 11)
 	label.scale = Vector3.ZERO
 	label.rotation.z = randf_range(-0.25, 0.25)

@@ -1,6 +1,6 @@
 class_name CardFx
 extends RefCounted
-## Small effects for the bonus cards: SixesMeter (progress towards the next card), Burst (sun
+## Small effects for the bonus cards: DiceMeter (progress towards the next card or spin), Burst (sun
 ## rays and sparks behind a card being revealed) and thump().
 
 
@@ -14,22 +14,27 @@ static func thump(node: Node, squash: Variant) -> void:
 	await tween.finished
 
 
-## Three little dice showing six: one lights up for each six towards the next card.
-class SixesMeter extends Control:
+## A row of `period` little dice showing `face`: one lights up for each six towards the next
+## card, or each 1 towards the next spin.
+class DiceMeter extends Control:
 	const DIE := 26.0
 	const GAP := 6.0
 
-	## Dice counted towards the next card (or spin), 0..3.
+	## Dice counted towards the next card (or spin), 0..period.
 	var lit := 0:
 		set(v):
-			lit = v
-			queue_redraw()
+			if v != lit:
+				lit = v
+				queue_redraw()
 	## The face the dice show: 6 (sixes towards a card) or 1 (ones towards a spin).
-	var face := 6
+	var face: int
+	## How many rolls of `face` it takes.
+	var period: int
 
-	func _init() -> void:
-		var n := GameState.SIXES_PER_CARD
-		custom_minimum_size = Vector2(DIE * n + GAP * (n - 1), DIE)
+	func _init(p_face: int, p_period: int) -> void:
+		face = p_face
+		period = p_period
+		custom_minimum_size = Vector2(DIE * period + GAP * (period - 1), DIE)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	## The die's box when lit and when not.
@@ -45,7 +50,7 @@ class SixesMeter extends Control:
 		return box
 
 	func _draw() -> void:
-		for i in GameState.SIXES_PER_CARD:
+		for i in period:
 			var on := i < lit
 			var rect := Rect2(Vector2(i * (DIE + GAP), 0), Vector2(DIE, DIE))
 			draw_style_box(_on if on else _off, rect)

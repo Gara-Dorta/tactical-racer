@@ -83,7 +83,7 @@ func _play(index: int) -> void:
 
 ## Puts everything back: cars lined up on the road, no hand, full piles, nothing on screen.
 func _reset() -> void:
-	race.hud._close_grid()
+	race.hud.close_grid()
 	race.hud.show_game()
 	for child in race.hud.hand.fly_layer.get_children():
 		child.queue_free()
@@ -116,7 +116,7 @@ func _demo_grid() -> void:
 		rows.append({"player": i, "time": 63250 + 870 * i, "power": 25 - i})
 	presenter.present([{"type": "grid_formed", "grid": rows}])
 	await _frames(int(3.0 * 60))
-	race.hud._close_grid()
+	race.hud.close_grid()
 	await _settle()
 
 
@@ -239,11 +239,9 @@ func _demo_overtaken() -> void:
 func _demo_results() -> void:
 	race.rig.reset_view()
 	var state := session.state
-	var rows: Array[Dictionary] = []
 	for i in state.players.size():
-		rows.append({"color": state.players[i].color, "name": session.driver_name(i),
-			"status": "finished" if i < 2 else "out of petrol"})
-	race.hud.show_game_over("%s wins the %s!" % [session.driver_name(0), session.track.name], rows)
+		state.players[i].finished = i < 2
+	presenter.show_results(0, range(state.players.size()))
 	await _frames(30)
 
 

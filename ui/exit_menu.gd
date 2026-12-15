@@ -9,12 +9,10 @@ extends CanvasLayer
 
 signal save_requested(slot: int)
 signal restart_requested
-## Back to setup / Quit game were pressed: the race either does it or calls ask_before_leaving.
-signal setup_requested
-signal quit_requested
+## Back to setup / Quit game was pressed: the race either does it or calls ask_before_leaving.
+signal leave_requested(how: Leave)
 ## Leave for real: chosen in the prompt, or after saving from it.
-signal setup_confirmed
-signal quit_confirmed
+signal leave_confirmed(how: Leave)
 
 enum View { MENU, SLOTS, LEAVE_PROMPT }
 ## Ways to leave a race.
@@ -58,8 +56,8 @@ func _ready() -> void:
 	save_button = UiKit.button("Save game", _open_slots.bind(false))
 	_main.add_child(save_button)
 	_main.add_child(UiKit.button("Restart race", func() -> void: _choose(restart_requested)))
-	_main.add_child(UiKit.button("Back to setup", setup_requested.emit))
-	_main.add_child(UiKit.button("Quit game", quit_requested.emit))
+	_main.add_child(UiKit.button("Back to setup", leave_requested.emit.bind(Leave.SETUP)))
+	_main.add_child(UiKit.button("Quit game", leave_requested.emit.bind(Leave.QUIT)))
 	_main.add_child(UiKit.label("Esc to resume", &"Small", true))
 
 	slots = SaveSlots.new(true)
@@ -136,7 +134,8 @@ func _show(to: View) -> void:
 
 
 func _leave() -> void:
-	_choose(quit_confirmed if leaving == Leave.QUIT else setup_confirmed)
+	close()
+	leave_confirmed.emit(leaving)
 
 
 func _choose(choice: Signal) -> void:

@@ -82,7 +82,7 @@ func _test_fuel_example() -> void:
 	check(FuelRules.step_costs([Y, R, Y, B, Y]) == [0, 1, 1, 2, 2], "step costs of the rules example")
 	check(FuelRules.path_cost([Y, R, Y, B, Y]) == 6, "rules example costs 6 cl")
 	check(FuelRules.path_cost([]) == 0, "empty move is free")
-	check(FuelRules.plain_step_costs([Y, R, Y, B, Y]) == [0, 1, 0, 2, 0], "with a card each square costs its own colour")
+	check(FuelRules.step_costs([Y, R, Y, B, Y], 0) == [0, 1, 0, 2, 0], "with a card each square costs its own colour")
 
 
 func _test_map_loads() -> void:
@@ -386,7 +386,7 @@ func _test_cheats() -> void:
 	g.apply_cheat({"type": "shift_car", "player": 1, "squares": -5})
 	check(g.players[1].progress == 0, "not back past the start")
 	g.apply_cheat({"type": "set_fuel", "player": 0, "fuel": 3})
-	g.apply_cheat({"type": "set_sixes", "player": 0, "sixes": 2})
+	g.apply_cheat({"type": "set_counter", "player": 0, "counter": "sixes", "value": 2})
 	check(g.players[0].fuel == 3 and g.players[0].sixes == 2, "petrol and sixes can be set")
 	_roll(g, 6)
 	check(g.players[0].cards.size() == 3, "the set sixes count towards the next card")
@@ -602,12 +602,12 @@ func _test_pit_lane() -> void:
 	check(odd.validate().contains("pit lane"), "entry, boxes, then exit")
 	check(track.distance_to_road(track.space_point(7, 0.5, -Track.PIT_OFFSET)) < 0.2, "the pit lane counts as road for props")
 	var g := _game(track, 100, 4)
-	var boxes := g.players.map(func(p: GameState.PlayerState) -> int: return p.pit_box)
+	var boxes := g.players.map(func(p: PlayerState) -> int: return p.pit_box)
 	boxes.sort()
 	check(boxes == [0, 1, 2, 3], "each driver gets a pit box, spread evenly")
 	var eight := _game(track, 100, 8)
 	for box in Track.PIT_BOXES:
-		check(eight.players.filter(func(p: GameState.PlayerState) -> bool: return p.pit_box == box).size() == 2,
+		check(eight.players.filter(func(p: PlayerState) -> bool: return p.pit_box == box).size() == 2,
 			"with eight drivers two share each box")
 	# Choosing to stop.
 	var p := g.players[0]

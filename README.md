@@ -151,7 +151,8 @@ players run `./tactical-racer.x86_64`.
   tests create the race scene directly, so the player's saved state never affects them.
 - `game/`: rules with no visuals. `Track` (circuit loaded from JSON), `MapCatalog` (every valid
   circuit in `maps/`, parsed once), `FuelRules`, `GameState` (actions in, events out,
-  save/load), `RaceConfig` (map, fuel, seats) and `RaceSession` (the authority: applies
+  save/load) with its `PlayerState`s and the console's `Cheats`, `RaceConfig` (map, fuel, seats),
+  `SavedGame` (the save slots) and `RaceSession` (the authority: applies
   actions, rolls the dice, logs actions, broadcasts events, tells seats when to act).
 - `players/`: seat controllers. `LocalHumanController` (mouse and keys) and `BotController`
   (weighs squares gained against petrol left and, with a pit lane, skids; adds its power and its

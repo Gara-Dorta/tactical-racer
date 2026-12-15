@@ -12,10 +12,6 @@ static func build(_entry: Dictionary, _rng: RandomNumberGenerator) -> Node3D:
 		MeshKit.cylinder(root, 0.025, 0.25, Vector3(x, 0.4, 0.12), Palette.CRAB)
 		MeshKit.sphere(root, 0.07, Vector3(x, 0.55, 0.12), Palette.WHITE, 0.3)
 		MeshKit.sphere(root, 0.035, Vector3(x, 0.56, 0.18), Palette.INK, 0.3)
-	var flag := Motion.make(Motion.Kind.SWING_Z, 0.45, 5.0)
-	flag.position = Vector3(0.38, 0.25, 0.1)
-	root.add_child(flag)
+	var flag := MeshKit.waving_flag(root, Vector3(0.38, 0.25, 0.1))
 	MeshKit.sphere(flag, 0.12, Vector3.ZERO, Palette.CRAB)
-	MeshKit.cylinder(flag, 0.02, 1.0, Vector3(0, 0.5, 0), Palette.INK)
-	MeshKit.chequer(flag, Vector2(0.2, 0.16), Vector3(0.22, 0.82, 0))
 	return root

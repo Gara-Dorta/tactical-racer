@@ -95,3 +95,14 @@ static func chequer(parent: Node3D, cell: Vector2, centre: Vector3, dark := Pale
 		for row in 2:
 			var offset := Vector3((col - 0.5) * cell.x, (0.5 - row) * cell.y, 0)
 			box(parent, Vector3(cell.x, cell.y, 0.02), centre + offset, dark if col == row else light)
+
+
+## A marshal's chequered flag on a pole, swinging to and fro about `at` (the marshal's hand).
+## The pole's middle is at (`pole_x`, `pole_y`). Returns the swinging node, for the arm.
+static func waving_flag(parent: Node3D, at: Vector3, pole_x := 0.0, pole_y := 0.5) -> Node3D:
+	var flag := Motion.make(Motion.Kind.SWING_Z, 0.45, 5.0)
+	flag.position = at
+	parent.add_child(flag)
+	cylinder(flag, 0.02, 1.0, Vector3(pole_x, pole_y, 0), Palette.INK)
+	chequer(flag, Vector2(0.2, 0.16), Vector3(pole_x + 0.22, pole_y + 0.32, 0))
+	return flag

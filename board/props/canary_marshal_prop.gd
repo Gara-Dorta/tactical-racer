@@ -20,11 +20,7 @@ static func build(_entry: Dictionary, _rng: RandomNumberGenerator) -> Node3D:
 	beak.rotation.x = PI * 0.5
 	var wing := MeshKit.sphere(root, 0.16, Vector3(-0.3, 0.55, 0), Palette.CANARY_WING)
 	wing.scale = Vector3(0.45, 1.0, 0.8)
-	var flag := Motion.make(Motion.Kind.SWING_Z, 0.45, 5.0)
-	flag.position = Vector3(0.32, 0.62, 0.05)
-	root.add_child(flag)
+	var flag := MeshKit.waving_flag(root, Vector3(0.32, 0.62, 0.05), 0.05)
 	var arm := MeshKit.sphere(flag, 0.15, Vector3.ZERO, Palette.CANARY_WING)
 	arm.scale = Vector3(0.45, 1.0, 0.8)
-	MeshKit.cylinder(flag, 0.02, 1.0, Vector3(0.05, 0.5, 0), Palette.INK)
-	MeshKit.chequer(flag, Vector2(0.2, 0.16), Vector3(0.27, 0.82, 0))
 	return root

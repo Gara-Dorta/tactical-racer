@@ -6,21 +6,22 @@ extends RefCounted
 ## A move made with a bonus card costs the plain sum instead: 0 + 1 + 0 + 2 + 0 = 3 cl.
 
 
-## Cost of each square of a move, in order.
-static func step_costs(colors: Array) -> Array[int]:
+## Cost of each square of a move, in order. The squares from `plain_from` on (a bonus card's)
+## pay only their own colour; `free` marks squares that cost nothing (the pit lane) and do not
+## raise the running maximum.
+static func step_costs(colors: Array, plain_from := -1, free: Array[bool] = []) -> Array[int]:
+	if plain_from < 0:
+		plain_from = colors.size()
 	var out: Array[int] = []
 	var running := 0
-	for color in colors:
-		running = maxi(running, Track.cost_of(color))
-		out.append(running)
-	return out
-
-
-## Cost of each square of a move made with a bonus card: just its own colour.
-static func plain_step_costs(colors: Array) -> Array[int]:
-	var out: Array[int] = []
-	for color in colors:
-		out.append(Track.cost_of(color))
+	for i in colors.size():
+		var cost := Track.cost_of(colors[i])
+		if i < free.size() and free[i]:
+			cost = 0
+		elif i < plain_from:
+			running = maxi(running, cost)
+			cost = running
+		out.append(cost)
 	return out
 
 

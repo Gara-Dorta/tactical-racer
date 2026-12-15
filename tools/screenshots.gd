@@ -96,12 +96,10 @@ func _run() -> void:
 		race.rig.reset_view()
 		await _frames(60)
 	if views.has("results"):
-		var rows: Array[Dictionary] = []
-		for i in race.session.state.players.size():
-			rows.append({"color": race.session.state.players[i].color, "name": race.session.driver_name(i),
-				"status": race.hud.tr("finished") if i < 2 else race.hud.tr("out of petrol")})
-		race.hud.show_game_over(race.hud.tr("%s wins the %s!") % [race.session.driver_name(0),
-			race.hud.tr(race.session.track.name)], rows)
+		var players := race.session.state.players
+		for i in players.size():
+			players[i].finished = i < 2
+		race.presenter.show_results(0, range(players.size()))
 		await _frames(20)
 		await _save("results")
 	race.hud.visible = false
@@ -132,7 +130,7 @@ func _play_scripted_race(save_grid: bool) -> void:
 	await _frames(30)
 	if save_grid:
 		await _save("grid")
-	race.hud._close_grid()
+	race.hud.close_grid()
 	var dice := DICE.duplicate()
 	session.roll_dice = func() -> int: return dice.pop_front()
 	for i in 3:

@@ -61,10 +61,7 @@ func run(line: String, session: RaceSession) -> String:
 			return _with_number(args, session, "fuel", func(n: int, p: int) -> Dictionary:
 				return {"type": "set_fuel", "player": p,
 					"fuel": session.state.players[p].fuel + n if relative else n})
-		"sixes":
-			return _with_number(args, session, "sixes", func(n: int, p: int) -> Dictionary:
-				return {"type": "set_sixes", "player": p, "sixes": n})
-		"ones", "skids", "power":
+		"sixes", "ones", "skids", "power":
 			return _with_number(args, session, command, func(n: int, p: int) -> Dictionary:
 				return {"type": "set_counter", "player": p, "counter": command, "value": n})
 		"pit":

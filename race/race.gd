@@ -66,7 +66,7 @@ func _ready() -> void:
 	hud.pit_requested.connect(input.toggle_pit)
 	hud.menu_requested.connect(exit_menu.open)
 	hud.restart_requested.connect(restart_race)
-	hud.setup_requested.connect(request_setup)
+	hud.setup_requested.connect(request_leave.bind(ExitMenu.Leave.SETUP))
 	hud.camera_requested.connect(rig.run_action)
 	setup_menu.start_requested.connect(_start_from_menu)
 	setup_menu.quit_requested.connect(quit_game)
@@ -78,10 +78,8 @@ func _ready() -> void:
 		and session.state.phase != GameState.Phase.OVER
 	exit_menu.save_requested.connect(save_game)
 	exit_menu.restart_requested.connect(restart_race)
-	exit_menu.setup_requested.connect(request_setup)
-	exit_menu.setup_confirmed.connect(show_setup)
-	exit_menu.quit_requested.connect(request_quit)
-	exit_menu.quit_confirmed.connect(quit_game)
+	exit_menu.leave_requested.connect(request_leave)
+	exit_menu.leave_confirmed.connect(leave)
 	setup_menu.open(initial_config)
 
 
@@ -163,18 +161,19 @@ func _start_from_menu(config: RaceConfig) -> void:
 	start_race(config)
 
 
-## Quits, but first offers to save a race that has changed since it was last saved.
-func request_quit() -> void:
+## Quits or goes back to the setup screen, but first offers to save a race that has changed
+## since it was last saved.
+func request_leave(how: ExitMenu.Leave) -> void:
 	if needs_saving():
-		exit_menu.ask_before_leaving(ExitMenu.Leave.QUIT)
+		exit_menu.ask_before_leaving(how)
 	else:
+		leave(how)
+
+
+## Quits or goes back to the setup screen, now.
+func leave(how: ExitMenu.Leave) -> void:
+	if how == ExitMenu.Leave.QUIT:
 		quit_game()
-
-
-## Back to the setup screen, but first offers to save the race, as request_quit.
-func request_setup() -> void:
-	if needs_saving():
-		exit_menu.ask_before_leaving(ExitMenu.Leave.SETUP)
 	else:
 		exit_menu.close()
 		show_setup()
@@ -189,10 +188,10 @@ func quit_game() -> void:
 	get_tree().quit()
 
 
-## Closing the window goes through request_quit too (app/boot.gd turns off auto_accept_quit).
+## Closing the window goes through request_leave too (app/boot.gd turns off auto_accept_quit).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and not get_tree().auto_accept_quit:
-		request_quit()
+		request_leave(ExitMenu.Leave.QUIT)
 
 
 ## Builds the board for circuit `path` (from MapCatalog) unless it is already showing. An

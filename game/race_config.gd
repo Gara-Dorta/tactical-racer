@@ -64,5 +64,28 @@ static func load_last() -> RaceConfig:
 	return local_hot_seat(2)
 
 
+## The setup as plain data (JSON-safe), for a saved game.
+func to_dict() -> Dictionary:
+	var seat_data := []
+	for seat in seats:
+		seat_data.append({"name": seat["name"], "color": (seat["color"] as Color).to_html(),
+			"helmet": (seat["helmet"] as Color).to_html(),
+			"controller": seat.get("controller", CONTROLLER_LOCAL_HUMAN)})
+	return {"map_path": map_path, "start_fuel": start_fuel, "laps": laps, "seats": seat_data}
+
+
+## Rebuilds a setup saved with to_dict().
+static func from_dict(data: Dictionary) -> RaceConfig:
+	var config := RaceConfig.new()
+	config.map_path = str(data.get("map_path", config.map_path))
+	config.start_fuel = int(data.get("start_fuel", config.start_fuel))
+	config.laps = int(data.get("laps", 0))
+	for seat: Dictionary in data.get("seats", []):
+		config.seats.append({"name": str(seat["name"]), "color": Color.html(seat["color"]),
+			"helmet": Color.html(seat["helmet"]),
+			"controller": str(seat.get("controller", CONTROLLER_LOCAL_HUMAN))})
+	return config
+
+
 func save_as_last() -> void:
 	ResourceSaver.save(self, SAVE_PATH)
