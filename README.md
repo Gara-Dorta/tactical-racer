@@ -112,7 +112,7 @@ flatpak run org.godotengine.Godot --headless --path . --script res://tests/run_t
 flatpak run org.godotengine.Godot --headless --path . --script res://tests/smoke_test.gd
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd [-- board car props]
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- map:mirage_mesa board props
-flatpak run org.godotengine.Godot --path . --script res://tools/animation_showcase.gd [-- shots]
+flatpak run org.godotengine.Godot --path . --script res://tools/animation_showcase.gd [-- shots] [-- sound]
 python3 tools/design_circuit.py maps/cliffside.json             # check a circuit, draw its top view
 python3 tools/design_circuit.py maps/cliffside.json --solve 10 12  # close the lap after an edit
 python3 tools/gen_sfx.py [name]     # regenerate the sound effects (needs numpy)
@@ -121,7 +121,8 @@ python3 tools/fetch_music.py        # download and encode the music (needs ffmpe
 
 `gen_sfx.py` synthesises every sound effect (oscillators, noise, filters) into
 `assets/audio/sfx/`; edit a function there and re-run it, or pass a name prefix to rebuild only
-those. `fetch_music.py` holds the music track list with each track's source and licence: it
+those. It then runs Godot's import (`$GODOT`, `godot` or the flatpak; `--no-import` skips it),
+since the game plays Godot's imported copies and only the editor or `--import` refreshes them. `fetch_music.py` holds the music track list with each track's source and licence: it
 downloads them from OpenGameArt (cached in `~/.cache/tactical-racer-music`), brings them all to the
 same loudness, encodes them as Ogg Vorbis into `assets/audio/music/<style>/` and rewrites
 `assets/audio/music/CREDITS.md`. It skips files that already exist, so delete one to rebuild it.

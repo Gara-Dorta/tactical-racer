@@ -210,8 +210,6 @@ func _show(event: Dictionary) -> void:
 			_start_lights()
 		"turn_started":
 			refresh_view(false)
-			if session.is_local_human(about):
-				Audio.play(&"turn_start")
 		"card_selected":
 			Audio.play(&"card_select")
 			await hud.show_selected_card(event["card"])
@@ -294,9 +292,7 @@ func _show(event: Dictionary) -> void:
 			board.clear_options()
 			var spinner: int = event["player"]
 			hud.set_message(tr("%s spins and goes back %d squares") % [session.driver_name(spinner), event["card"]])
-			Audio.play(&"card_flip")
 			await board.card_piles.draw_spin(event["card"])
-			Audio.play(&"car_spin")
 			await _animate_spin(spinner, event["from"], event["to"])
 		"player_finished":
 			var done: int = event["player"]
@@ -487,11 +483,12 @@ func _animate_off_track(player: int) -> void:
 	var at := _at[player]
 	var facing := board.travel_direction(at)
 	_verge[player] = 1
-	Audio.play(&"tyre_skid")
 	Audio.play(&"off_track")
 	await cars[player].skid_off(board.verge_position(at + 1, 1.35), facing)
 	cars[player].say(tr("Crash!"), Palette.SQUARE_RED)
+	Audio.play(&"car_crash")
 	await get_tree().create_timer(0.7, false).timeout
+	Audio.play(&"car_reverse")
 	await cars[player].drive_along([rest_spot(player)] as Array[Vector3], facing, [1], [], true, 2.2)
 	_place_at_rest(player)
 

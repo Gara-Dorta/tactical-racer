@@ -659,5 +659,9 @@ func _build_props() -> void:
 
 ## Gives every grandstand a noisy, temporary burst of cheering.
 func audience_cheer(duration := 0.9, intensity := 1.0) -> void:
+	if props_by_type.get("grandstand", []).is_empty():
+		return
+	# A finish (high intensity) gets the full roar.
+	Audio.play(&"crowd_roar" if intensity > 1.5 else &"crowd_cheer")
 	for grandstand: Node3D in props_by_type.get("grandstand", []):
 		(grandstand.get_node("Crowd") as GrandstandProp.Crowd).excite(duration, intensity)

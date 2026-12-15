@@ -246,6 +246,8 @@ func animate_check(value: int, off_track: bool) -> void:
 	_check_box.visible = true
 	_check_box.pivot_offset = _check_box.size / 2
 	await _check_die.roll(value)
+	if off_track:
+		Audio.play(&"off_track_alert", 0.0, 0.0)
 	_check_die.tint(Palette.SQUARE_RED if off_track else Palette.GRASS)
 	_check_caption.text = tr("Off track!") if off_track else tr("Safe")
 	var tween := _check_box.create_tween()

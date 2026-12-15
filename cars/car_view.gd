@@ -372,11 +372,13 @@ func spin_back(road: Array[Vector3], here: int, back_facing: Vector3, far_facing
 	var handover := spin.swerve_amp(SpinOut.SWERVE_END) * TAU * SpinOut.SWERVE_FREQ / spin.t1
 	spin.start_rate = handover * (spin.t1 + spin.t2 - t_s) / spin.turns_angle
 	var cues := create_tween()
+	Audio.play(&"tyre_squeal")  # the fishtail
 	cues.tween_interval(0.3 * spin.t1)
 	cues.tween_callback(func() -> void: say([tr("Whoa!"), tr("Oops!")].pick_random(), Palette.WHITE))
 	cues.tween_interval(t_s - 0.3 * spin.t1)
 	cues.tween_callback(func() -> void:
 		say(tr("Aaah!"), Palette.WHITE)
+		Audio.play(&"car_spin")
 		_kick(Vector2(0.0, -spin.side * 2.5))
 		for i in 4:
 			_dust(global_position + Vector3(randf_range(-0.35, 0.35), 0.1, randf_range(-0.35, 0.35)), 0.22, 0.7))

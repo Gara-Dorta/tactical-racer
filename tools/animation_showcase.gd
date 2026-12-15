@@ -4,6 +4,7 @@ extends SceneTree
 ## Needs a display:
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/animation_showcase.gd
 ##   ... -- shots     (plays them all in turn, saves a PNG of each to res://screenshots/showcase_*.png, quits)
+##   ... -- sound     (with the game's sound effects, at the volumes set in Settings; no music)
 ## The race is only a stage: events are fed straight to the presenter, so the rules never see
 ## them, and every animation starts from the same staged scene.
 
@@ -53,6 +54,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if OS.get_cmdline_user_args().has("sound"):
+		var audio := Audio.new()
+		root.add_child(audio)
+		# Effects only: the race playlist would start over at every replay.
+		AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), true)
 	race = load("res://race/race.tscn").instantiate()
 	root.add_child(race)
 	TranslationServer.set_locale("en")

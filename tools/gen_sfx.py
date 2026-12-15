@@ -4,15 +4,26 @@
 Every effect is built from oscillators, noise, envelopes and filters, so the sounds can be tweaked
 and regenerated like the procedural meshes. Needs Python 3 and numpy:
 
-    python3 tools/gen_sfx.py            # write every effect
-    python3 tools/gen_sfx.py dice_land  # write only effects whose name starts with this
+    python3 tools/gen_sfx.py              # write every effect
+    python3 tools/gen_sfx.py dice_land    # write only effects whose name starts with this
+    python3 tools/gen_sfx.py --no-import  # skip the Godot import afterwards
 
-The random seed is fixed per effect, so regenerating gives byte-identical files.
+The random seed comes from each effect's name, so regenerating gives byte-identical files and
+adding or removing an effect leaves the others alone.
+
+Afterwards it runs Godot's import, because the game plays Godot's imported copies of the sounds
+(in .godot/imported/), and running the game without the editor does not refresh them. It runs
+Godot as $GODOT if that is set, else `godot` if it is on the PATH, else the Godot flatpak.
 """
 
 import math
+import os
+import shlex
+import shutil
+import subprocess
 import sys
 import wave
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -313,6 +324,10 @@ def deck_shuffle(rng):
     return finish(mix(*parts, (0.78, bridge * 0.8), (1.05, knock)), 0.7)
 
 
+# The engine is dense and plays on almost every move, so it sits well below the other effects.
+ENGINE_PEAK = 0.13
+
+
 def _engine(rng, rpm_curve, dur, grit=0.25, cutoff=None):
     """An F1-ish screaming engine: firing-rate harmonics, a whine, and exhaust noise."""
     n = int(dur * RATE)
@@ -339,14 +354,14 @@ def engine_rev(rng):
     e = env_adsr(dur, 0.04, 0.1, 0.9, 0.35)
     e[int(0.55 * RATE):int(0.61 * RATE)] *= 0.55
     e[int(1.16 * RATE):int(1.22 * RATE)] *= 0.55
-    return finish(_engine(rng, f, dur) * e, 0.8)
+    return finish(_engine(rng, f, dur) * e, ENGINE_PEAK)
 
 
 def engine_short(rng):
     """A short hop of one or two spaces."""
     dur = 0.7
     f = np.concatenate([ramp(160, 380, 0.4, 0.8), ramp(380, 260, 0.3)])
-    return finish(_engine(rng, f, dur) * env_adsr(dur, 0.03, 0.08, 0.85, 0.25), 0.75)
+    return finish(_engine(rng, f, dur) * env_adsr(dur, 0.03, 0.08, 0.85, 0.25), ENGINE_PEAK)
 
 
 def engine_idle(rng):
@@ -408,16 +423,111 @@ def car_spin(rng):
     return finish(sc * sweep * e + rumble, 0.8)
 
 
+def _gravel(rng, dur, count, t0=0.0, t1=None, lo=1200, hi=3500):
+    """Stones crunching under tyres: `count` short grains spread from t0 to t1 seconds."""
+    t1 = dur if t1 is None else t1
+    return mix(silence(dur), *[(rng.uniform(t0, t1 - 0.03), bp(noise(0.03, rng), rng.uniform(lo, hi), 4)
+                                * env_perc(0.03, 0.0005, 0.006) * rng.uniform(0.3, 1.0)) for _ in range(count)])
+
+
 def off_track(rng):
-    """Into the gravel: crunching stones, a thud, pebbles settling."""
-    dur = 1.3
-    crunch = mix(*[(rng.uniform(0, 0.9), bp(noise(0.03, rng), rng.uniform(1200, 3500), 4)
-                    * env_perc(0.03, 0.0005, 0.006) * rng.uniform(0.3, 1.0)) for _ in range(140)])
-    rumble = lp(noise(dur, rng), 300) * env_adsr(dur, 0.02, 0.2, 0.7, 0.6) * 1.5
-    thud = sine(ramp(90, 45, 0.3), 0.3) * env_perc(0.3, 0.001, 0.08) * 1.4
-    pebbles = mix(*[(1.0 + rng.uniform(0, 0.3), bp(noise(0.02, rng), rng.uniform(3000, 5000), 6)
-                     * env_perc(0.02, 0.0003, 0.004) * 0.3) for _ in range(12)])
-    return finish(mix(crunch, rumble, (0.05, thud), pebbles), 0.85)
+    """Losing it into the grass: a screech that gives way to grass and gravel churning (the crash
+    itself is car_crash)."""
+    dur = 1.6
+    screech = _screech(rng, 0.9, 1000, 1400, 7) * env_adsr(0.9, 0.01, 0.1, 0.8, 0.5)
+    screech *= np.linspace(1.0, 0.4, len(screech))
+    churn = _gravel(rng, dur, 160, 0.3, 1.5)
+    churn *= np.clip(np.linspace(-0.3, 1.6, len(churn)), 0, 1) * np.linspace(1, 0.3, len(churn))
+    rumble = lp(noise(dur, rng), 260) * env_adsr(dur, 0.3, 0.2, 0.8, 0.5) * 1.6
+    return finish(mix(screech * 0.8, churn, rumble), 0.8)
+
+
+def off_track_alert(rng):
+    """The off-track check comes up 1: a falling two-tone warning over a low hit."""
+    parts = []
+    for i, (a, b) in enumerate([("E5", "C5"), ("C5", "G#4")]):
+        d = 0.22 if i == 0 else 0.42
+        f = ramp(note(a), note(b), d, 1.5)
+        tone_ = lp(square(f, d, 0.4), 2500) * 0.5 + triangle(f, d) * 0.5
+        parts.append((i * 0.2, tone_ * env_adsr(d, 0.005, 0.05, 0.8, 0.12)))
+    hit = sine(ramp(110, 55, 0.4), 0.4) * env_perc(0.4, 0.002, 0.1)
+    return finish(mix(*parts, (0.2, hit * 0.9)), 0.7)
+
+
+def car_crash(rng):
+    """\"Crash!\": a heavy thump, a clatter of bodywork, then debris and stones settling."""
+    dur = 1.1
+    thump = sine(ramp(85, 40, 0.35), 0.35) * env_perc(0.35, 0.001, 0.09) * 1.6
+    smack = lp(noise(0.12, rng), 1800) * env_perc(0.12, 0.0005, 0.025) * 1.4
+    clank = sum(sine(f, 0.5) * env_perc(0.5, 0.001, 0.5 / (3 + k)) * g
+                for k, (f, g) in enumerate([(430, 0.5), (1170, 0.35), (2390, 0.25), (3720, 0.15)]))
+    rattle = mix(*[(rng.uniform(0.04, 0.35), bp(noise(0.025, rng), rng.uniform(2000, 5000), 6)
+                    * env_perc(0.025, 0.0003, 0.006) * rng.uniform(0.3, 0.8)) for _ in range(25)])
+    debris = _gravel(rng, dur, 30, 0.25, 1.0, 2500, 5000) * np.linspace(1, 0.2, int(dur * RATE)) * 0.6
+    return finish(mix(thump, smack, clank * 0.5, rattle, debris), 0.85)
+
+
+def car_reverse(rng):
+    """Backing slowly out of the grass: a low, gentle engine with the reverse-gear whine and the
+    odd stone under the tyres."""
+    dur = 2.2
+    f = np.concatenate([ramp(70, 95, 0.6, 0.7), ramp(95, 92, dur - 0.6)])
+    eng = _engine(rng, f, dur, grit=0.3, cutoff=1100)
+    whine = sine(ramp(520, 760, dur, 0.6), dur) * 0.12
+    stones = _gravel(rng, dur, 22, 0.2, 1.8) * 0.5
+    e = env_adsr(dur, 0.2, 0.2, 0.85, 0.7)
+    return finish(mix((eng + whine) * e, stones), ENGINE_PEAK * 1.3)
+
+
+def _crowd(rng, dur, voices, whistles, claps):
+    """A grandstand cheering: many voices shouting short, bright, rising \"yeah!\" / \"hey!\" /
+    \"woo!\" bursts (breathy, through open vowels), with claps and whistles over a hiss. Low
+    voices, dark vowels and long falling notes would sound like booing, so they are avoided."""
+    vowels = [(800, 1250), (700, 1700), (550, 1900), (650, 2100), (400, 2300)]  # ah, ae, eh, ey, ee
+    n = int(dur * RATE)
+    out = np.zeros(n)
+    for _ in range(voices):
+        f0 = rng.uniform(260, 620)
+        t0 = rng.uniform(0, 0.25) if rng.random() < 0.75 else rng.uniform(0, dur * 0.6)
+        for _ in range(rng.integers(1, 4)):  # one to three shouts each
+            d = rng.uniform(0.18, 0.45)
+            if t0 + d > dur:
+                break
+            t = t_axis(d)
+            # A quick rise that stays up: excited, not mournful.
+            rise = 1 + rng.uniform(0.25, 0.6) * (1 - np.exp(-t / (0.25 * d)))
+            src = saw(f0 * rise, d, 10) * 0.55 + noise(d, rng) * 0.45
+            f1, f2 = vowels[rng.integers(len(vowels))]
+            shout = bp(src, f1, 3) + bp(src, f2, 4) * 0.8 + bp(src, 3200, 3) * 0.25
+            shout *= env_adsr(d, 0.012, 0.06, 0.7, d * 0.35) * rng.uniform(0.3, 1.0)
+            i = int(t0 * RATE)
+            out[i:i + len(shout)] += shout[:n - i]
+            t0 += d + rng.uniform(0.05, 0.25)
+            f0 *= rng.uniform(0.95, 1.12)
+    hiss = bp(noise(dur, rng), 3000, 0.6) * 0.35  # breath and chatter
+    for _ in range(claps):
+        i = int(rng.uniform(0.05, dur - 0.05) * RATE)
+        c = bp(noise(0.03, rng), rng.uniform(1400, 2800), 2) * env_perc(0.03, 0.0005, 0.006) * rng.uniform(0.4, 1.0)
+        out[i:i + len(c)] += c[:n - i] * 1.6
+    for _ in range(whistles):
+        d = rng.uniform(0.3, 0.7)
+        onset = rng.uniform(0.1, dur - d)
+        f = ramp(rng.uniform(2000, 2600), rng.uniform(2900, 3500), d, 0.4) * (1 + 0.02 * np.sin(2 * np.pi * 8 * t_axis(d)))
+        w = sine(f, d) * env_adsr(d, 0.02, 0.05, 0.8, 0.12) * 0.4
+        i = int(onset * RATE)
+        out[i:i + len(w)] += w[:n - i]
+    swell = env_adsr(dur, 0.08, 0.3, 0.75, dur * 0.45)
+    return hp((out + hiss) * swell, 220)
+
+
+def crowd_cheer(rng):
+    """The grandstand cheers a car over the line."""
+    return finish(_crowd(rng, 2.2, 50, 3, 60), 0.75)
+
+
+def crowd_roar(rng):
+    """The grandstand goes wild for a finish: bigger, longer, more whistles."""
+    return finish(_crowd(rng, 3.6, 100, 10, 160), 0.85)
 
 
 def back_on_track(rng):
@@ -427,7 +537,7 @@ def back_on_track(rng):
     eng = _engine(rng, f, dur) * env_adsr(dur, 0.03, 0.1, 0.8, 0.3)
     spray = mix(*[(rng.uniform(0, 0.5), bp(noise(0.025, rng), rng.uniform(1500, 4000), 4)
                    * env_perc(0.025, 0.0005, 0.005) * rng.uniform(0.2, 0.6)) for _ in range(50)])
-    return finish(mix(eng * 0.8, spray), 0.8)
+    return finish(mix(eng * 0.8, spray), 0.25)
 
 
 def car_blocked(rng):
@@ -467,11 +577,6 @@ def start_beep(rng):
 def start_go(rng):
     """Lights out."""
     return finish(tone(note("A6"), 0.55, sine, 0.003, 0.05, 0.8, 0.25) + tone(note("A7"), 0.55, sine, 0.003, 0.05, 0.8, 0.25) * 0.2, 0.7)
-
-
-def turn_start(rng):
-    """Your turn: a soft two-note chime."""
-    return finish(mix(bell(note("G5"), 0.6) * 0.8, (0.11, bell(note("D6"), 0.8))), 0.55)
 
 
 def power_used(rng):
@@ -540,9 +645,10 @@ EFFECTS = [
     dice_shake, dice_land_1, dice_land_2, dice_land_3, dice_six, dice_one,
     card_draw, card_play, card_select, card_flip, deck_shuffle, deck_reshuffle_spin,
     engine_rev, engine_short, engine_idle, engine_sputter,
-    tyre_skid, tyre_squeal, car_spin, off_track, back_on_track, car_blocked,
+    tyre_skid, tyre_squeal, car_spin, off_track, off_track_alert, car_crash, car_reverse,
+    back_on_track, car_blocked, crowd_cheer, crowd_roar,
     pit_wrench, pit_refuel,
-    start_beep, start_go, turn_start, power_used, lap_complete, final_lap,
+    start_beep, start_go, power_used, lap_complete, final_lap,
     player_finished, race_over, cheat, countdown_tick,
 ]
 
@@ -556,16 +662,45 @@ def write_wav(path, x):
         w.writeframes(pcm.tobytes())
 
 
+def godot_command():
+    if os.environ.get("GODOT"):
+        return shlex.split(os.environ["GODOT"])
+    if shutil.which("godot"):
+        return ["godot"]
+    return ["flatpak", "run", "org.godotengine.Godot"]
+
+
+def godot_import():
+    """Refreshes Godot's imported copies of the project's assets."""
+    root = OUT.parent.parent.parent
+    cmd = godot_command() + ["--headless", "--path", str(root), "--import"]
+    print("importing:", " ".join(cmd))
+    try:
+        done = subprocess.run(cmd, capture_output=True, text=True)
+    except FileNotFoundError:
+        done = None
+    if done is None or done.returncode != 0:
+        print("Godot import failed: open the project in the editor, or run the command above, before playing.",
+              file=sys.stderr)
+        if done is not None:
+            print(done.stderr[-2000:], file=sys.stderr)
+        return False
+    return True
+
+
 def main(prefix=""):
     OUT.mkdir(parents=True, exist_ok=True)
-    for i, fn in enumerate(EFFECTS):
+    for fn in EFFECTS:
         if not fn.__name__.startswith(prefix):
             continue
-        rng = np.random.default_rng(1000 + i)
+        rng = np.random.default_rng(zlib.crc32(fn.__name__.encode()))
         x = fn(rng)
         write_wav(OUT / f"{fn.__name__}.wav", x)
         print(f"{fn.__name__:22s} {len(x) / RATE:5.2f}s")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "")
+    args = [a for a in sys.argv[1:] if a != "--no-import"]
+    main(args[0] if args else "")
+    if "--no-import" not in sys.argv and not godot_import():
+        sys.exit(1)

@@ -82,6 +82,7 @@ func show_spin_piles(count: int, values: Array[int]) -> void:
 
 ## A spin card hops from the spin deck onto its discard pile, turning face up to show `value`.
 func draw_spin(value: int) -> void:
+	Audio.play(&"card_flip")
 	var from := _spin_root.global_position + Vector3.UP * _pile_height(spin_count)
 	spin_count = maxi(spin_count - 1, 0)
 	_rebuild()
