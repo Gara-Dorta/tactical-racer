@@ -11,6 +11,7 @@ config/name_localized={
 config/description="A turn-based, board-game style F1 racer."
 config/version="0.1.0"
 run/main_scene="res://app/boot.tscn"
+config/icon="res://icon.svg"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [display]
