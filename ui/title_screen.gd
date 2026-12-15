@@ -27,6 +27,10 @@ func _ready() -> void:
 	add_child(UiKit.expand(UiKit.button("Quit", quit_requested.emit)))
 	note = UiKit.label("", &"Small", true)
 	add_child(note)
+	var version := UiKit.label("v" + SavedGame.game_version(), &"Small", true)
+	version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	version.modulate.a = 0.6
+	add_child(version)
 
 
 func set_can_load(can_load: bool) -> void:

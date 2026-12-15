@@ -27,7 +27,10 @@ to setup or Quit game on a race that changed since it was last saved offers to s
 so does closing the window. Saves are `saved_game_1.json` to `saved_game_4.json` in Godot's user
 data folder for the project, e.g. `~/.local/share/godot/app_userdata/Tactical Racer/` on Linux
 (`~/.var/app/org.godotengine.Godot/data/godot/app_userdata/Tactical Racer/` when run from the
-Godot flatpak) or `%APPDATA%\Godot\app_userdata\Tactical Racer\` on Windows.
+Godot flatpak) or `%APPDATA%\Godot\app_userdata\Tactical Racer\` on Windows. Each save records its
+format (`version`, `SavedGame.VERSION`) and the game version that wrote it (`game_version`); a
+save in a newer format than the game knows is refused. The game version is
+`application/config/version` in `project.godot`, shown under the title screen menu.
 
 Circuits are roads of straights and curves of any angle, cut into spaces. Each space has a cost
 colour (a painted pad) and room for 1, 2 or 3 cars, shown by its dashed lane lines; the 2- and
@@ -142,23 +145,18 @@ them in `~/.var/app/org.godotengine.Godot/data/godot/export_templates/4.7.2.stab
 preset needs `version.txt` and the `linux_*.x86_64` files, while the Windows preset also needs
 the `windows_*.exe` files.
 
-To build or rebuild Linux after any change:
+To build after any change, run `tools/export.sh` (both platforms) or `tools/export.sh linux` /
+`tools/export.sh windows`. It names each build after the game version (`config/version` in
+`project.godot`; raise it for each release) and packs it for sharing:
 
-```sh
-mkdir -p build/linux
-flatpak run org.godotengine.Godot --headless --path . --export-release "Linux" build/linux/tactical-racer.x86_64
+```text
+build/linux/tactical-racer-<version>.x86_64    build/tactical-racer-<version>-linux.tar.gz
+build/windows/tactical-racer-<version>.exe     build/tactical-racer-<version>-windows.zip
 ```
 
-To build Windows:
-
-```sh
-mkdir -p build/windows
-flatpak run org.godotengine.Godot --headless --path . --export-release "Windows" build/windows/tactical-racer.exe
-```
-
-`build/` is not committed. To share the Linux game, pack it as `tar.gz` (keeps the file
-executable); players run `./tactical-racer.x86_64`. Share the Windows `.exe` directly (or zipped).
-It is not code-signed, so Windows SmartScreen warns on first launch; players choose
+`build/` is not committed. Share the archives: the `tar.gz` keeps the Linux file executable, and
+players run `./tactical-racer-<version>.x86_64`; on Windows they unzip and run the `.exe`.
+The `.exe` is not code-signed, so Windows SmartScreen warns on first launch; players choose
 More info > Run anyway.
 
 ## Layout

@@ -284,6 +284,18 @@ func _test_save_load(race: Race) -> void:
 	var loaded := race.session
 	check(loaded != null and loaded != session and not race.setup_menu.visible, "loading a slot starts its race")
 	check(loaded.state.to_dict() == saved, "the loaded race is where it was saved")
+	var save_path := SavedGame.slot_path(race.save_dir, 2)
+	var file_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	check(int(file_data.get("version", 0)) == SavedGame.VERSION
+		and file_data.get("game_version") == SavedGame.game_version() and SavedGame.game_version() != "",
+		"a save records its format and the game's version")
+	var newer_path := race.save_dir.path_join("newer_save.json")
+	file_data["version"] = SavedGame.VERSION + 1
+	var newer := FileAccess.open(newer_path, FileAccess.WRITE)
+	newer.store_string(JSON.stringify(file_data))
+	newer.close()
+	check(SavedGame.read(newer_path).is_empty(), "a save from a newer format is refused")
+	DirAccess.remove_absolute(newer_path)
 	check(race.presenter.cars.size() == 3 and race.exit_menu.enabled, "with its cars on the board")
 	for i in 3:
 		var p := loaded.state.players[i]

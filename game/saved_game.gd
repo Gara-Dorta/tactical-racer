@@ -6,6 +6,8 @@ extends RefCounted
 ## Where the game keeps its slots (app/boot.gd); tools and tests use their own folder or none.
 const DIR := "user://"
 const SLOTS := 4
+## The save file format. Raise it when a change would stop older builds reading new saves;
+## a save from a newer format than this build knows is refused (see read).
 const VERSION := 1
 
 
@@ -32,6 +34,11 @@ static func any(dir: String) -> bool:
 	return false
 
 
+## The game's version (application/config/version in project.godot), e.g. "0.1.0".
+static func game_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", ""))
+
+
 ## What the slot list shows for a save: {"circuit" (message id), "lap", "laps", "saved_at"
 ## (unix seconds)}, or {} when there is none.
 static func summary(path: String) -> Dictionary:
@@ -42,7 +49,7 @@ static func summary(path: String) -> Dictionary:
 static func write(path: String, session: RaceSession) -> bool:
 	var state := session.state
 	var data := session.config.to_dict()
-	data.merge({"version": VERSION, "state": state.to_dict(),
+	data.merge({"version": VERSION, "game_version": game_version(), "state": state.to_dict(),
 		"summary": {"circuit": session.track.name, "lap": state.leader_lap(), "laps": state.laps,
 			"saved_at": int(Time.get_unix_time_from_system())}})
 	var file := FileAccess.open(path, FileAccess.WRITE)
@@ -61,6 +68,10 @@ static func read(path: String) -> Dictionary:
 	var data := _load(path)
 	if not data.has("state") or not data.has("seats"):
 		push_warning("SavedGame: %s is not a saved game" % path)
+		return {}
+	if int(data.get("version", 0)) > VERSION:
+		push_warning("SavedGame: %s was saved by a newer version of the game (%s)"
+			% [path, data.get("game_version", "?")])
 		return {}
 	var config := RaceConfig.from_dict(data)
 	var state: Dictionary = data["state"]
