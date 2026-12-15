@@ -12,7 +12,11 @@ static func build(entry: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		var x := -w * 0.5 + 0.2
 		while x < w * 0.5 - 0.1:
 			var color: Color = Palette.CROWD[rng.randi() % Palette.CROWD.size()]
-			MeshKit.sphere(root, 0.11, Vector3(x + rng.randf_range(-0.04, 0.04), row[0] + 0.12, row[1]), color)
+			var fan := Motion.make(Motion.Kind.BOB, rng.randf_range(0.045, 0.075), rng.randf_range(3.0, 4.5))
+			fan.phase = rng.randf_range(0.0, TAU)
+			fan.position = Vector3(x + rng.randf_range(-0.04, 0.04), row[0] + 0.12, row[1])
+			root.add_child(fan)
+			MeshKit.sphere(fan, 0.11, Vector3.ZERO, color)
 			x += 0.26
 	MeshKit.box(root, Vector3(w + 0.3, 0.08, 1.2), Vector3(0, 1.9, -0.25), Palette.KERB_RED)
 	for x in [-w * 0.5, 0.0, w * 0.5]:

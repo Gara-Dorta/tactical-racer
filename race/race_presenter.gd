@@ -279,6 +279,7 @@ func _show(event: Dictionary) -> void:
 				await get_tree().create_timer(0.9, false).timeout
 		"player_finished":
 			var done: int = event["player"]
+			board.audience_cheer(1.35, 2.5)
 			await _say(tr("%s finishes in place %d!") % [session.driver_name(done), event["place"]], 0.9)
 			_off_road[done] = true
 			cars[done].place(board.verge_position(_at[done], -1.0), board.travel_direction(_at[done]))
@@ -302,6 +303,10 @@ func _show(event: Dictionary) -> void:
 			refresh_view(false)
 		"car_moved":
 			board.clear_options()
+			var from_lap: float = float(event["from"]) / float(board.track.size())
+			var to_lap: float = float(event["to"]) / float(board.track.size())
+			if to_lap > from_lap:
+				board.audience_cheer()
 			await _animate_move(event["player"], event["from"], event["to"], event["costs"], event.get("pit", []))
 		"player_stranded":
 			var stranded: int = event["player"]

@@ -18,6 +18,7 @@ const DEMOS := [
 	["One rolled", "A die on the ones meter lights up (3 ones = a spin)", "_demo_one"],
 	["Power bonus", "The +N squares from the driver's power appear by the dice", "_demo_power"],
 	["Drive", "Rev-up shake and backfire, wheelie as it bites, a smoke puff per cl burned, tyre smoke on braking, squash on landing", "_demo_drive"],
+	["Audience cheer", "The grandstand fans bounce in a staggered rhythm, then go completely bananas for a lap crossing", "_demo_audience"],
 	["Overtake: barrel roll", "The passing car hops and rolls with nitro flames; the passed car rocks and complains", "_demo_barrel_roll"],
 	["Overtake: spin", "A pirouette while it keeps rolling forward", "_demo_trick_spin"],
 	["Overtake: wheelie", "Front wheels up, then a bouncy landing", "_demo_wheelie"],
@@ -144,6 +145,20 @@ func _demo_power() -> void:
 func _demo_drive() -> void:
 	_look_at(BASE + 3, 10.0)
 	await _present([{"type": "car_moved", "player": 0, "from": BASE, "to": BASE + 5, "costs": [1, 2, 1, 2, 3]}])
+
+
+func _demo_audience() -> void:
+	var stands: Array = race.board.props_by_type.get("grandstand", [])
+	if stands.is_empty():
+		return
+	var stand: Node3D = stands[0]
+	race.rig.frame(stand.global_position + Vector3.UP * 0.8, 7.0,
+		CameraRig.ISO_YAW + PI, CameraRig.ISO_PITCH)
+	await _frames(45)
+	race.board.audience_cheer(0.9)
+	await _frames(90)
+	race.board.audience_cheer(1.35, 2.5)
+	await _frames(90)
 
 
 func _demo_barrel_roll() -> void:

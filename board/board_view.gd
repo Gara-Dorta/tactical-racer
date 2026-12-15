@@ -666,3 +666,11 @@ func _build_props() -> void:
 		if not props_by_type.has(type):
 			props_by_type[type] = []
 		props_by_type[type].append(prop)
+
+
+## Gives every grandstand a noisy, temporary burst of cheering.
+func audience_cheer(duration := 0.9, intensity := 1.0) -> void:
+	for grandstand: Node3D in props_by_type.get("grandstand", []):
+		for fan in grandstand.get_children():
+			if fan is Motion:
+				fan.excite(duration, intensity)
