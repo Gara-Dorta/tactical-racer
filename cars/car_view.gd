@@ -4,12 +4,19 @@ extends Node3D
 ## It drives down the road: revs and wheelies off the line, leans through corners, nose-dives and
 ## skids as it brakes, puffs smoke for each cl of petrol burned and shows off as it overtakes.
 
+## An overtaking trick is coming up (true) or over (false): time for a closer look.
+signal trick_zoom(on: bool)
+
 const CAR_SCALE := 0.86
 ## Seconds a move takes: a fixed part for pulling away and stopping, plus one per world unit.
 const DRIVE_BASE_TIME := 0.45
 const DRIVE_SPEED := 7.0
 ## Fraction of a move spent speeding up, and the same again braking.
 const RAMP := 0.3
+## How far (world units) before an overtaking trick starts to ask for a closer look, and how
+## fast the trick (and the drive, so the car stays with it) plays: slow motion.
+const TRICK_ZOOM_LEAD := 2.0
+const TRICK_SPEED := 0.5
 const REV_TIME := 0.32
 ## How far before the car it passes an overtake starts (world units).
 const OVERTAKE_LEAD := 0.9
@@ -60,6 +67,9 @@ var _tricking := false
 var _shake := Vector3.ZERO
 ## How high the pit crew's jack holds the car.
 var _lift := 0.0
+## The drive in progress (null: none), and whether a closer look at a trick was asked for.
+var _drive: Drive
+var _trick_zoomed := false
 
 
 ## A wheel under `parent`, its axle along x: a slick of `radius` and `width` with a grey rim and
@@ -151,9 +161,13 @@ func drive_along(points: Array[Vector3], facing: Vector3, smoke: Array[int], riv
 	drive.rivals = rivals
 	drive.reverse = reverse
 	await _rev_up(reverse)
-	var tween := create_tween()
-	tween.tween_method(_drive_step.bind(drive), 0.0, 1.0, drive.duration)
-	await tween.finished
+	drive.tween = create_tween()
+	drive.tween.tween_method(_drive_step.bind(drive), 0.0, 1.0, drive.duration)
+	_drive = drive
+	await drive.tween.finished
+	_drive = null
+	if not _tricking:
+		_set_trick_zoom(false)
 	_accel = Vector2.ZERO
 	place(points[-1], facing)
 	_land()
@@ -188,8 +202,12 @@ class Drive:
 	var smoke: Array[int] = []
 	var rivals: Array = []
 	var reverse: bool
+	var tween: Tween
+	## How fast the drive plays (slow motion during a trick).
+	var time_scale := 1.0
 	var d := 0.0
-	## The next mark to overtake at and the next to puff smoke at.
+	## The next mark to zoom in for, to overtake at and to puff smoke at.
+	var next_zoom := 0
 	var next_overtake := 0
 	var next_puff := 0
 	var braking := false
@@ -219,8 +237,8 @@ func _drive_step(u: float, drive: Drive) -> void:
 	var heading := _tangent(drive.curve, d, length)
 	rotation.y = _yaw_of(-heading if drive.reverse else heading)
 	# How hard it speeds up or brakes, and how hard the road bends it sideways, in the car's frame.
-	var speed := length * profile.y / drive.duration
-	var along := length * profile.z / (drive.duration * drive.duration)
+	var speed := length * profile.y / drive.duration * drive.time_scale
+	var along := length * profile.z / (drive.duration * drive.duration) * drive.time_scale * drive.time_scale
 	var turn := (_tangent(drive.curve, d + 0.15, length) - _tangent(drive.curve, d - 0.15, length)) / 0.3
 	var across := turn.dot(transform.basis.x) * speed * speed
 	_accel = Vector2(-along if drive.reverse else along, across).clamp(Vector2(-40, -40), Vector2(40, 40))
@@ -237,8 +255,13 @@ func _drive_step(u: float, drive: Drive) -> void:
 			drive.skid = 0.0
 			for x in [-TRACK_HALF, TRACK_HALF]:
 				_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), 0.08, 0.5)
-	# Overtakes just before each point, petrol smoke on reaching it.
+	# A closer look a little before each overtake, the overtake just before each point, petrol
+	# smoke on reaching it.
 	var marks := drive.marks
+	while drive.next_zoom < marks.size() and d >= marks[drive.next_zoom] - OVERTAKE_LEAD - TRICK_ZOOM_LEAD:
+		if _overtakes_at(drive, drive.next_zoom):
+			_set_trick_zoom(true)
+		drive.next_zoom += 1
 	while drive.next_overtake < marks.size() and d >= marks[drive.next_overtake] - OVERTAKE_LEAD:
 		var beaten: Array = drive.rivals[drive.next_overtake] if drive.next_overtake < drive.rivals.size() else []
 		if not beaten.is_empty():
@@ -291,7 +314,39 @@ func _overtake(beaten: Array) -> void:
 		Trick.WHEELIE: [tr("See ya!"), tr("Beep beep!")],
 	}
 	say(shouts[trick].pick_random(), Palette.SUN)
-	await _run_trick(_trick_moves.bind(trick))
+	if _tricking:
+		return
+	# In slow motion, the drive too so the car keeps pace with its trick.
+	_set_trick_zoom(true)
+	var drive := _drive
+	if drive:
+		drive.time_scale = TRICK_SPEED
+		drive.tween.set_speed_scale(TRICK_SPEED)
+	await _run_trick(_trick_moves.bind(trick), TRICK_SPEED)
+	if drive and drive == _drive:
+		drive.time_scale = 1.0
+		drive.tween.set_speed_scale(1.0)
+	# Zoom back out, unless the next overtake is already on its way.
+	if _drive == null or not _overtake_coming(_drive):
+		_set_trick_zoom(false)
+
+
+func _overtakes_at(drive: Drive, mark: int) -> bool:
+	return mark < drive.rivals.size() and not (drive.rivals[mark] as Array).is_empty()
+
+
+## Whether the camera already zoomed in for an overtake still to come.
+func _overtake_coming(drive: Drive) -> bool:
+	for mark in range(drive.next_overtake, drive.next_zoom):
+		if _overtakes_at(drive, mark):
+			return true
+	return false
+
+
+func _set_trick_zoom(on: bool) -> void:
+	if on != _trick_zoomed:
+		_trick_zoomed = on
+		trick_zoom.emit(on)
 
 
 ## Adds overtaking trick `trick` to `tween`.
@@ -313,13 +368,13 @@ func _trick_moves(tween: Tween, trick: Trick) -> void:
 			tween.tween_property(self, "_wheelie", 0.0, 0.2).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
-## Plays the trick `build` adds to a new tween, unless one is already running, then sets the
-## car straight again and lands it.
-func _run_trick(build: Callable) -> void:
+## Plays the trick `build` adds to a new tween at `speed`, unless one is already running, then
+## sets the car straight again and lands it.
+func _run_trick(build: Callable, speed := 1.0) -> void:
 	if _tricking:
 		return
 	_tricking = true
-	var tween := create_tween()
+	var tween := create_tween().set_speed_scale(speed)
 	build.call(tween)
 	await tween.finished
 	_trick.transform = Transform3D(Basis(), Vector3.UP * CENTRE_HEIGHT)

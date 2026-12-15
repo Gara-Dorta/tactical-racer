@@ -19,7 +19,7 @@ const DEMOS := [
 	["Power bonus", "The +N squares from the driver's power appear by the dice", "_demo_power"],
 	["Drive", "Rev-up shake and backfire, wheelie as it bites, a smoke puff per cl burned, tyre smoke on braking, squash on landing", "_demo_drive"],
 	["Audience cheer", "The grandstand fans bounce in a staggered rhythm, then go completely bananas for a lap crossing", "_demo_audience"],
-	["Overtake: barrel roll", "The passing car hops and rolls with nitro flames; the passed car rocks and complains", "_demo_barrel_roll"],
+	["Overtake: barrel roll", "The camera zooms in as the passing car nears; in slow motion it hops and rolls with nitro flames, the passed car rocks and complains; then the camera zooms back out", "_demo_barrel_roll"],
 	["Overtake: spin", "A pirouette while it keeps rolling forward", "_demo_trick_spin"],
 	["Overtake: wheelie", "Front wheels up, then a bouncy landing", "_demo_wheelie"],
 	["Spin (spin card)", "A card hops from the spin deck to its discard pile, then the car fishtails forward, overcorrects into a spin that carries it on, and slides back three squares still spinning", "_demo_spin_card"],
@@ -173,9 +173,11 @@ func _demo_wheelie() -> void:
 	await _overtake_demo(CarView.Trick.WHEELIE)
 
 
-## Car 2 drives past car 1, showing `trick` as it goes by.
+## Car 2 drives past car 1, showing `trick` as it goes by: the camera follows it, zooming in
+## for the trick.
 func _overtake_demo(trick: int) -> void:
-	_look_at(BASE + 1, 9.0)
+	_look_at(BASE - 1, CameraRig.FOLLOW_ZOOM)
+	race.rig.follow(cars[1], true)
 	cars[1].next_trick = trick
 	await _present([{"type": "car_moved", "player": 1, "from": BASE - 1, "to": BASE + 3, "costs": [1, 1, 1, 1]}])
 

@@ -9,6 +9,8 @@ signal idle
 signal focus_changed(car: CarView)
 ## A pit stop starts (true) or ends (false): the camera zooms in on the car for it.
 signal close_up(on: bool)
+## An overtaking trick is coming up (true) or over (false): the camera zooms in to watch it.
+signal trick_close_up(on: bool)
 
 ## Starting grid: cars per row, and how far through the first space each row stands.
 const GRID_COLUMNS := 3
@@ -74,6 +76,7 @@ func begin(p_session: RaceSession) -> void:
 		car.name = "Car%d" % (i + 1)
 		board.add_child(car)
 		car.build(seat["color"], seat["helmet"])
+		car.trick_zoom.connect(trick_close_up.emit)
 		var spot := car_spot(i, _at[i])
 		if _off_road[i]:
 			spot = board.verge_position(_at[i], 1.0 if players[i].off_track else -1.0)

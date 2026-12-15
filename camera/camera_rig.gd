@@ -20,6 +20,8 @@ const SMOOTHING := 12.0
 const FOLLOW_ZOOM := 18.0
 ## Zoom for a close-up of the followed car (a pit stop).
 const CLOSE_UP_ZOOM := 6.0
+## Zoom for watching an overtaking trick.
+const TRICK_ZOOM := 9.0
 
 var camera: Camera3D
 var home_target := Vector3.ZERO
@@ -37,8 +39,9 @@ var _drag_distance := 0.0
 ## The car being followed (null: none), and whether the camera is following it right now.
 var _follow_node: Node3D
 var _following := false
-## During a close-up, the zoom to go back to after it (-1: no close-up).
+## During a close-up, the zoom to go back to after it (-1: no close-up), and its own zoom.
 var _zoom_before_close_up := -1.0
+var _close_up_zoom := CLOSE_UP_ZOOM
 
 
 func _ready() -> void:
@@ -84,15 +87,17 @@ func follow(node: Node3D, resume := false) -> void:
 		_following = true
 
 
-## Zooms in close on the followed car (on), or back out to where it was (off). Does nothing
-## while the player looks elsewhere; zooming by hand during the close-up keeps that zoom.
-func close_up(on: bool) -> void:
+## Zooms in to `zoom` on the followed car (on), or back out to where it was (off). Does nothing
+## while the player looks elsewhere or is already as close; zooming by hand during the close-up
+## keeps that zoom.
+func close_up(on: bool, zoom := CLOSE_UP_ZOOM) -> void:
 	if on:
-		if is_following() and _zoom_before_close_up < 0.0 and _zoom > CLOSE_UP_ZOOM:
+		if is_following() and _zoom_before_close_up < 0.0 and _zoom > zoom:
 			_zoom_before_close_up = _zoom
-			_zoom = CLOSE_UP_ZOOM
+			_close_up_zoom = zoom
+			_zoom = zoom
 	elif _zoom_before_close_up >= 0.0:
-		if is_equal_approx(_zoom, CLOSE_UP_ZOOM):
+		if is_equal_approx(_zoom, _close_up_zoom):
 			_zoom = _zoom_before_close_up
 		_zoom_before_close_up = -1.0
 

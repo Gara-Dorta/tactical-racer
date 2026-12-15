@@ -53,6 +53,7 @@ func _ready() -> void:
 	add_child(presenter)
 	presenter.focus_changed.connect(rig.follow)
 	presenter.close_up.connect(rig.close_up)
+	presenter.trick_close_up.connect(rig.close_up.bind(CameraRig.TRICK_ZOOM))
 	input = LocalInput.new(presenter, rig)
 	input.name = "LocalInput"
 	add_child(input)
