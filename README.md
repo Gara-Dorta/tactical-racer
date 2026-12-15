@@ -131,24 +131,35 @@ saves a picture of each to `screenshots/showcase_*.png`. It needs a display.
 ## Building a distributable
 
 Godot exports by joining the game's files (a `.pck`) to a prebuilt engine, the export template.
-The Linux preset in `export_presets.cfg` embeds the `.pck`, so the result is one executable that
-runs on 64-bit Linux without Godot installed. `tests/`, `tools/` and `screenshots/` are left out.
+The Linux and Windows presets in `export_presets.cfg` embed the `.pck`, so each result is one
+executable that runs on 64-bit Linux or Windows without Godot installed. `tests/`, `tools/` and
+`screenshots/` are left out.
 
 The templates must match the editor version (4.7.2) and are downloaded once, separately from
 Godot: in the editor, Editor > Manage Export Templates > Download and Install, or unpack
 `Godot_v4.7.2-stable_export_templates.tpz` from the Godot GitHub release. The flatpak looks for
-them in `~/.var/app/org.godotengine.Godot/data/godot/export_templates/4.7.2.stable/`; only
-`version.txt` and the `linux_*.x86_64` files are needed for this preset.
+them in `~/.var/app/org.godotengine.Godot/data/godot/export_templates/4.7.2.stable/`; the Linux
+preset needs `version.txt` and the `linux_*.x86_64` files, while the Windows preset also needs
+the `windows_*.exe` files.
 
-To build or rebuild, after any change:
+To build or rebuild Linux after any change:
 
 ```sh
 mkdir -p build/linux
 flatpak run org.godotengine.Godot --headless --path . --export-release "Linux" build/linux/tactical-racer.x86_64
 ```
 
-`build/` is not committed. To share the game, pack it as `tar.gz` (keeps the file executable);
-players run `./tactical-racer.x86_64`.
+To build Windows:
+
+```sh
+mkdir -p build/windows
+flatpak run org.godotengine.Godot --headless --path . --export-release "Windows" build/windows/tactical-racer.exe
+```
+
+`build/` is not committed. To share the Linux game, pack it as `tar.gz` (keeps the file
+executable); players run `./tactical-racer.x86_64`. Share the Windows `.exe` directly (or zipped).
+It is not code-signed, so Windows SmartScreen warns on first launch; players choose
+More info > Run anyway.
 
 ## Layout
 
