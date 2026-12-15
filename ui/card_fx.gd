@@ -31,11 +31,19 @@ class DiceMeter extends Control:
 	## How many rolls of `face` it takes.
 	var period: int
 
+	## The pips, drawn on a child with _PIP_SHADER so their edges are smooth but stay sharp.
+	var _pips := Control.new()
+
 	func _init(p_face: int, p_period: int) -> void:
 		face = p_face
 		period = p_period
 		custom_minimum_size = Vector2(DIE * period + GAP * (period - 1), DIE)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pips.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_pips.material = _pip_material
+		_pips.draw.connect(_draw_pips)
+		add_child(_pips)
 
 	## The die's box when lit and when not.
 	static var _on := _die_box(Palette.DICE_FACE, Palette.INK)
@@ -49,18 +57,48 @@ class DiceMeter extends Control:
 		box.set_corner_radius_all(6)
 		return box
 
+	## A disc shader: UV runs from -k to k across the quad and the disc's edge is at 1. The edge
+	## fades across exactly one screen pixel (fwidth), at any scale, so it is smooth but not soft.
+	const _PIP_SHADER := "shader_type canvas_item;
+void fragment() {
+	float d = length(UV);
+	COLOR.a *= clamp((1.0 - d) / fwidth(d) + 0.5, 0.0, 1.0);
+}"
+	static var _pip_material := _make_pip_material()
+
+	static func _make_pip_material() -> ShaderMaterial:
+		var shader := Shader.new()
+		shader.code = _PIP_SHADER
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		return mat
+
 	func _draw() -> void:
 		for i in period:
-			var on := i < lit
 			var rect := Rect2(Vector2(i * (DIE + GAP), 0), Vector2(DIE, DIE))
-			draw_style_box(_on if on else _off, rect)
-			var pip := Palette.DICE_PIP if on else Color(Palette.INK, 0.3)
+			draw_style_box(_on if i < lit else _off, rect)
+		_pips.queue_redraw()
+
+	func _draw_pips() -> void:
+		for i in period:
+			var origin := Vector2(i * (DIE + GAP), 0)
+			var pip := Palette.DICE_PIP if i < lit else Color(Palette.INK, 0.3)
 			if face == 1:
-				draw_circle(rect.get_center(), 3.6, pip)
+				_pip(origin + Vector2(DIE, DIE) * 0.5, 3.6, pip)
 				continue
 			for col in 2:
 				for row in 3:
-					draw_circle(rect.position + Vector2(8 + col * 10, 6.5 + row * 6.5), 2.3, pip)
+					_pip(origin + Vector2(8 + col * 10, 6.5 + row * 6.5), 2.3, pip)
+
+	## A disc of `radius` at `center`, on a quad with room for the faded edge.
+	func _pip(center: Vector2, radius: float, color: Color) -> void:
+		var h := radius + 1.5
+		var k := h / radius
+		_pips.draw_colored_polygon(
+			PackedVector2Array([center + Vector2(-h, -h), center + Vector2(h, -h),
+				center + Vector2(h, h), center + Vector2(-h, h)]),
+			color,
+			PackedVector2Array([Vector2(-k, -k), Vector2(k, -k), Vector2(k, k), Vector2(-k, k)]))
 
 
 ## Rays turning behind a card, with sparks flying out; animate `progress` from 0 to 1.
