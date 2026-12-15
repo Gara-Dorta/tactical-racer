@@ -130,9 +130,10 @@ func place(position_: Vector3, direction: Vector3) -> void:
 
 ## Drives a smooth line through each point in turn and stops on the last one facing `facing`.
 ## smoke[i] is the petrol burned reaching points[i] (one puff per cl); rivals[i] lists the cars
-## it overtakes as it nears points[i] (CarViews). In `reverse` it backs up the whole way.
+## it overtakes as it nears points[i] (CarViews). In `reverse` it backs up the whole way. `slow`
+## stretches the drive.
 func drive_along(points: Array[Vector3], facing: Vector3, smoke: Array[int], rivals: Array = [],
-		reverse := false) -> void:
+		reverse := false, slow := 1.0) -> void:
 	if points.is_empty():
 		return
 	var curve := _drive_curve(points, facing, reverse)
@@ -143,7 +144,7 @@ func drive_along(points: Array[Vector3], facing: Vector3, smoke: Array[int], riv
 	var drive := Drive.new()
 	drive.curve = curve
 	drive.length = length
-	drive.duration = DRIVE_BASE_TIME + length / DRIVE_SPEED
+	drive.duration = (DRIVE_BASE_TIME + length / DRIVE_SPEED) * slow
 	for p in points:
 		drive.marks.append(curve.get_closest_offset(p))
 	drive.smoke = smoke
@@ -494,6 +495,108 @@ func _spin_step(time: float, spin: SpinOut) -> void:
 		spin.skid = 0.0
 		for x in [-TRACK_HALF, TRACK_HALF]:
 			_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), 0.08, 0.55)
+
+
+## Losing control: the car pulls away, twitches left and right, then the tail snaps out and it
+## slides off the road on a skid, nose swinging away from the road, and digs into the grass at
+## `out`. `road_facing` is the road's heading where it set off. The road is on its left.
+func skid_off(out: Vector3, road_facing: Vector3) -> void:
+	_tricking = true
+	say([tr("Whoa!"), tr("Oops!")].pick_random(), Palette.WHITE)
+	var curve := Curve3D.new()
+	curve.bake_interval = 0.05
+	var reach := position.distance_to(out)
+	var forward := road_facing.normalized()
+	curve.add_point(position, Vector3.ZERO, forward * reach / 2.0)
+	curve.add_point(out, -(out - position).slerp(forward, 0.3).normalized() * reach / 4.0)
+	var skid := Skid.new()
+	skid.curve = curve
+	skid.length = curve.get_baked_length()
+	skid.road_yaw = _yaw_of(forward)
+	skid.end_yaw = -randf_range(1.0, 1.5)
+	skid.pos = position
+	skid.rear = to_global(Vector3(0, 0, REAR_AXLE))
+	var duration := 1.3 + skid.length / 6.0
+	var tween := create_tween()
+	tween.tween_method(_skid_step.bind(skid, duration), 0.0, duration, duration)
+	await tween.finished
+	_accel = Vector2.ZERO
+	_tricking = false
+	# The thump into the grass.
+	_kick(Vector2(2.8, -2.5))
+	_land()
+	for i in 6:
+		var where := to_global(Vector3(randf_range(-0.4, 0.4), 0.1, randf_range(-0.7, 0.3)))
+		_dust(where, 0.18, 0.8, Palette.SAND if i % 2 else Palette.SMOKE)
+
+
+## A skid off the road in progress (see skid_off).
+class Skid:
+	## Of the way through: when the twitching turns into the slide off.
+	const TWITCH_END := 0.35
+	const TWITCH_AMP := 0.22
+	var curve: Curve3D
+	var length: float
+	var road_yaw: float
+	## Yaw from the road's heading it ends up at (negative: nose to the right, away from the road).
+	var end_yaw: float
+	var t := 0.0
+	var pos: Vector3
+	var vel := Vector3.ZERO
+	var rear: Vector3
+	var scrub := 0.0
+
+	## Distance along the line at `u` of the way through: it pulls away, and the grass slows it to
+	## a stop from early on.
+	func distance(u: float) -> float:
+		return length * (1.0 - pow(1.0 - u, 3.0) * (1.0 + 3.0 * u))
+
+	## Yaw from the road's heading at `u` of the way through: a twitch right and back left, then
+	## the snap the other way, slowing as it slides.
+	func yaw(u: float) -> float:
+		if u < TWITCH_END:
+			return -TWITCH_AMP * (u / TWITCH_END) * sin(TAU * u / TWITCH_END)
+		var tau := (u - TWITCH_END) / (1.0 - TWITCH_END)
+		var handover := TWITCH_AMP * TAU * (1.0 - TWITCH_END) / TWITCH_END
+		var c0 := clampf(handover / absf(end_yaw), 0.0, 2.4)
+		var c1 := 12.0 * (1.0 - c0 / 3.0)
+		var g := c0 * tau + (c1 - 2.0 * c0) * tau * tau / 2.0 + (c0 - 2.0 * c1) * pow(tau, 3.0) / 3.0 \
+			+ c1 * pow(tau, 4.0) / 4.0
+		return end_yaw * g
+
+
+## One frame of a skid off the road, `time` of `duration` seconds in.
+func _skid_step(time: float, skid: Skid, duration: float) -> void:
+	var u := time / duration
+	var d := skid.distance(u)
+	var psi := skid.yaw(u)
+	# It pivots about its front wheels, so the tail is what swings out.
+	var pivot := Vector3(0, 0, FRONT_AXLE * CAR_SCALE)
+	position = skid.curve.sample_baked(d, true) + Basis(Vector3.UP, skid.road_yaw) * pivot \
+		- Basis(Vector3.UP, skid.road_yaw + psi) * pivot
+	rotation.y = skid.road_yaw + psi
+	var dt := time - skid.t
+	if dt > 0.0001:
+		var vel := (position - skid.pos) / dt
+		var acc := (vel - skid.vel) / dt
+		skid.vel = vel
+		var forward := -transform.basis.z
+		_accel = _accel.lerp(Vector2(acc.dot(forward), acc.dot(transform.basis.x)).clamp(
+			Vector2(-40, -40), Vector2(40, 40)), 0.25)
+		for wheel in _wheels:
+			wheel.rotation.x -= (position - skid.pos).dot(forward) / WHEEL_RADIUS
+	skid.t = time
+	skid.pos = position
+	# Tyre smoke while the tail scrubs on the road, a spray of dirt once it is in the grass.
+	var rear := to_global(Vector3(0, 0, REAR_AXLE))
+	skid.scrub += rear.distance_to(skid.rear)
+	skid.rear = rear
+	if skid.scrub > 0.2 and u > 0.2:
+		skid.scrub = 0.0
+		var dirt := d > skid.length * 0.6
+		for x in [-TRACK_HALF, TRACK_HALF]:
+			_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), 0.09 if dirt else 0.08, 0.6,
+				Palette.SAND if dirt else Palette.SMOKE)
 
 
 ## Where wheel `i` (see WHEELS) is now, in world space, and its tyre's radius and width there.

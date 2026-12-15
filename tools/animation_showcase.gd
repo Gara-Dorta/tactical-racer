@@ -24,7 +24,7 @@ const DEMOS := [
 	["Overtake: wheelie", "Front wheels up, then a bouncy landing", "_demo_wheelie"],
 	["Spin (spin card)", "A card hops from the spin deck to its discard pile, then the car fishtails forward, overcorrects into a spin that carries it on, and slides back three squares still spinning", "_demo_spin_card"],
 	["Off-track check: safe", "After a six a second, smaller die is tossed beside the first and turns green: \"Safe\"", "_demo_check_safe"],
-	["Off track", "The check die lands on 1, turns red and shakes; \"Crash!\" and the car spins onto the verge in smoke", "_demo_off_track"],
+	["Off track", "The check die lands on 1, turns red and shakes; the car loses control, skids off into the grass (\"Crash!\") and slowly backs up onto the verge", "_demo_off_track"],
 	["Back on track", "\"Back on track!\" over the car; the die hops in place, showing the held six", "_demo_back_on_track"],
 	["Reverse drive", "A console move back: the car reverses the whole way, tail tipping up as it pulls away", "_demo_reverse"],
 	["Pit lane + pit stop", "Takes the slip road into the pit lane and stops in a box; the garage shutter rolls up and the crew swaps the tyres, flinging the old ones away; then drives out up the exit's slip road", "_demo_pit"],

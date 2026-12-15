@@ -248,12 +248,7 @@ func _show(event: Dictionary) -> void:
 				await get_tree().create_timer(0.5, false).timeout
 		"went_off_track":
 			var off: int = event["player"]
-			_off_road[off] = true
-			# It slides off onto the verge, sideways, with smoke.
-			cars[off].say(tr("Crash!"), Palette.SQUARE_RED)
-			var verge := board.verge_position(_at[off], 1.0)
-			cars[off].spin_out(0.7, false)
-			await cars[off].drive_along([verge] as Array[Vector3], board.travel_direction(_at[off]), [2])
+			await _animate_off_track(off)
 			await _say(tr("%s is off track: the six is moved next turn") % session.driver_name(off), 2.0)
 		"back_on_track":
 			var back: int = event["player"]
@@ -422,6 +417,24 @@ func _clear_spot(player: int, progress: int) -> Vector3:
 		if not taken.has(l) and (taken.has(best) or absi(l - lane) < absi(best - lane)):
 			best = l
 	return board.lane_position(progress, best, lanes)
+
+
+## Off track: the car loses control and skids off the road into the grass a space on, then
+## backs up slowly onto the verge beside its own space, where it waits, still off the track.
+func _animate_off_track(player: int) -> void:
+	var at := _at[player]
+	var verge := board.verge_position(at, 1.0)
+	var facing := board.travel_direction(at)
+	_off_road[player] = true
+	if _in_pit[player]:
+		cars[player].say(tr("Crash!"), Palette.SQUARE_RED)
+		cars[player].spin_out(0.7, false)
+		await cars[player].drive_along([verge] as Array[Vector3], facing, [2])
+		return
+	await cars[player].skid_off(board.verge_position(at + 1, 1.35), facing)
+	cars[player].say(tr("Crash!"), Palette.SQUARE_RED)
+	await get_tree().create_timer(0.7, false).timeout
+	await cars[player].drive_along([verge] as Array[Vector3], facing, [1], [], true, 2.2)
 
 
 ## A console move: drives square by square (backing up for negative moves), burning no petrol.
