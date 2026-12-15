@@ -31,6 +31,9 @@ var action_log: Array[Dictionary] = []
 ## Dice values to use for the next rolls, in order, before going back to random (console cheat).
 var forced_dice: Array[int] = []
 var _rng := RandomNumberGenerator.new()
+## When not 0, every new session seeds its dice, grid and decks with this instead of a random
+## seed, so a scripted run plays the same every time (tests set it).
+static var fixed_seed := 0
 
 
 ## `saved_state` (GameState.to_dict, e.g. from SavedGame) carries on a saved race instead of
@@ -38,7 +41,10 @@ var _rng := RandomNumberGenerator.new()
 func _init(p_config: RaceConfig, p_track: Track, saved_state := {}) -> void:
 	config = p_config
 	track = p_track
-	_rng.randomize()
+	if fixed_seed != 0:
+		_rng.seed = fixed_seed
+	else:
+		_rng.randomize()
 	roll_dice = _rng.randi_range.bind(1, GameState.DICE_SIDES)
 	if not saved_state.is_empty():
 		state = GameState.from_dict(track, saved_state)

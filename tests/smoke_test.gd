@@ -23,6 +23,8 @@ func check(condition: bool, what: String) -> void:
 func _run() -> void:
 	Engine.time_scale = 20.0
 	TranslationServer.set_locale("en")
+	# The same dice every run, so the same turns are played and the same checks counted.
+	RaceSession.fixed_seed = 12345
 	var race: Race = load("res://race/race.tscn").instantiate()
 	root.add_child(race)
 	await process_frame
