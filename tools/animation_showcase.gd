@@ -26,7 +26,7 @@ const DEMOS := [
 	["Off track", "The check die lands on 1, turns red and shakes; \"Crash!\" and the car spins onto the verge in smoke", "_demo_off_track"],
 	["Back on track", "\"Back on track!\" over the car; the die hops in place, showing the held six", "_demo_back_on_track"],
 	["Reverse drive", "A console move back: the car reverses the whole way, tail tipping up as it pulls away", "_demo_reverse"],
-	["Pit lane + pit stop", "Drives down the pit lane into a box; \"New tyres!\" pops up over the car", "_demo_pit"],
+	["Pit lane + pit stop", "Drives down the pit lane into a box; the garage shutter rolls up and the crew swaps the tyres, flinging the old ones away", "_demo_pit"],
 	["Mark a card", "The marked bonus card rises out of the hand", "_demo_mark_card"],
 	["Play a card", "The marked card spins out of the hand and drops onto the discard pile with a bounce", "_demo_play_card"],
 	["Draw a bonus card", "The top card lifts off the deck, flies to the middle, flips in a burst of light, joins the hand", "_demo_draw_card"],

@@ -18,6 +18,8 @@ const DRAG_THRESHOLD := 6.0
 const SMOOTHING := 12.0
 ## How much ground (world units, top to bottom of the screen) the camera shows while following.
 const FOLLOW_ZOOM := 18.0
+## Zoom for a close-up of the followed car (a pit stop).
+const CLOSE_UP_ZOOM := 6.0
 
 var camera: Camera3D
 var home_target := Vector3.ZERO
@@ -35,6 +37,8 @@ var _drag_distance := 0.0
 ## The car being followed (null: none), and whether the camera is following it right now.
 var _follow_node: Node3D
 var _following := false
+## During a close-up, the zoom to go back to after it (-1: no close-up).
+var _zoom_before_close_up := -1.0
 
 
 func _ready() -> void:
@@ -59,6 +63,7 @@ func set_home(target: Vector3, zoom: float) -> void:
 ## The whole circuit from the isometric angle. Stops following.
 func reset_view() -> void:
 	_following = false
+	_zoom_before_close_up = -1.0
 	_yaw = ISO_YAW
 	_pitch = ISO_PITCH
 	_zoom = home_zoom
@@ -77,6 +82,19 @@ func follow(node: Node3D, resume := false) -> void:
 		if not _following:
 			_zoom = minf(_zoom, FOLLOW_ZOOM)
 		_following = true
+
+
+## Zooms in close on the followed car (on), or back out to where it was (off). Does nothing
+## while the player looks elsewhere; zooming by hand during the close-up keeps that zoom.
+func close_up(on: bool) -> void:
+	if on:
+		if is_following() and _zoom_before_close_up < 0.0 and _zoom > CLOSE_UP_ZOOM:
+			_zoom_before_close_up = _zoom
+			_zoom = CLOSE_UP_ZOOM
+	elif _zoom_before_close_up >= 0.0:
+		if is_equal_approx(_zoom, CLOSE_UP_ZOOM):
+			_zoom = _zoom_before_close_up
+		_zoom_before_close_up = -1.0
 
 
 func is_following() -> bool:

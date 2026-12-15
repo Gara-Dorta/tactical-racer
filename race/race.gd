@@ -52,6 +52,7 @@ func _ready() -> void:
 	presenter.name = "Presenter"
 	add_child(presenter)
 	presenter.focus_changed.connect(rig.follow)
+	presenter.close_up.connect(rig.close_up)
 	input = LocalInput.new(presenter, rig)
 	input.name = "LocalInput"
 	add_child(input)

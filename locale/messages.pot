@@ -5,56 +5,72 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8-bit\n"
 
-#: cars/car_view.gd:269
+#: cars/car_view.gd:288
 msgid "Woohoo!"
 msgstr ""
 
-#: cars/car_view.gd:269
+#: cars/car_view.gd:288
 msgid "Yeehaw!"
 msgstr ""
 
-#: cars/car_view.gd:270
+#: cars/car_view.gd:289
 msgid "Wheee!"
 msgstr ""
 
-#: cars/car_view.gd:270
+#: cars/car_view.gd:289
 msgid "Ta-da!"
 msgstr ""
 
-#: cars/car_view.gd:271
+#: cars/car_view.gd:290
 msgid "See ya!"
 msgstr ""
 
-#: cars/car_view.gd:271
+#: cars/car_view.gd:290
 msgid "Beep beep!"
 msgstr ""
 
-#: cars/car_view.gd:323
+#: cars/car_view.gd:342
 msgid "Whoa!"
 msgstr ""
 
-#: cars/car_view.gd:323
+#: cars/car_view.gd:342 cars/pit_crew.gd:172
 msgid "Oops!"
 msgstr ""
 
-#: cars/car_view.gd:323
+#: cars/car_view.gd:342
 msgid "Aaah!"
 msgstr ""
 
-#: cars/car_view.gd:334
+#: cars/car_view.gd:383
 msgid "Hey!"
 msgstr ""
 
-#: cars/car_view.gd:334
+#: cars/car_view.gd:383
 msgid "Rude!"
 msgstr ""
 
-#: cars/car_view.gd:334
+#: cars/car_view.gd:383
 msgid "Grrr!"
 msgstr ""
 
-#: cars/car_view.gd:334
+#: cars/car_view.gd:383
 msgid "No fair!"
+msgstr ""
+
+#: cars/pit_crew.gd:68
+msgid "Chop chop!"
+msgstr ""
+
+#: cars/pit_crew.gd:72
+msgid "New tyres!"
+msgstr ""
+
+#: cars/pit_crew.gd:75
+msgid "Go go go!"
+msgstr ""
+
+#: cars/pit_crew.gd:162
+msgid "Boing!"
 msgstr ""
 
 #: game/race_config.gd:24
@@ -99,10 +115,6 @@ msgstr ""
 
 #: race/race_presenter.gd:194
 msgid "%s waits in the pit box: new tyres"
-msgstr ""
-
-#: race/race_presenter.gd:195
-msgid "New tyres!"
 msgstr ""
 
 #: race/race_presenter.gd:198
@@ -265,7 +277,7 @@ msgstr ""
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:59 ui/exit_menu.gd:124 ui/hud.gd:442
+#: ui/exit_menu.gd:59 ui/exit_menu.gd:124 ui/hud.gd:445
 msgid "Back to setup"
 msgstr ""
 
@@ -465,27 +477,27 @@ msgstr ""
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit"
 msgstr ""
 
-#: ui/hud.gd:441
+#: ui/hud.gd:444
 msgid "Race again"
 msgstr ""
 
-#: ui/hud.gd:454
+#: ui/hud.gd:457
 msgid "%d. %s"
 msgstr ""
 
-#: ui/hud.gd:456
+#: ui/hud.gd:459
 msgid "power %d"
 msgstr ""
 
-#: ui/hud.gd:498
+#: ui/hud.gd:501
 msgid "Starting grid"
 msgstr ""
 
-#: ui/hud.gd:499
+#: ui/hud.gd:502
 msgid "Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."
 msgstr ""
 
-#: ui/hud.gd:505
+#: ui/hud.gd:508
 msgid "Start!"
 msgstr ""
 

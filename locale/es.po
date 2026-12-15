@@ -6,57 +6,73 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8-bit\n"
 
-#: cars/car_view.gd:269
+#: cars/car_view.gd:288
 msgid "Woohoo!"
 msgstr "¡Yujuuu!"
 
-#: cars/car_view.gd:269
+#: cars/car_view.gd:288
 msgid "Yeehaw!"
 msgstr "¡Yiijaa!"
 
-#: cars/car_view.gd:270
+#: cars/car_view.gd:289
 msgid "Wheee!"
 msgstr "¡Wiiii!"
 
-#: cars/car_view.gd:270
+#: cars/car_view.gd:289
 msgid "Ta-da!"
 msgstr "¡Tachán!"
 
-#: cars/car_view.gd:271
+#: cars/car_view.gd:290
 msgid "See ya!"
 msgstr "¡Hasta luego!"
 
-#: cars/car_view.gd:271
+#: cars/car_view.gd:290
 msgid "Beep beep!"
 msgstr "¡Bip bip!"
 
-#: cars/car_view.gd:323
+#: cars/car_view.gd:342
 msgid "Whoa!"
 msgstr "¡Uaaa!"
 
-#: cars/car_view.gd:323
+#: cars/car_view.gd:342 cars/pit_crew.gd:172
 msgid "Oops!"
 msgstr "¡Ups!"
 
-#: cars/car_view.gd:323
+#: cars/car_view.gd:342
 msgid "Aaah!"
 msgstr "¡Aaay!"
 
-#: cars/car_view.gd:334
+#: cars/car_view.gd:383
 msgid "Hey!"
 msgstr "¡Eh!"
 
-#: cars/car_view.gd:334
+#: cars/car_view.gd:383
 msgid "Rude!"
 msgstr "¡Qué morro!"
 
-#: cars/car_view.gd:334
+#: cars/car_view.gd:383
 msgid "Grrr!"
 msgstr "¡Grrr!"
 
-#: cars/car_view.gd:334
+#: cars/car_view.gd:383
 msgid "No fair!"
 msgstr "¡No vale!"
+
+#: cars/pit_crew.gd:68
+msgid "Chop chop!"
+msgstr "¡Venga, venga!"
+
+#: cars/pit_crew.gd:72
+msgid "New tyres!"
+msgstr "¡Neumáticos nuevos!"
+
+#: cars/pit_crew.gd:75
+msgid "Go go go!"
+msgstr "¡Vamos, vamos!"
+
+#: cars/pit_crew.gd:162
+msgid "Boing!"
+msgstr "¡Boing!"
 
 #: game/race_config.gd:24
 msgid "Rusty Gasket"
@@ -101,10 +117,6 @@ msgstr "¡%s tiene los neumáticos gastados: a boxes en la próxima entrada!"
 #: race/race_presenter.gd:194
 msgid "%s waits in the pit box: new tyres"
 msgstr "%s espera en su box: neumáticos nuevos"
-
-#: race/race_presenter.gd:195
-msgid "New tyres!"
-msgstr "¡Neumáticos nuevos!"
 
 #: race/race_presenter.gd:198
 msgid "%s adds their power: +%d squares"
@@ -266,7 +278,7 @@ msgstr "Guardar partida"
 msgid "Restart race"
 msgstr "Reiniciar carrera"
 
-#: ui/exit_menu.gd:59 ui/exit_menu.gd:124 ui/hud.gd:442
+#: ui/exit_menu.gd:59 ui/exit_menu.gd:124 ui/hud.gd:445
 msgid "Back to setup"
 msgstr "Volver a la preparación"
 
@@ -466,27 +478,27 @@ msgstr "Restablecer la vista (R)"
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit"
 msgstr "Arrastrar: girar · Rueda: zoom · Clic dcho. / WASD: mover · R: seguir / circuito entero"
 
-#: ui/hud.gd:441
+#: ui/hud.gd:444
 msgid "Race again"
 msgstr "Otra carrera"
 
-#: ui/hud.gd:454
+#: ui/hud.gd:457
 msgid "%d. %s"
 msgstr "%d. %s"
 
-#: ui/hud.gd:456
+#: ui/hud.gd:459
 msgid "power %d"
 msgstr "potencia %d"
 
-#: ui/hud.gd:498
+#: ui/hud.gd:501
 msgid "Starting grid"
 msgstr "Parrilla de salida"
 
-#: ui/hud.gd:499
+#: ui/hud.gd:502
 msgid "Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."
 msgstr "La clasificación decide la potencia: el más rápido sale en la casilla 25 con potencia 25, el siguiente en la 24, y así sucesivamente."
 
-#: ui/hud.gd:505
+#: ui/hud.gd:508
 msgid "Start!"
 msgstr "¡Salida!"
 

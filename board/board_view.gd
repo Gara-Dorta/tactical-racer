@@ -58,6 +58,8 @@ var _marker_root: Node3D
 var _mat_option: StandardMaterial3D
 var _mat_path: StandardMaterial3D
 var _mat_outline: StandardMaterial3D
+## Each pit box's garage (see PitCrew.build_garage), by the track index of its space.
+var _pit_garages := {}
 
 
 func build(p_track: Track) -> void:
@@ -105,6 +107,25 @@ static func _lane_offset(k: float, lanes: int) -> float:
 ## World units right of the road's centre to the pit lane's centre (0 without a pit lane).
 func pit_offset() -> float:
 	return track.pit.get("side", 0) * Track.PIT_OFFSET * TILE
+
+
+## The garage of the pit box beside the space reached after `progress` (null if none).
+func pit_garage(progress: int) -> Node3D:
+	return _pit_garages.get(posmod(progress, track.size()))
+
+
+## Paints each pit box's garage in its teams' colours: colors_by_box[box] lists them (empty:
+## nobody uses that box).
+func paint_pit_garages(colors_by_box: Array) -> void:
+	if not track.has_pit():
+		return
+	for box in Track.PIT_BOXES:
+		var garage := pit_garage(track.pit["from"] + track.pit_box_space(box))
+		if garage:
+			var colors: Array[Color] = []
+			if box < colors_by_box.size():
+				colors.assign(colors_by_box[box])
+			PitCrew.paint_garage(garage, colors)
 
 
 ## Where a car stands in the pit lane beside the space reached after `progress`, `t` of the way
@@ -319,7 +340,8 @@ func _build_track() -> void:
 
 
 ## The pit lane beside the road: a strip of asphalt on a sand shoulder joined to the road's, its
-## entry and exit spaces marked with arrows, and the pit boxes as lighter numbered bays.
+## entry and exit spaces marked with arrows, and the pit boxes as lighter numbered bays, each
+## with its crew's garage on the far side of the shoulder, door to the lane.
 func _build_pit(root: Node3D, surfaces: Dictionary, mats: Dictionary) -> void:
 	var side: float = track.pit["side"]
 	var centre := pit_offset()
@@ -354,6 +376,12 @@ func _build_pit(root: Node3D, surfaces: Dictionary, mats: Dictionary) -> void:
 			label.position = _road_point(piece, mid, centre, Y_PAINT + 0.01)
 			label.rotation = Vector3(-PI * 0.5, -h, 0)
 			root.add_child(label)
+			var lane := _road_point(piece, mid, centre, 0.0)
+			var out := (_road_point(piece, mid, centre + side, 0.0) - lane).normalized()
+			var garage := PitCrew.build_garage(root)
+			garage.position = lane + out * PitCrew.GARAGE_OUT
+			garage.rotation.y = atan2(out.x, out.z)
+			_pit_garages[posmod(index, track.size())] = garage
 		else:
 			# An arrow (two bars) pointing the way through the entry or exit.
 			var tip := mid + 0.22 / TILE

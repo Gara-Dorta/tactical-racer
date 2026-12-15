@@ -7,6 +7,8 @@ extends Node
 signal idle
 ## The car the action is about changed (null when the race is cleared): the camera follows it.
 signal focus_changed(car: CarView)
+## A pit stop starts (true) or ends (false): the camera zooms in on the car for it.
+signal close_up(on: bool)
 
 ## Starting grid: cars per row, and how far through the first space each row stands.
 const GRID_COLUMNS := 3
@@ -75,6 +77,12 @@ func begin(p_session: RaceSession) -> void:
 			spot = board.verge_position(_at[i], 1.0 if players[i].off_track else -1.0)
 		car.place(spot, board.travel_direction(_at[i]))
 		cars.append(car)
+	var box_colors := []
+	for box in Track.PIT_BOXES:
+		box_colors.append([])
+	for i in seats:
+		box_colors[players[i].pit_box].append(session.config.seats[i]["color"])
+	board.paint_pit_garages(box_colors)
 	board.card_piles.show_piles(session.state.draw_pile.size(), session.state.discard_pile)
 	board.card_piles.show_spin_piles(session.state.spin_pile.size(), session.state.spin_discard)
 	var colors: Array[Color] = []
@@ -98,6 +106,7 @@ func clear() -> void:
 	_queue.clear()
 	board.clear_options()
 	board.card_piles.reset()
+	close_up.emit(false)
 	focus_changed.emit(null)
 
 
@@ -192,8 +201,17 @@ func _show(event: Dictionary) -> void:
 		"pit_stop":
 			var stopped: int = event["player"]
 			hud.set_message(tr("%s waits in the pit box: new tyres") % session.driver_name(stopped))
-			cars[stopped].say(tr("New tyres!"), Palette.SUN)
-			await get_tree().create_timer(1.2, false).timeout
+			var car := cars[stopped]
+			close_up.emit(true)
+			# A moment for the camera to swoop in before the crew comes out.
+			await get_tree().create_timer(0.35, false).timeout
+			var garage := board.pit_garage(_at[stopped])
+			if garage:
+				await PitCrew.service(car, garage)
+			else:
+				car.say(tr("New tyres!"), Palette.SUN)
+				await get_tree().create_timer(1.2, false).timeout
+			close_up.emit(false)
 		"power_used":
 			hud.set_message(tr("%s adds their power: +%d squares") % [session.driver_name(event["player"]), event["value"]])
 			hud.show_bonus(event["value"])

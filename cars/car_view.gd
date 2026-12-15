@@ -22,6 +22,11 @@ const TRACK_HALF := 0.29
 ## Wheel radius at the car's scale, for turning distance into spin.
 const WHEEL_RADIUS := 0.14 * CAR_SCALE
 const EXHAUST := Vector3(0, 0.22, 0.62)
+## Wheels at the car's scale 1: x, z, radius, width (front left, front right, rear left, rear right).
+const WHEELS := [[0.28, -0.42, 0.13, 0.12], [-0.28, -0.42, 0.13, 0.12], [0.29, 0.38, 0.155, 0.16],
+	[-0.29, 0.38, 0.155, 0.16]]
+## How high the jack lifts the car in the pit box.
+const JACK_HEIGHT := 0.12
 
 static var _unit_sphere := _make_unit_sphere()
 static var _flame_materials: Array[StandardMaterial3D] = [_flame_material(Palette.SUN), _flame_material(Palette.MOVE_PATH)]
@@ -31,6 +36,10 @@ enum Trick { BARREL_ROLL, SPIN, WHEELIE }
 ## The trick shown at the next overtake (a Trick), or -1 for a random one. Used by the
 ## animation showcase (tools/animation_showcase.gd).
 var next_trick := -1
+
+## The team colours: body and helmet (the pit crew wears them too).
+var team_color: Color
+var team_helmet: Color
 
 var _tilt: Node3D
 var _trick: Node3D
@@ -49,9 +58,26 @@ var _wheelie := 0.0
 var _tricking := false
 ## Engine shudder while revving, added to the body's place.
 var _shake := Vector3.ZERO
+## How high the pit crew's jack holds the car.
+var _lift := 0.0
+
+
+## A wheel under `parent`, its axle along x: a slick of `radius` and `width` with a grey rim and
+## a dark spoke, so you can see it turn.
+static func build_wheel(parent: Node3D, radius: float, width: float) -> Node3D:
+	var wheel := Node3D.new()
+	parent.add_child(wheel)
+	var tyre := MeshKit.cylinder(wheel, radius, width, Vector3.ZERO, Palette.TYRE, 0.9)
+	tyre.rotation.z = PI * 0.5
+	var rim := MeshKit.cylinder(wheel, radius * 0.5, width + 0.01, Vector3.ZERO, Palette.RIM, 0.3)
+	rim.rotation.z = PI * 0.5
+	MeshKit.box(wheel, Vector3(width + 0.02, 0.035, radius * 1.1), Vector3.ZERO, Palette.CHARCOAL)
+	return wheel
 
 
 func build(color: Color, helmet_color: Color) -> void:
+	team_color = color
+	team_helmet = helmet_color
 	_tilt = Node3D.new()
 	add_child(_tilt)
 	_trick = Node3D.new()
@@ -80,16 +106,9 @@ func build(color: Color, helmet_color: Color) -> void:
 	MeshKit.box(b, Vector3(0.58, 0.05, 0.16), Vector3(0, 0.5, 0.56), color, 0.3)
 	for x in [-0.08, 0.08]:
 		MeshKit.box(b, Vector3(0.03, 0.2, 0.04), Vector3(x, 0.38, 0.56), ink)
-	# Wheels: slicks with grey rims and a dark spoke, so you can see them turn.
-	for w in [[0.28, -0.42, 0.13, 0.12], [-0.28, -0.42, 0.13, 0.12], [0.29, 0.38, 0.155, 0.16], [-0.29, 0.38, 0.155, 0.16]]:
-		var wheel := Node3D.new()
+	for w in WHEELS:
+		var wheel := build_wheel(b, w[2], w[3])
 		wheel.position = Vector3(w[0], w[2], w[1])
-		b.add_child(wheel)
-		var tyre := MeshKit.cylinder(wheel, w[2], w[3], Vector3.ZERO, Palette.TYRE, 0.9)
-		tyre.rotation.z = PI * 0.5
-		var rim := MeshKit.cylinder(wheel, w[2] * 0.5, w[3] + 0.01, Vector3.ZERO, Palette.RIM, 0.3)
-		rim.rotation.z = PI * 0.5
-		MeshKit.box(wheel, Vector3(w[3] + 0.02, 0.035, w[2] * 1.1), Vector3.ZERO, ink)
 		_wheels.append(wheel)
 	# The bobblehead: spring, then a big helmet with a visor facing forward.
 	_bobble = Node3D.new()
@@ -326,6 +345,38 @@ func spin_out(time := 0.9, yelp := true) -> void:
 	await _run_trick(_twirl.bind(2.0, time, Tween.EASE_OUT))
 
 
+## Where wheel `i` (see WHEELS) is now, in world space, and its tyre's radius and width there.
+func wheel_transform(i: int) -> Transform3D:
+	return Transform3D(_wheels[i].global_basis.orthonormalized(), _wheels[i].global_position)
+
+
+func wheel_size(i: int) -> Vector2:
+	return Vector2(WHEELS[i][2], WHEELS[i][3]) * CAR_SCALE
+
+
+## Takes wheel `i` off (hides it) or puts a fresh one on, spinning.
+## `slow` stretches the animation.
+func set_wheel_on(i: int, on: bool, slow := 1.0) -> void:
+	_wheels[i].visible = on
+	if on:
+		var spin := create_tween()
+		spin.tween_property(_wheels[i], "rotation:x", _wheels[i].rotation.x - TAU * 3.0, 0.35 * slow).set_ease(Tween.EASE_OUT)
+		_kick(Vector2(randf_range(-0.5, 0.5), randf_range(-1.2, 1.2)))
+
+
+## The jack: hoists the car up with a jolt, or drops it back down with a bounce. `slow`
+## stretches the animation.
+func jack(up: bool, slow := 1.0) -> void:
+	var tween := create_tween().set_speed_scale(1.0 / slow)
+	if up:
+		_kick(Vector2(-1.5, 0.0))
+		tween.tween_property(self, "_lift", JACK_HEIGHT, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		tween.tween_property(self, "_lift", 0.0, 0.12).set_ease(Tween.EASE_IN)
+		await tween.finished
+		_land()
+
+
 ## Another car just shot past `by`: the helmet whips round, the car rocks, the driver complains.
 func get_overtaken(by: CarView) -> void:
 	var side := signf(transform.basis.x.dot(by.position - position))
@@ -352,7 +403,7 @@ func _process(delta: float) -> void:
 	# the outside wheels for a lean, so the car never sinks into the road.
 	var basis := Basis.from_euler(Vector3(_lean.x, 0.0, _lean.y))
 	var pivot := Vector3(-TRACK_HALF * signf(_lean.y), 0.0, REAR_AXLE if _lean.x > 0.0 else FRONT_AXLE) * CAR_SCALE
-	_tilt.transform = Transform3D(basis, pivot - basis * pivot + _shake)
+	_tilt.transform = Transform3D(basis, pivot - basis * pivot + _shake + Vector3.UP * _lift)
 
 
 func _kick(impulse: Vector2) -> void:
@@ -381,11 +432,16 @@ func _flames() -> void:
 
 ## A word that pops up over the car (after `delay` seconds) and floats away.
 func say(text: String, color: Color, delay := 0.0) -> void:
-	var label := MeshKit.billboard_label(text, 40, color, 11)
+	pop_word(get_parent(), global_position + Vector3.UP * 1.3, text, color, delay)
+
+
+## A word that pops up at `at` under `parent` (after `delay` seconds) and floats away.
+static func pop_word(parent: Node, at: Vector3, text: String, color: Color, delay := 0.0, size := 40) -> void:
+	var label := MeshKit.billboard_label(text, size, color, 11)
 	label.scale = Vector3.ZERO
 	label.rotation.z = randf_range(-0.25, 0.25)
-	get_parent().add_child(label)
-	label.global_position = global_position + Vector3.UP * 1.3
+	parent.add_child(label)
+	label.global_position = at
 	var tween := label.create_tween()
 	tween.tween_interval(delay)
 	tween.tween_property(label, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
