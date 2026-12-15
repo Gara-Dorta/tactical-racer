@@ -8,6 +8,8 @@ and regenerated like the procedural meshes. Needs Python 3 and numpy:
     python3 tools/gen_sfx.py dice_land    # write only effects whose name starts with this
     python3 tools/gen_sfx.py --no-import  # skip the Godot import afterwards
 
+The crowd sounds are recordings, not synthesised: tools/fetch_sfx.py makes those.
+
 The random seed comes from each effect's name, so regenerating gives byte-identical files and
 adding or removing an effect leaves the others alone.
 
@@ -479,57 +481,6 @@ def car_reverse(rng):
     return finish(mix((eng + whine) * e, stones), ENGINE_PEAK * 1.3)
 
 
-def _crowd(rng, dur, voices, whistles, claps):
-    """A grandstand cheering: many voices shouting short, bright, rising \"yeah!\" / \"hey!\" /
-    \"woo!\" bursts (breathy, through open vowels), with claps and whistles over a hiss. Low
-    voices, dark vowels and long falling notes would sound like booing, so they are avoided."""
-    vowels = [(800, 1250), (700, 1700), (550, 1900), (650, 2100), (400, 2300)]  # ah, ae, eh, ey, ee
-    n = int(dur * RATE)
-    out = np.zeros(n)
-    for _ in range(voices):
-        f0 = rng.uniform(260, 620)
-        t0 = rng.uniform(0, 0.25) if rng.random() < 0.75 else rng.uniform(0, dur * 0.6)
-        for _ in range(rng.integers(1, 4)):  # one to three shouts each
-            d = rng.uniform(0.18, 0.45)
-            if t0 + d > dur:
-                break
-            t = t_axis(d)
-            # A quick rise that stays up: excited, not mournful.
-            rise = 1 + rng.uniform(0.25, 0.6) * (1 - np.exp(-t / (0.25 * d)))
-            src = saw(f0 * rise, d, 10) * 0.55 + noise(d, rng) * 0.45
-            f1, f2 = vowels[rng.integers(len(vowels))]
-            shout = bp(src, f1, 3) + bp(src, f2, 4) * 0.8 + bp(src, 3200, 3) * 0.25
-            shout *= env_adsr(d, 0.012, 0.06, 0.7, d * 0.35) * rng.uniform(0.3, 1.0)
-            i = int(t0 * RATE)
-            out[i:i + len(shout)] += shout[:n - i]
-            t0 += d + rng.uniform(0.05, 0.25)
-            f0 *= rng.uniform(0.95, 1.12)
-    hiss = bp(noise(dur, rng), 3000, 0.6) * 0.35  # breath and chatter
-    for _ in range(claps):
-        i = int(rng.uniform(0.05, dur - 0.05) * RATE)
-        c = bp(noise(0.03, rng), rng.uniform(1400, 2800), 2) * env_perc(0.03, 0.0005, 0.006) * rng.uniform(0.4, 1.0)
-        out[i:i + len(c)] += c[:n - i] * 1.6
-    for _ in range(whistles):
-        d = rng.uniform(0.3, 0.7)
-        onset = rng.uniform(0.1, dur - d)
-        f = ramp(rng.uniform(2000, 2600), rng.uniform(2900, 3500), d, 0.4) * (1 + 0.02 * np.sin(2 * np.pi * 8 * t_axis(d)))
-        w = sine(f, d) * env_adsr(d, 0.02, 0.05, 0.8, 0.12) * 0.4
-        i = int(onset * RATE)
-        out[i:i + len(w)] += w[:n - i]
-    swell = env_adsr(dur, 0.08, 0.3, 0.75, dur * 0.45)
-    return hp((out + hiss) * swell, 220)
-
-
-def crowd_cheer(rng):
-    """The grandstand cheers a car over the line."""
-    return finish(_crowd(rng, 2.2, 50, 3, 60), 0.75)
-
-
-def crowd_roar(rng):
-    """The grandstand goes wild for a finish: bigger, longer, more whistles."""
-    return finish(_crowd(rng, 3.6, 100, 10, 160), 0.85)
-
-
 def back_on_track(rng):
     """Wheels spin up out of the gravel, then grip."""
     dur = 1.0
@@ -646,7 +597,7 @@ EFFECTS = [
     card_draw, card_play, card_select, card_flip, deck_shuffle, deck_reshuffle_spin,
     engine_rev, engine_short, engine_idle, engine_sputter,
     tyre_skid, tyre_squeal, car_spin, off_track, off_track_alert, car_crash, car_reverse,
-    back_on_track, car_blocked, crowd_cheer, crowd_roar,
+    back_on_track, car_blocked,
     pit_wrench, pit_refuel,
     start_beep, start_go, power_used, lap_complete, final_lap,
     player_finished, race_over, cheat, countdown_tick,

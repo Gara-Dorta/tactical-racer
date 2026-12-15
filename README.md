@@ -116,13 +116,17 @@ flatpak run org.godotengine.Godot --path . --script res://tools/animation_showca
 python3 tools/design_circuit.py maps/cliffside.json             # check a circuit, draw its top view
 python3 tools/design_circuit.py maps/cliffside.json --solve 10 12  # close the lap after an edit
 python3 tools/gen_sfx.py [name]     # regenerate the sound effects (needs numpy)
+python3 tools/fetch_sfx.py          # download and cut the recorded effects (crowd; needs ffmpeg)
 python3 tools/fetch_music.py        # download and encode the music (needs ffmpeg)
 ```
 
 `gen_sfx.py` synthesises every sound effect (oscillators, noise, filters) into
 `assets/audio/sfx/`; edit a function there and re-run it, or pass a name prefix to rebuild only
 those. It then runs Godot's import (`$GODOT`, `godot` or the flatpak; `--no-import` skips it),
-since the game plays Godot's imported copies and only the editor or `--import` refreshes them. `fetch_music.py` holds the music track list with each track's source and licence: it
+since the game plays Godot's imported copies and only the editor or `--import` refreshes them.
+The crowd cheers are recordings instead: `fetch_sfx.py` downloads them from OpenGameArt (cached
+in `~/.cache/tactical-racer-sfx`), cuts the loudest stretch of each, imports them the same way
+and rewrites `assets/audio/sfx/CREDITS.md`. `fetch_music.py` holds the music track list with each track's source and licence: it
 downloads them from OpenGameArt (cached in `~/.cache/tactical-racer-music`), brings them all to the
 same loudness, encodes them as Ogg Vorbis into `assets/audio/music/<style>/` and rewrites
 `assets/audio/music/CREDITS.md`. It skips files that already exist, so delete one to rebuild it.
@@ -216,7 +220,8 @@ More info > Run anyway.
   Strings that disappear from the code are kept as obsolete (`#~`) entries rather than deleted.
   The chosen language is kept in `user://settings.cfg` (`UserSettings`).
 - `assets/fonts/`: Lilita One (SIL Open Font License, see `OFL.txt`).
-- `assets/audio/`: `sfx/*.wav` (made by `tools/gen_sfx.py`) and `music/<style>/`: `menu_*.ogg`
+- `assets/audio/`: `sfx/*.wav` (made by `tools/gen_sfx.py`, apart from the crowd cheers, cut
+  from CC-BY recordings by `tools/fetch_sfx.py`; see `sfx/CREDITS.md`) and `music/<style>/`: `menu_*.ogg`
   (looped on the menus) and `race_NN_*.ogg` (the race playlist, in order). The music is from
   OpenGameArt, CC0 apart from one CC-BY track; see `music/CREDITS.md`. A new style needs a folder
   and an entry in `Audio.STYLES` and `Audio.STYLE_NAMES`.
