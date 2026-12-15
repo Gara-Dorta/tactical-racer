@@ -56,11 +56,11 @@ class DiceMeter extends Control:
 			draw_style_box(_on if on else _off, rect)
 			var pip := Palette.DICE_PIP if on else Color(Palette.INK, 0.3)
 			if face == 1:
-				draw_circle(rect.get_center(), 3.6, pip)
+				draw_circle(rect.get_center(), 3.6, pip, true, -1.0, true)
 				continue
 			for col in 2:
 				for row in 3:
-					draw_circle(rect.position + Vector2(8 + col * 10, 6.5 + row * 6.5), 2.3, pip)
+					draw_circle(rect.position + Vector2(8 + col * 10, 6.5 + row * 6.5), 2.3, pip, true, -1.0, true)
 
 
 ## Rays turning behind a card, with sparks flying out; animate `progress` from 0 to 1.
@@ -81,7 +81,7 @@ class Burst extends Control:
 		var fade := sin(progress * PI)
 		var grow := ease(minf(progress * 2.0, 1.0), 0.4)
 		var r := radius * grow
-		draw_circle(Vector2.ZERO, r * 0.55, Color(Palette.SUN, 0.35 * fade))
+		draw_circle(Vector2.ZERO, r * 0.55, Color(Palette.SUN, 0.35 * fade), true, -1.0, true)
 		var turn := progress * 1.2
 		for i in RAYS:
 			var a := turn + TAU * i / RAYS

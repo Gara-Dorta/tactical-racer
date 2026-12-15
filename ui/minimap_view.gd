@@ -85,8 +85,8 @@ func _draw() -> void:
 
 func _draw_car(i: int, radius: float) -> void:
 	var at := to_map(_ground(cars[i].global_position))
-	draw_circle(at, radius + 2.0, Palette.WHITE if i == current else Palette.INK)
-	draw_circle(at, radius, colors[i] if i < colors.size() else Palette.SUN)
+	draw_circle(at, radius + 2.0, Palette.WHITE if i == current else Palette.INK, true, -1.0, true)
+	draw_circle(at, radius, colors[i] if i < colors.size() else Palette.SUN, true, -1.0, true)
 
 
 ## The patch of ground the camera shows, as an outline.
