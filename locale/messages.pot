@@ -274,10 +274,14 @@ msgid "Based on the racing board game by"
 msgstr ""
 
 #: ui/credits_screen.gd:22
+msgid "© 2026 Gara Dorta. The code is under the GNU GPL v3 and the assets made for the game under CC BY-NC-SA 4.0."
+msgstr ""
+
+#: ui/credits_screen.gd:25
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr ""
 
-#: ui/credits_screen.gd:34 ui/local_game_setup.gd:154 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:70
+#: ui/credits_screen.gd:37 ui/local_game_setup.gd:154 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:70
 msgid "Back"
 msgstr ""
 

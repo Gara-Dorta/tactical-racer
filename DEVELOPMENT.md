@@ -143,6 +143,9 @@ More info > Run anyway.
   add it under Project Settings > Localization > Translations and to `SettingsMenu.LANGUAGES`.
   Strings that disappear from the code are kept as obsolete (`#~`) entries rather than deleted.
   The chosen language is kept in `user://settings.cfg` (`UserSettings`).
+- Licences: code GPL v3 (`LICENSE`); the assets made for the game, such as the 3D models,
+  the synthesised sound effects, the circuits and the icon, CC BY-NC-SA 4.0 (`LICENSE-ASSETS.md`). List a new asset
+  there, or in a `CREDITS.md` if it comes from elsewhere.
 - `assets/fonts/`: Lilita One (SIL Open Font License, see `OFL.txt`).
 - `assets/audio/`: `sfx/*.wav` (made by `tools/gen_sfx.py`, apart from the crowd cheers, cut
   from CC-BY recordings by `tools/fetch_sfx.py`; see `sfx/CREDITS.md`) and `music/<style>/`: `menu_*.ogg`

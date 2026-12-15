@@ -1,7 +1,7 @@
 # Sound effect credits
 
-Most effects are synthesised by `tools/gen_sfx.py` and belong to the project. These are cut
-from recordings by `tools/fetch_sfx.py`:
+Most effects are synthesised by `tools/gen_sfx.py` and are under the game's asset licence,
+CC BY-NC-SA 4.0 (see `LICENSE-ASSETS.md`). These are cut from recordings by `tools/fetch_sfx.py`:
 
 | File | Use | Source | Author | Licence |
 |---|---|---|---|---|

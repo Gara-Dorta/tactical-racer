@@ -22,6 +22,7 @@ installing; it runs on 64-bit Linux and Windows.
 
 To run it from source, test it or build it yourself, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
-The source is released under the terms in [LICENSE](LICENSE); the music credits are in
+The source code is released under the GNU GPL v3 ([LICENSE](LICENSE)) and the assets made for the
+game under CC BY-NC-SA 4.0 ([LICENSE-ASSETS.md](LICENSE-ASSETS.md)); the music credits are in
 [`assets/audio/music/CREDITS.md`](assets/audio/music/CREDITS.md) and those of the recorded sound
 effects in [`assets/audio/sfx/CREDITS.md`](assets/audio/sfx/CREDITS.md).

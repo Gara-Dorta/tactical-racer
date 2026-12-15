@@ -1,7 +1,7 @@
 class_name CreditsScreen
 extends VBoxContainer
-## The credits screen's content: who made the game, whose board game it is based on, and a link
-## to the source code.
+## The credits screen's content: who made the game, whose board game it is based on, the licences
+## and a link to the source code.
 
 signal back_requested
 
@@ -19,6 +19,9 @@ func _ready() -> void:
 	add_child(UiKit.label("Credits", &"Title", true))
 	_credit(UiKit.label("Created by", &"Small", true), "Gara Dorta")
 	_credit(UiKit.label("Based on the racing board game by", &"Small", true), "Gustavo Dorta Dorta")
+	var licences := UiKit.paragraph("© 2026 Gara Dorta. The code is under the GNU GPL v3 and the assets made for the game under CC BY-NC-SA 4.0.")
+	licences.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(licences)
 	var more := UiKit.paragraph("The music and sound effects credits are listed with the game's source:")
 	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(more)
