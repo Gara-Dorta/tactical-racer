@@ -34,6 +34,8 @@ const WHEELS := [[0.28, -0.42, 0.13, 0.12], [-0.28, -0.42, 0.13, 0.12], [0.29, 0
 	[-0.29, 0.38, 0.155, 0.16]]
 ## How high the jack lifts the car in the pit box.
 const JACK_HEIGHT := 0.12
+## Most acceleration (along, across) the body leans to.
+const MAX_ACCEL := Vector2(40, 40)
 
 static var _unit_sphere := _make_unit_sphere()
 static var _flame_materials: Array[StandardMaterial3D] = [_flame_material(Palette.SUN), _flame_material(Palette.MOVE_PATH)]
@@ -134,7 +136,7 @@ func build(color: Color, helmet_color: Color) -> void:
 ## Places the car on `position_` facing `direction` without animating.
 func place(position_: Vector3, direction: Vector3) -> void:
 	position = position_
-	rotation.y = _yaw_of(direction)
+	rotation.y = MeshKit.yaw_of(direction)
 	_accel = Vector2.ZERO
 
 
@@ -177,19 +179,8 @@ func _drive_curve(points: Array[Vector3], facing: Vector3, reverse: bool) -> Cur
 	var all: Array[Vector3] = [position]
 	all.append_array(points)
 	var sense := -1.0 if reverse else 1.0
-	var curve := Curve3D.new()
-	curve.bake_interval = 0.05
-	for i in all.size():
-		var handle: Vector3
-		if i == 0:
-			# Pull away the way the car points (straight back when reversing).
-			handle = -transform.basis.z * sense * all[0].distance_to(all[1]) / 3.0
-		elif i == all.size() - 1:
-			handle = facing.normalized() * sense * all[i].distance_to(all[i - 1]) / 3.0
-		else:
-			handle = (all[i + 1] - all[i - 1]) / 6.0
-		curve.add_point(all[i], -handle, handle)
-	return curve
+	# Pull away the way the car points (straight back when reversing).
+	return CarSlide.smooth_curve(all, -transform.basis.z * sense, facing * sense)
 
 
 ## A drive in progress (see drive_along): its line, what happens where, and how far it got.
@@ -235,16 +226,14 @@ func _drive_step(u: float, drive: Drive) -> void:
 	drive.d = d
 	position = drive.curve.sample_baked(d, true)
 	var heading := _tangent(drive.curve, d, length)
-	rotation.y = _yaw_of(-heading if drive.reverse else heading)
+	rotation.y = MeshKit.yaw_of(-heading if drive.reverse else heading)
 	# How hard it speeds up or brakes, and how hard the road bends it sideways, in the car's frame.
 	var speed := length * profile.y / drive.duration * drive.time_scale
 	var along := length * profile.z / (drive.duration * drive.duration) * drive.time_scale * drive.time_scale
 	var turn := (_tangent(drive.curve, d + 0.15, length) - _tangent(drive.curve, d - 0.15, length)) / 0.3
 	var across := turn.dot(transform.basis.x) * speed * speed
-	_accel = Vector2(-along if drive.reverse else along, across).clamp(Vector2(-40, -40), Vector2(40, 40))
-	var sense := 1.0 if drive.reverse else -1.0
-	for wheel in _wheels:
-		wheel.rotation.x += sense * travel / WHEEL_RADIUS
+	_accel = Vector2(-along if drive.reverse else along, across).clamp(-MAX_ACCEL, MAX_ACCEL)
+	_turn_wheels(-travel if drive.reverse else travel)
 	# Braking: the rear tyres lock up and smoke.
 	if profile.z < 0.0:
 		if not drive.braking:
@@ -253,8 +242,7 @@ func _drive_step(u: float, drive: Drive) -> void:
 		drive.skid += travel
 		if drive.skid > 0.35:
 			drive.skid = 0.0
-			for x in [-TRACK_HALF, TRACK_HALF]:
-				_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), 0.08, 0.5)
+			_rear_smoke(0.08, 0.5)
 	# A closer look a little before each overtake, the overtake just before each point, petrol
 	# smoke on reaching it.
 	var marks := drive.marks
@@ -409,36 +397,18 @@ func spin_out(time := 0.9, yelp := true) -> void:
 ## out and, still spinning, it slides back down the road to road[0], stopping facing forward.
 func spin_back(road: Array[Vector3], here: int, back_facing: Vector3, far_facing: Vector3) -> void:
 	_tricking = true
-	var curve := Curve3D.new()
-	curve.bake_interval = 0.05
-	for i in road.size():
-		var handle: Vector3
-		if i == 0:
-			handle = back_facing.normalized() * road[0].distance_to(road[1]) / 3.0
-		elif i == road.size() - 1:
-			handle = far_facing.normalized() * road[i].distance_to(road[i - 1]) / 3.0
-		else:
-			handle = (road[i + 1] - road[i - 1]) / 6.0
-		curve.add_point(road[i], -handle, handle)
-	var length := curve.get_baked_length()
-	var start := curve.get_closest_offset(road[here])
-	var apex := lerpf(curve.get_closest_offset(road[here + 1]), length, 0.5)
 	var spin := SpinOut.new()
-	spin.curve = curve
-	spin.length = length
-	spin.start = start
-	spin.apex = apex
-	spin.t1 = 0.75 + (apex - start) / 5.0
-	spin.t2 = 0.6 + apex / 4.5
+	_start_slide(spin, CarSlide.smooth_curve(road, back_facing, far_facing))
+	spin.start = spin.curve.get_closest_offset(road[here])
+	spin.apex = lerpf(spin.curve.get_closest_offset(road[here + 1]), spin.length, 0.5)
+	spin.t1 = 0.75 + (spin.apex - spin.start) / 5.0
+	spin.t2 = 0.6 + spin.apex / 4.5
 	spin.side = 1.0 if randf() < 0.5 else -1.0
-	spin.turns_angle = TAU * (2.0 + floorf(apex / 5.0))
+	spin.turns_angle = TAU * (2.0 + floorf(spin.apex / 5.0))
 	# The yaw rate when the swerving hands over to the spin, so the spin picks up where it left off.
 	var t_s := SpinOut.SWERVE_END * spin.t1
 	var handover := spin.swerve_amp(SpinOut.SWERVE_END) * TAU * SpinOut.SWERVE_FREQ / spin.t1
-	spin.c0 = clampf(handover * (spin.t1 + spin.t2 - t_s) / spin.turns_angle, 0.0, 2.4)
-	spin.c1 = 12.0 * (1.0 - spin.c0 / 3.0)
-	spin.pos = position
-	spin.rear = to_global(Vector3(0, 0, REAR_AXLE))
+	spin.start_rate = handover * (spin.t1 + spin.t2 - t_s) / spin.turns_angle
 	var cues := create_tween()
 	cues.tween_interval(0.3 * spin.t1)
 	cues.tween_callback(func() -> void: say([tr("Whoa!"), tr("Oops!")].pick_random(), Palette.WHITE))
@@ -458,15 +428,13 @@ func spin_back(road: Array[Vector3], here: int, back_facing: Vector3, far_facing
 	_land()
 
 
-## A spin-out in progress (see spin_back): its timing and shape, and where the car got to.
-class SpinOut:
+## A spin-out in progress (see spin_back): its timing and shape.
+class SpinOut extends CarSlide:
 	## Of the way to the apex: when the fishtailing turns into the spin, and how many swerves
 	## (left-right cycles) there are before it. 1.5 swerves: a small one, a bigger one back, a
 	## big one, and the overcorrection back the other way is the spin.
 	const SWERVE_END := 0.7
 	const SWERVE_FREQ := 1.5 / SWERVE_END
-	var curve: Curve3D
-	var length: float
 	var start: float
 	var apex: float
 	## Seconds out to the apex, and back from it.
@@ -476,14 +444,8 @@ class SpinOut:
 	var side: float
 	## How far it spins round in all (whole turns, so it ends facing forward).
 	var turns_angle: float
-	## Shape of the spin's yaw rate: c0 at the start, rising, then easing to a stop.
-	var c0: float
-	var c1: float
-	var t := 0.0
-	var pos: Vector3
-	var vel := Vector3.ZERO
-	var rear: Vector3
-	var skid := 0.0
+	## The spin's yaw rate as it starts (see CarSlide.spin_ease).
+	var start_rate: float
 
 	func swerve_amp(a: float) -> float:
 		return lerpf(0.12, 0.6, a / SWERVE_END)
@@ -492,10 +454,8 @@ class SpinOut:
 	## slides), then back to the start of the road, quickly at first, then easing to a stop.
 	func distance(time: float) -> float:
 		if time < t1:
-			var u := time / t1
-			return start + (apex - start) * u * u * (3.0 - 2.0 * u)
-		var w := minf((time - t1) / t2, 1.0)
-		return apex * pow(1.0 - w, 3.0) * (1.0 + 3.0 * w)
+			return lerpf(start, apex, smoothstep(0.0, 1.0, time / t1))
+		return apex * ease_to_stop(minf((time - t1) / t2, 1.0))
 
 	## How far into the spin (0 to 1) at `time`, or -1 while still fishtailing.
 	func spin_part(time: float) -> float:
@@ -509,10 +469,8 @@ class SpinOut:
 			var a := time / t1
 			return Vector2(side * swerve_amp(a) * sin(TAU * SWERVE_FREQ * a),
 				side * 0.12 * a * sin(TAU * SWERVE_FREQ * a - 0.7))
-		var g := c0 * tau + (c1 - 2.0 * c0) * tau * tau / 2.0 + (c0 - 2.0 * c1) * pow(tau, 3.0) / 3.0 \
-			+ c1 * pow(tau, 4.0) / 4.0
 		var drift_in := side * 0.12 * SWERVE_END * sin(TAU * 1.5 - 0.7)
-		return Vector2(-side * turns_angle * g,
+		return Vector2(-side * turns_angle * spin_ease(tau, start_rate),
 			drift_in * (1.0 - tau) * (1.0 - tau) - side * 0.2 * sin(PI * tau) * (1.0 - tau))
 
 
@@ -522,34 +480,15 @@ func _spin_step(time: float, spin: SpinOut) -> void:
 	var heading := _tangent(spin.curve, d, spin.length)
 	var left := Vector3(heading.z, 0.0, -heading.x)
 	var yd := spin.yaw_and_drift(time)
-	var road_yaw := _yaw_of(heading)
 	# It pivots about its front wheels while fishtailing (the tail swings out), more and more
 	# about its middle as the spin takes over.
 	var tau := spin.spin_part(time)
-	var pivot := Vector3(0, 0, FRONT_AXLE * CAR_SCALE) * (1.0 if tau < 0.0 else 1.0 - tau)
-	position = spin.curve.sample_baked(d, true) + left * yd.y \
-		+ Basis(Vector3.UP, road_yaw) * pivot - Basis(Vector3.UP, road_yaw + yd.x) * pivot
-	rotation.y = road_yaw + yd.x
-	var dt := time - spin.t
-	if dt > 0.0001:
-		var vel := (position - spin.pos) / dt
-		var acc := (vel - spin.vel) / dt
-		spin.vel = vel
-		var forward := -transform.basis.z
-		_accel = _accel.lerp(Vector2(acc.dot(forward), acc.dot(transform.basis.x)).clamp(
-			Vector2(-40, -40), Vector2(40, 40)), 0.25)
-		for wheel in _wheels:
-			wheel.rotation.x -= (position - spin.pos).dot(forward) / WHEEL_RADIUS
-	spin.t = time
-	spin.pos = position
+	_slide_frame(spin, time, spin.curve.sample_baked(d, true) + left * yd.y, MeshKit.yaw_of(heading), yd.x,
+		1.0 if tau < 0.0 else 1.0 - tau)
 	# Tyre smoke from the rear wheels as they scrub sideways.
-	var rear := to_global(Vector3(0, 0, REAR_AXLE))
-	spin.skid += rear.distance_to(spin.rear)
-	spin.rear = rear
-	if spin.skid > 0.22 and time > 0.25 * spin.t1:
-		spin.skid = 0.0
-		for x in [-TRACK_HALF, TRACK_HALF]:
-			_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), 0.08, 0.55)
+	if spin.scrub > 0.22 and time > 0.25 * spin.t1:
+		spin.scrub = 0.0
+		_rear_smoke(0.08, 0.55)
 
 
 ## Losing control: the car pulls away, twitches left and right, then the tail snaps out and it
@@ -565,12 +504,9 @@ func skid_off(out: Vector3, road_facing: Vector3) -> void:
 	curve.add_point(position, Vector3.ZERO, forward * reach / 2.0)
 	curve.add_point(out, -(out - position).slerp(forward, 0.3).normalized() * reach / 4.0)
 	var skid := Skid.new()
-	skid.curve = curve
-	skid.length = curve.get_baked_length()
-	skid.road_yaw = _yaw_of(forward)
+	_start_slide(skid, curve)
+	skid.road_yaw = MeshKit.yaw_of(forward)
 	skid.end_yaw = -randf_range(1.0, 1.5)
-	skid.pos = position
-	skid.rear = to_global(Vector3(0, 0, REAR_AXLE))
 	var duration := 1.3 + skid.length / 6.0
 	var tween := create_tween()
 	tween.tween_method(_skid_step.bind(skid, duration), 0.0, duration, duration)
@@ -586,72 +522,82 @@ func skid_off(out: Vector3, road_facing: Vector3) -> void:
 
 
 ## A skid off the road in progress (see skid_off).
-class Skid:
+class Skid extends CarSlide:
 	## Of the way through: when the twitching turns into the slide off.
 	const TWITCH_END := 0.35
 	const TWITCH_AMP := 0.22
-	var curve: Curve3D
-	var length: float
 	var road_yaw: float
 	## Yaw from the road's heading it ends up at (negative: nose to the right, away from the road).
 	var end_yaw: float
-	var t := 0.0
-	var pos: Vector3
-	var vel := Vector3.ZERO
-	var rear: Vector3
-	var scrub := 0.0
 
 	## Distance along the line at `u` of the way through: it pulls away, and the grass slows it to
 	## a stop from early on.
 	func distance(u: float) -> float:
-		return length * (1.0 - pow(1.0 - u, 3.0) * (1.0 + 3.0 * u))
+		return length * (1.0 - ease_to_stop(u))
 
 	## Yaw from the road's heading at `u` of the way through: a twitch right and back left, then
 	## the snap the other way, slowing as it slides.
 	func yaw(u: float) -> float:
 		if u < TWITCH_END:
 			return -TWITCH_AMP * (u / TWITCH_END) * sin(TAU * u / TWITCH_END)
-		var tau := (u - TWITCH_END) / (1.0 - TWITCH_END)
 		var handover := TWITCH_AMP * TAU * (1.0 - TWITCH_END) / TWITCH_END
-		var c0 := clampf(handover / absf(end_yaw), 0.0, 2.4)
-		var c1 := 12.0 * (1.0 - c0 / 3.0)
-		var g := c0 * tau + (c1 - 2.0 * c0) * tau * tau / 2.0 + (c0 - 2.0 * c1) * pow(tau, 3.0) / 3.0 \
-			+ c1 * pow(tau, 4.0) / 4.0
-		return end_yaw * g
+		return end_yaw * spin_ease((u - TWITCH_END) / (1.0 - TWITCH_END), handover / absf(end_yaw))
 
 
 ## One frame of a skid off the road, `time` of `duration` seconds in.
 func _skid_step(time: float, skid: Skid, duration: float) -> void:
 	var u := time / duration
 	var d := skid.distance(u)
-	var psi := skid.yaw(u)
 	# It pivots about its front wheels, so the tail is what swings out.
-	var pivot := Vector3(0, 0, FRONT_AXLE * CAR_SCALE)
-	position = skid.curve.sample_baked(d, true) + Basis(Vector3.UP, skid.road_yaw) * pivot \
-		- Basis(Vector3.UP, skid.road_yaw + psi) * pivot
-	rotation.y = skid.road_yaw + psi
-	var dt := time - skid.t
-	if dt > 0.0001:
-		var vel := (position - skid.pos) / dt
-		var acc := (vel - skid.vel) / dt
-		skid.vel = vel
-		var forward := -transform.basis.z
-		_accel = _accel.lerp(Vector2(acc.dot(forward), acc.dot(transform.basis.x)).clamp(
-			Vector2(-40, -40), Vector2(40, 40)), 0.25)
-		for wheel in _wheels:
-			wheel.rotation.x -= (position - skid.pos).dot(forward) / WHEEL_RADIUS
-	skid.t = time
-	skid.pos = position
+	_slide_frame(skid, time, skid.curve.sample_baked(d, true), skid.road_yaw, skid.yaw(u), 1.0)
 	# Tyre smoke while the tail scrubs on the road, a spray of dirt once it is in the grass.
-	var rear := to_global(Vector3(0, 0, REAR_AXLE))
-	skid.scrub += rear.distance_to(skid.rear)
-	skid.rear = rear
 	if skid.scrub > 0.2 and u > 0.2:
 		skid.scrub = 0.0
 		var dirt := d > skid.length * 0.6
-		for x in [-TRACK_HALF, TRACK_HALF]:
-			_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), 0.09 if dirt else 0.08, 0.6,
-				Palette.SAND if dirt else Palette.SMOKE)
+		_rear_smoke(0.09 if dirt else 0.08, 0.6, Palette.SAND if dirt else Palette.SMOKE)
+
+
+func _start_slide(slide: CarSlide, curve: Curve3D) -> void:
+	slide.curve = curve
+	slide.length = curve.get_baked_length()
+	slide.pos = position
+	slide.rear = to_global(Vector3(0, 0, REAR_AXLE))
+
+
+## One frame of a slide, `time` seconds in: the car at `at` (its line), turned `yaw` from the
+## road's heading `road_yaw`, about a pivot `front_pivot` of the way from its middle to its front
+## axle. Its body reacts to how it moved since the last frame, its wheels turn, and the slide's
+## scrub adds up how far the rear axle moved.
+func _slide_frame(slide: CarSlide, time: float, at: Vector3, road_yaw: float, yaw: float,
+		front_pivot: float) -> void:
+	var pivot := Vector3(0, 0, FRONT_AXLE * CAR_SCALE * front_pivot)
+	position = at + Basis(Vector3.UP, road_yaw) * pivot - Basis(Vector3.UP, road_yaw + yaw) * pivot
+	rotation.y = road_yaw + yaw
+	var dt := time - slide.t
+	if dt > 0.0001:
+		var vel := (position - slide.pos) / dt
+		var acc := (vel - slide.vel) / dt
+		slide.vel = vel
+		var forward := -transform.basis.z
+		_accel = _accel.lerp(Vector2(acc.dot(forward), acc.dot(transform.basis.x)).clamp(-MAX_ACCEL, MAX_ACCEL), 0.25)
+		_turn_wheels((position - slide.pos).dot(forward))
+	slide.t = time
+	slide.pos = position
+	var rear := to_global(Vector3(0, 0, REAR_AXLE))
+	slide.scrub += rear.distance_to(slide.rear)
+	slide.rear = rear
+
+
+## Turns the wheels for `travel` forward (negative: backward).
+func _turn_wheels(travel: float) -> void:
+	for wheel in _wheels:
+		wheel.rotation.x -= travel / WHEEL_RADIUS
+
+
+## A puff of tyre smoke from each rear wheel.
+func _rear_smoke(radius: float, time: float, color := Palette.SMOKE) -> void:
+	for x in [-TRACK_HALF, TRACK_HALF]:
+		_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), radius, time, color)
 
 
 ## Where wheel `i` (see WHEELS) is now, in world space, and its tyre's radius and width there.
@@ -741,24 +687,7 @@ func _flames() -> void:
 
 ## A word that pops up over the car (after `delay` seconds) and floats away.
 func say(text: String, color: Color, delay := 0.0) -> void:
-	pop_word(get_parent(), global_position + Vector3.UP * 1.3, text, color, delay)
-
-
-## A word that pops up at `at` under `parent` (after `delay` seconds) and floats away.
-static func pop_word(parent: Node, at: Vector3, text: String, color: Color, delay := 0.0, size := 40) -> void:
-	var label := MeshKit.billboard_label(text, size, color, 11)
-	label.scale = Vector3.ZERO
-	label.rotation.z = randf_range(-0.25, 0.25)
-	parent.add_child(label)
-	label.global_position = at
-	var tween := label.create_tween()
-	tween.tween_interval(delay)
-	tween.tween_property(label, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.set_parallel()
-	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * 0.9, 1.0).set_delay(0.25)
-	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.85)
-	tween.tween_property(label, "outline_modulate:a", 0.0, 0.4).set_delay(0.85)
-	tween.chain().tween_callback(label.queue_free)
+	MeshKit.pop_word(get_parent(), global_position + Vector3.UP * 1.3, text, color, delay)
 
 
 func _puff(index: int) -> void:
@@ -802,7 +731,3 @@ static func _flame_material(color: Color) -> StandardMaterial3D:
 	var m := MeshKit.glow(color, 3.0)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return m
-
-
-func _yaw_of(direction: Vector3) -> float:
-	return atan2(-direction.x, -direction.z)

@@ -51,16 +51,6 @@ static func option(min_width := 0) -> OptionButton:
 	return o
 
 
-static func spin(lo: float, hi: float, step: float, suffix := "") -> SpinBox:
-	var s := SpinBox.new()
-	s.min_value = lo
-	s.max_value = hi
-	s.step = step
-	s.suffix = suffix
-	s.custom_minimum_size = Vector2(160, 44)
-	return s
-
-
 ## Makes `control` take the free width of its row. Returns it, for chaining.
 static func expand(control: Control) -> Control:
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL

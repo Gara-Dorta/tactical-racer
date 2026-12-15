@@ -33,6 +33,7 @@ var clickable := false:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if v else Control.CURSOR_ARROW
 var rolling := false
 
+var _viewport: SubViewport
 var _die: Node3D
 var _body_material: StandardMaterial3D
 var _pip_material: StandardMaterial3D
@@ -45,6 +46,7 @@ func _init(pixels := 84.0) -> void:
 	custom_minimum_size = Vector2(pixels, pixels)
 	stretch = true
 	var viewport := SubViewport.new()
+	_viewport = viewport
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
 	viewport.msaa_3d = Viewport.MSAA_4X
@@ -162,6 +164,18 @@ static func _rest_basis(face: int) -> Basis:
 ## Puts the die at `basis`, lifted `height` and shifted `slide` sideways.
 func _place(basis: Basis, height: float, slide: float) -> void:
 	_die.transform = Transform3D(basis, Vector3(slide, SIZE * 0.5 + height, 0))
+	_redraw()
+
+
+## Renders the die's little scene again on the next frame. It is only rendered when something
+## in it changes: a still die costs nothing.
+func _redraw() -> void:
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _viewport:
+		_redraw()
 
 
 ## Shows `face` on top at once (0: leaves the die as it is).
@@ -181,23 +195,15 @@ func roll(face: int) -> void:
 	var axis := Vector3(randf_range(-1, 1), randf_range(-0.3, 0.3), randf_range(-1, 1)).normalized()
 	var turns := randf_range(2.0, 2.8) * TAU
 	var from_x := -0.5 if randf() < 0.5 else 0.5
-	var elapsed := 0.0
-	while true:
-		var t := minf(elapsed / ROLL_TIME, 1.0)
+	# A tween runs in game time: scaled by Engine.time_scale, and stopped while paused.
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
 		var spin := Basis(axis, turns * pow(1.0 - t, 3.0))
 		_place(spin * _rest, _bounce(t) * 1.2, from_x * pow(1.0 - t, 2.0))
-		if t >= 1.0:
-			break
-		elapsed += await _next_frame()
+		, 0.0, 1.0, ROLL_TIME)
+	await tween.finished
 	rolling = false
 	_time = 0.0
-
-
-## Waits a frame and returns the game time it took: scaled by Engine.time_scale, and none
-## while the die is paused.
-func _next_frame() -> float:
-	await get_tree().process_frame
-	return get_process_delta_time() if can_process() else 0.0
 
 
 ## Height (0..1) of a dropped die over the roll: a fall, then two smaller hops.
@@ -216,13 +222,11 @@ static func _bounce(t: float) -> float:
 ## A small hop in place, landing on the same face (a roll held from an earlier turn).
 func hop() -> void:
 	rolling = true
-	var elapsed := 0.0
-	while true:
-		var t := minf(elapsed / 0.4, 1.0)
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
 		_place(Basis(Vector3.UP, sin(t * PI) * 0.6) * _rest, 0.7 * sin(t * PI), 0.0)
-		if t >= 1.0:
-			break
-		elapsed += await _next_frame()
+		, 0.0, 1.0, 0.4)
+	await tween.finished
 	rolling = false
 
 
@@ -231,6 +235,7 @@ func hop() -> void:
 func tint(color: Color) -> void:
 	_body_material.albedo_color = color
 	_pip_material.albedo_color = Palette.DICE_PIP if color == Palette.DICE_FACE else Palette.WHITE
+	_redraw()
 
 
 ## While it can be clicked, the die bobs and rocks gently, more so under the mouse.

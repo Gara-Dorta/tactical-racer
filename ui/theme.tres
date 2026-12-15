@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=18 format=3]
+[gd_resource type="Theme" load_steps=17 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/LilitaOne-Regular.ttf" id="1_font"]
 
@@ -130,22 +130,6 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[sub_resource type="StyleBoxFlat" id="dice_face"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(1, 1, 1, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.1686, 0.1294, 0.09412, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
 [sub_resource type="StyleBoxFlat" id="bar_bg"]
 content_margin_left = 0.0
 content_margin_top = 0.0
@@ -265,10 +249,6 @@ BigButton/styles/hover = SubResource("big_hover")
 BigButton/styles/normal = SubResource("big_normal")
 DarkPanel/base_type = &"PanelContainer"
 DarkPanel/styles/panel = SubResource("dark_panel")
-DiceFace/base_type = &"Label"
-DiceFace/font_sizes/font_size = 40
-DiceFace/fonts/font = ExtResource("1_font")
-DiceFace/styles/normal = SubResource("dice_face")
 Heading/base_type = &"Label"
 Heading/font_sizes/font_size = 24
 Heading/fonts/font = ExtResource("1_font")

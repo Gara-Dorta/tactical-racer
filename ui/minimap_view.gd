@@ -11,17 +11,24 @@ const CURRENT_RADIUS := 8.5
 var board: BoardView
 var rig: CameraRig
 var cars: Array[CarView] = []
-var colors: Array[Color] = []
 ## The driver whose turn it is (drawn bigger, on top).
 var current := -1
 
-## The circuit's centre line and pit lane, on the ground (x, z).
+## The circuit's centre line, pit lane and start line (its two ends), on the ground (x, z).
 var _road := PackedVector2Array()
 var _pit := PackedVector2Array()
-## Ground to map: rotation by the camera's yaw, then scale and offset. Set by _draw().
+var _start_line := PackedVector2Array()
+## Ground to map: rotation by the camera's yaw, then scale and offset. Set by _fit().
 var _yaw := 0.0
 var _scale := 1.0
 var _offset := Vector2.ZERO
+## The circuit, pit lane and start line on the map, for _yaw and _fitted_size.
+var _map_road := PackedVector2Array()
+var _map_pit := PackedVector2Array()
+var _map_start := PackedVector2Array()
+var _fitted_size := Vector2(-1, -1)
+## What the last drawing showed (see _drawn_key): it is redrawn only when that changes.
+var _last_key := []
 
 
 func _init() -> void:
@@ -31,11 +38,10 @@ func _init() -> void:
 	tooltip_text = "Click the map to look there; R follows the cars again"
 
 
-## Shows `p_board`'s circuit with `p_cars` in `p_colors`.
-func show_race(p_board: BoardView, p_cars: Array[CarView], p_colors: Array[Color]) -> void:
+## Shows `p_board`'s circuit with `p_cars`, each a dot in its team colour.
+func show_race(p_board: BoardView, p_cars: Array[CarView]) -> void:
 	board = p_board
 	cars = p_cars
-	colors = p_colors
 	_road.clear()
 	for point in board.track.centre_samples(0.5):
 		var at := board.grid_to_world(point)
@@ -46,35 +52,47 @@ func show_race(p_board: BoardView, p_cars: Array[CarView], p_colors: Array[Color
 		for k in board.track.pit_length() + 1:
 			var at := board.pit_position(from + k, 0.0)
 			_pit.append(Vector2(at.x, at.z))
+	# The start line: a bar across the road at space 0.
+	var start := board.square_position(0)
+	var across := board.travel_direction(0).cross(Vector3.UP) * 1.2
+	_start_line = PackedVector2Array([_ground(start - across), _ground(start + across)])
+	_fitted_size = Vector2(-1, -1)
 	queue_redraw()
 
 
 func _process(_delta: float) -> void:
-	if is_visible_in_tree():
+	if not is_visible_in_tree():
+		return
+	var key := _drawn_key()
+	if key != _last_key:
+		_last_key = key
 		queue_redraw()
+
+
+## Everything the map shows that can change from frame to frame: the camera, the map's size,
+## whose turn it is and where the cars are.
+func _drawn_key() -> Array:
+	var key := [size, current, get_viewport().get_visible_rect().size]
+	if rig and rig.camera:
+		key.append(rig.camera.global_transform)
+	for car in cars:
+		key.append(car.global_position if is_instance_valid(car) else Vector3.INF)
+	return key
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Palette.SEA, 0.85))
 	if board == null or _road.is_empty() or not is_instance_valid(board):
 		return
-	_yaw = rig.rotation.y if rig else CameraRig.ISO_YAW
-	_fit()
-	var road := PackedVector2Array()
-	for point in _road:
-		road.append(to_map(point))
-	road.append(road[0])
-	draw_polyline(road, Palette.INK, 9.0, true)
-	draw_polyline(road, Palette.ASPHALT.lightened(0.25), 5.0, true)
-	if _pit.size() > 1:
-		var pit := PackedVector2Array()
-		for point in _pit:
-			pit.append(to_map(point))
-		draw_polyline(pit, Palette.ASPHALT.lightened(0.45), 2.0, true)
-	# The start line: a white bar across the road at space 0.
-	var start := board.square_position(0)
-	var across := board.travel_direction(0).cross(Vector3.UP) * 1.2
-	draw_line(to_map(_ground(start - across)), to_map(_ground(start + across)), Palette.WHITE, 3.0, true)
+	var yaw := rig.rotation.y if rig else CameraRig.ISO_YAW
+	if yaw != _yaw or size != _fitted_size:
+		_yaw = yaw
+		_fit()
+	draw_polyline(_map_road, Palette.INK, 9.0, true)
+	draw_polyline(_map_road, Palette.ASPHALT.lightened(0.25), 5.0, true)
+	if _map_pit.size() > 1:
+		draw_polyline(_map_pit, Palette.ASPHALT.lightened(0.45), 2.0, true)
+	draw_line(_map_start[0], _map_start[1], Palette.WHITE, 3.0, true)
 	_draw_view()
 	for i in cars.size():
 		if i != current and is_instance_valid(cars[i]):
@@ -86,7 +104,7 @@ func _draw() -> void:
 func _draw_car(i: int, radius: float) -> void:
 	var at := to_map(_ground(cars[i].global_position))
 	draw_circle(at, radius + 2.0, Palette.WHITE if i == current else Palette.INK, true, -1.0, true)
-	draw_circle(at, radius, colors[i] if i < colors.size() else Palette.SUN, true, -1.0, true)
+	draw_circle(at, radius, cars[i].team_color, true, -1.0, true)
 
 
 ## The patch of ground the camera shows, as an outline.
@@ -122,7 +140,8 @@ static func _ground(at: Vector3) -> Vector2:
 	return Vector2(at.x, at.z)
 
 
-## Scales and centres the turned circuit to fill the map.
+## Scales and centres the circuit, turned by _yaw, to fill the map, and works out where its
+## lines go on it.
 func _fit() -> void:
 	var box := Rect2(_rotated(_road[0]), Vector2.ZERO)
 	for point in _road:
@@ -132,6 +151,18 @@ func _fit() -> void:
 	var room := size - Vector2.ONE * MARGIN * 2.0
 	_scale = minf(room.x / maxf(box.size.x, 0.01), room.y / maxf(box.size.y, 0.01))
 	_offset = size * 0.5 - box.get_center() * _scale
+	_fitted_size = size
+	_map_road = _to_map_all(_road)
+	_map_road.append(_map_road[0])
+	_map_pit = _to_map_all(_pit)
+	_map_start = _to_map_all(_start_line)
+
+
+func _to_map_all(points: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for point in points:
+		out.append(to_map(point))
+	return out
 
 
 func _gui_input(event: InputEvent) -> void:

@@ -110,6 +110,12 @@ func pit_length() -> int:
 	return str(pit.get("spaces", "")).length()
 
 
+## The road space beside the pit lane's entry slip road (`into_pit`: the one before the pit lane)
+## or its exit slip road (the one after it).
+func slip_space(into_pit: bool) -> int:
+	return int(pit["from"]) - 1 if into_pit else int(pit["from"]) + pit_length()
+
+
 ## Where pit box `box` (0..PIT_BOXES - 1) is along the pit lane (its space index).
 func pit_box_space(box: int) -> int:
 	var codes: String = pit["spaces"]

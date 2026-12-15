@@ -16,8 +16,8 @@ if [[ -z "$version" ]]; then
 fi
 name="tactical-racer-$version"
 godot=(flatpak run org.godotengine.Godot --headless --path .)
-targets=("${@:-linux windows}")
-targets=(${targets[*]})
+targets=("$@")
+(( ${#targets[@]} )) || targets=(linux windows)
 
 for target in "${targets[@]}"; do
 	case "$target" in

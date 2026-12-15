@@ -46,6 +46,28 @@ static func billboard_label(text: String, font_size: int, color: Color, priority
 	return label
 
 
+## A word that pops up at `at` under `parent` (after `delay` seconds) and floats away.
+static func pop_word(parent: Node, at: Vector3, text: String, color: Color, delay := 0.0, size := 40) -> void:
+	var label := billboard_label(text, size, color, 11)
+	label.scale = Vector3.ZERO
+	label.rotation.z = randf_range(-0.25, 0.25)
+	parent.add_child(label)
+	label.global_position = at
+	var tween := label.create_tween()
+	tween.tween_interval(delay)
+	tween.tween_property(label, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.set_parallel()
+	tween.tween_property(label, "global_position", label.global_position + Vector3.UP * 0.9, 1.0).set_delay(0.25)
+	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.85)
+	tween.tween_property(label, "outline_modulate:a", 0.0, 0.4).set_delay(0.85)
+	tween.chain().tween_callback(label.queue_free)
+
+
+## The yaw (rotation about y) that turns a node's forward (-z) to point along `direction`.
+static func yaw_of(direction: Vector3) -> float:
+	return atan2(-direction.x, -direction.z)
+
+
 static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, material: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

@@ -135,8 +135,7 @@ func paint_pit_garages(colors_by_box: Array) -> void:
 ## Where a car drives on a slip road (see _slip_road): the middle of the entry's (`into_pit`) or
 ## the exit's, `u` of the way from the road (0) to the pit lane (1).
 func slip_position(into_pit: bool, u: float) -> Vector3:
-	var index: int = track.pit["from"] - 1 if into_pit else track.pit["from"] + track.pit_length()
-	var span := track.space_span(index)
+	var span := track.space_span(track.slip_space(into_pit))
 	var side: float = track.pit["side"]
 	var road_edge := side * ROAD_WIDTH * 0.5
 	var half := PIT_WIDTH * 0.5
@@ -144,15 +143,6 @@ func slip_position(into_pit: bool, u: float) -> Vector3:
 	var middle := (_slip_near(u, road_edge, centre - side * half) + _slip_far(u, road_edge, centre + side * half)) * 0.5
 	var t: float = lerpf(span["from"], span["to"], u if into_pit else 1.0 - u)
 	return grid_to_world(Track.point_on(span["piece"], t, middle / TILE)) + Vector3.UP * TILE_TOP
-
-
-## Whether the space reached after `progress` has the pit lane's entry (`into_pit`) or exit slip
-## road beside it.
-func is_slip_space(progress: int, into_pit: bool) -> bool:
-	if not track.has_pit():
-		return false
-	var index: int = track.pit["from"] - 1 if into_pit else track.pit["from"] + track.pit_length()
-	return posmod(progress, track.size()) == posmod(index, track.size())
 
 
 ## Where a car stands in the pit lane beside the space reached after `progress`, `t` of the way
@@ -324,21 +314,15 @@ func _build_track() -> void:
 		for edge in [-half, half]:
 			_wall(surfaces, side, piece, 0.0, length, edge, Y_SHOULDER, Y_ROAD)
 			var inner: float = edge - signf(edge) * 0.14
-			# The edge line, broken where a slip road to the pit lane joins the road.
+			# The edge line, dashed across each slip road's mouth where it joins the road.
 			var at := 0.0
 			for gap: Vector2 in _slip_mouths(piece, signf(edge)):
 				if gap.x > at:
 					_strip(surfaces, paint, piece, at, gap.x, inner - LINE * 0.5, inner + LINE * 0.5, Y_PAINT)
+				_dashed_strip(surfaces, paint, piece, gap.x, gap.y, inner)
 				at = maxf(at, gap.y)
 			if at < length:
 				_strip(surfaces, paint, piece, at, length, inner - LINE * 0.5, inner + LINE * 0.5, Y_PAINT)
-			# Across each slip road's mouth the edge line goes on dashed.
-			for gap: Vector2 in _slip_mouths(piece, signf(edge)):
-				var dash := gap.x
-				while dash < gap.y:
-					var dash_end := minf(dash + DASH / TILE, gap.y)
-					_strip(surfaces, paint, piece, dash, dash_end, inner - LINE * 0.5, inner + LINE * 0.5, Y_PAINT)
-					dash += (DASH + GAP) / TILE
 		if piece["kind"] == "curve":
 			# Kerbs on the outside of the bend: left of a right turn, right of a left one.
 			var out := -signf(piece["angle"])
@@ -359,12 +343,7 @@ func _build_track() -> void:
 		_strip(surfaces, paint, piece, from, from + LINE / TILE, -half + 0.1, half - 0.1, Y_PAINT)
 		var lanes := track.lanes[i]
 		for k in range(1, lanes):
-			var offset := _lane_offset(k, lanes)
-			var at := from + 0.2 / TILE
-			while at < to - 0.2 / TILE:
-				var dash_end := minf(at + DASH / TILE, to - 0.2 / TILE)
-				_strip(surfaces, paint, piece, at, dash_end, offset - LINE * 0.5, offset + LINE * 0.5, Y_PAINT)
-				at += (DASH + GAP) / TILE
+			_dashed_strip(surfaces, paint, piece, from + 0.2 / TILE, to - 0.2 / TILE, _lane_offset(k, lanes))
 		_add_pick_body(root, i)
 	# The start line: two rows of black and white squares across the road.
 	var start := track.space_span(0)
@@ -434,8 +413,19 @@ func _build_pit(root: Node3D, surfaces: Dictionary, mats: Dictionary) -> void:
 					_strip(surfaces, mats["paint"], piece, t0, t1, minf(w0, w0 + o * 0.08), maxf(w0, w0 + o * 0.08), Y_PAINT)
 		_add_pick_body(root, index, centre, PIT_WIDTH)
 	# Slip roads joining it to the road: over the space before the entry and the one after the exit.
-	for end in [[track.pit["from"] - 1, true], [track.pit["from"] + codes.length(), false]]:
-		_slip_road(surfaces, mats, end[0], road_edge, centre - side * half, centre + side * half, end[1])
+	for into_pit in [true, false]:
+		_slip_road(surfaces, mats, track.slip_space(into_pit), road_edge, centre - side * half, centre + side * half,
+			into_pit)
+
+
+## A dashed line painted along `piece` from `a` to `b` (map units), centred `offset` right of
+## the road's centre.
+func _dashed_strip(surfaces: Dictionary, material: Material, piece: Dictionary, a: float, b: float,
+		offset: float) -> void:
+	var at := a
+	while at < b:
+		_strip(surfaces, material, piece, at, minf(at + DASH / TILE, b), offset - LINE * 0.5, offset + LINE * 0.5, Y_PAINT)
+		at += (DASH + GAP) / TILE
 
 
 ## Where along `piece` slip roads join the road on side `side` (1 right, -1 left): the stretches
@@ -445,15 +435,14 @@ func _slip_mouths(piece: Dictionary, side: float) -> Array[Vector2]:
 	var mouths: Array[Vector2] = []
 	if not track.has_pit() or signf(track.pit["side"]) != side:
 		return mouths
-	var ends := [[track.pit["from"] - 1, true], [track.pit["from"] + track.pit_length(), false]]
-	for end: Array in ends:
-		var span := track.space_span(end[0])
+	for into_pit: bool in [true, false]:
+		var span := track.space_span(track.slip_space(into_pit))
 		if span["piece"]["first"] != piece["first"]:
 			continue
 		var a: float = span["from"]
 		var b: float = span["to"]
 		var mouth := (b - a) * SLIP_MOUTH
-		mouths.append(Vector2(a, a + mouth) if end[1] else Vector2(b - mouth, b))
+		mouths.append(Vector2(a, a + mouth) if into_pit else Vector2(b - mouth, b))
 	mouths.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.x < y.x)
 	return mouths
 
@@ -671,6 +660,4 @@ func _build_props() -> void:
 ## Gives every grandstand a noisy, temporary burst of cheering.
 func audience_cheer(duration := 0.9, intensity := 1.0) -> void:
 	for grandstand: Node3D in props_by_type.get("grandstand", []):
-		for fan in grandstand.get_children():
-			if fan is Motion:
-				fan.excite(duration, intensity)
+		(grandstand.get_node("Crowd") as GrandstandProp.Crowd).excite(duration, intensity)

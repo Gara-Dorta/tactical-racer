@@ -14,8 +14,6 @@ var phase := -1.0
 
 var _time := 0.0
 var _base := Vector3.ZERO
-var _excited_time := 0.0
-var _excited_intensity := 0.0
 
 
 static func make(p_kind: Kind, p_amplitude: float, p_speed: float) -> Motion:
@@ -32,18 +30,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_excited_time = maxf(_excited_time - delta, 0.0)
-	if _excited_time <= 0.0:
-		_excited_intensity = 0.0
-	var multiplier := 1.0 + 1.4 * _excited_intensity
-	_time += delta * speed * multiplier
-	var current_amplitude := amplitude * multiplier
+	_time += delta * speed
 	match kind:
 		Kind.SWING_Z:
-			rotation.z = sin(_time) * current_amplitude
+			rotation.z = sin(_time) * amplitude
 		Kind.BOB:
-			position.y = _base.y + sin(_time) * current_amplitude
-			rotation.z = sin(_time * 0.7) * current_amplitude
+			position.y = _base.y + sin(_time) * amplitude
+			rotation.z = sin(_time * 0.7) * amplitude
 		Kind.SPIN_Y:
 			rotation.y = _time
 		Kind.ROLL_X:
@@ -57,8 +50,3 @@ func _process(delta: float) -> void:
 			position = _base + Vector3(0, 0, t * amplitude)
 			var grow := lerpf(0.3, 1.4, t) * (1.0 if t < 0.8 else (1.0 - t) / 0.2)
 			scale = Vector3.ONE * maxf(grow, 0.001)
-
-
-func excite(duration := 0.9, intensity := 1.0) -> void:
-	_excited_time = maxf(_excited_time, duration)
-	_excited_intensity = maxf(_excited_intensity, intensity)

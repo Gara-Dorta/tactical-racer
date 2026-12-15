@@ -86,14 +86,11 @@ func begin(p_session: RaceSession) -> void:
 	for box in Track.PIT_BOXES:
 		box_colors.append([])
 	for i in seats:
-		box_colors[players[i].pit_box].append(session.config.seats[i]["color"])
+		box_colors[players[i].pit_box].append(cars[i].team_color)
 	board.paint_pit_garages(box_colors)
 	board.card_piles.show_piles(session.state.draw_pile.size(), session.state.discard_pile)
 	board.card_piles.show_spin_piles(session.state.spin_pile.size(), session.state.spin_discard)
-	var colors: Array[Color] = []
-	for seat: Dictionary in session.config.seats:
-		colors.append(seat["color"])
-	hud.minimap.show_race(board, cars, colors)
+	hud.minimap.show_race(board, cars)
 	hud.set_fuel_capacity(session.config.start_fuel)
 	hud.show_game()
 	focus_changed.emit(cars[session.state.current])
@@ -155,13 +152,19 @@ func _cars_shown_on(progress: int, ignore: int) -> Array[int]:
 
 ## The car arrives on the space after `progress`: it takes the first lane nobody else is in.
 func _arrive(player: int, progress: int) -> void:
-	var taken := {}
-	for i in _cars_shown_on(progress, player):
-		taken[_lane[i]] = true
+	var taken := _taken_lanes(progress, player)
 	_lane[player] = 0
 	while taken.has(_lane[player]):
 		_lane[player] += 1
 	_at[player] = progress
+
+
+## The lanes (keys) of the cars shown on the space after `progress`, leaving out `ignore`.
+func _taken_lanes(progress: int, ignore: int) -> Dictionary:
+	var taken := {}
+	for i in _cars_shown_on(progress, ignore):
+		taken[_lane[i]] = true
+	return taken
 
 
 func _play() -> void:
@@ -297,9 +300,9 @@ func _show(event: Dictionary) -> void:
 			refresh_view(false)
 		"car_moved":
 			board.clear_options()
-			var from_lap: float = float(event["from"]) / float(board.track.size())
-			var to_lap: float = float(event["to"]) / float(board.track.size())
-			if to_lap > from_lap:
+			# The crowd cheers a car across the line.
+			var spaces := board.track.size()
+			if floori(float(event["to"]) / spaces) > floori(float(event["from"]) / spaces):
 				board.audience_cheer()
 			await _animate_move(event["player"], event["from"], event["to"], event["costs"], event.get("pit", []))
 		"player_stranded":
@@ -411,9 +414,7 @@ func _clear_spot(player: int, progress: int) -> Vector3:
 	if progress <= 0:
 		return car_spot(player, progress)
 	var lanes := session.track.lanes_at(progress)
-	var taken := {}
-	for i in _cars_shown_on(progress, player):
-		taken[_lane[i]] = true
+	var taken := _taken_lanes(progress, player)
 	var lane := mini(_lane[player], lanes - 1)
 	var best := lane
 	for l in lanes:

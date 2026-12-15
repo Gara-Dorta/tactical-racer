@@ -132,7 +132,7 @@ func _reset_options() -> void:
 
 
 func _set_laps(value: int) -> void:
-	laps.select(clampi(value, 1, 5) - 1)
+	laps.select(clampi(value, 1, RaceConfig.MAX_LAPS) - 1)
 
 
 func _set_fuel(value: int) -> void:
@@ -176,7 +176,7 @@ func _build_circuit_page() -> VBoxContainer:
 func _build_options_page() -> VBoxContainer:
 	var box := UiKit.vbox(12)
 	laps = UiKit.option(160)
-	for value in range(1, 6):
+	for value in range(1, RaceConfig.MAX_LAPS + 1):
 		laps.add_item(str(value), value)
 	laps.item_selected.connect(func(_index: int) -> void: _refresh_summary())
 	box.add_child(UiKit.field("Laps", laps))

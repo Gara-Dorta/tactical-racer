@@ -103,8 +103,7 @@ func show_game_over(text: String, rows: Array[Dictionary] = []) -> void:
 		_results.add_child(UiKit.label(row["status"], &"Small"))
 	_results.visible = not rows.is_empty()
 	_over.visible = true
-	_roll_button.disabled = true
-	_die.clickable = false
+	_set_can_roll(false)
 
 
 ## can_act: the current player is a local human and nothing is animating.
@@ -142,8 +141,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 			status += " · " + tr("cards: %d") % other.cards.size()
 		var driver := session.driver_name(i) + (" " + tr("(bot)") if session.is_bot(i) else "")
 		_standings.add_child(_player_row(other.color, driver, status, i == state.current))
-	_roll_button.disabled = not (can_act and state.phase == GameState.Phase.ROLL)
-	_die.clickable = not _roll_button.disabled
+	_set_can_roll(can_act and state.phase == GameState.Phase.ROLL)
 	_pit_button.visible = state.can_select_pit()
 	_pit_button.disabled = not can_act
 	_pit_button.button_pressed = p.pit_wanted
@@ -152,7 +150,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	show_bonus(state.power_bonus + state.card_bonus)
 	if state.phase == GameState.Phase.MOVE:
 		_die.show_value(state.dice)
-	if state.phase == GameState.Phase.ROLL:
+	elif state.phase == GameState.Phase.ROLL:
 		hide_check()
 	_turn_message = _turn_text(state, human, current_name)
 	_message.text = _turn_message
@@ -233,8 +231,7 @@ func animate_draw_card(value: int, from: Vector2, from_scale: float) -> void:
 
 ## Tosses the die: it tumbles in and settles on `value`.
 func animate_roll(value: int) -> void:
-	_roll_button.disabled = true
-	_die.clickable = false
+	_set_can_roll(false)
 	hand.lock()
 	show_bonus(0)
 	hide_check()
@@ -255,12 +252,14 @@ func animate_check(value: int, off_track: bool) -> void:
 	tween.tween_property(_check_box, "scale", Vector2.ONE * 1.35, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_check_box, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	if off_track:
-		var shake := _check_box.create_tween()
-		var x := _check_box.position.x
-		for i in 6:
-			shake.tween_property(_check_box, "position:x", x + (6.0 if i % 2 == 0 else -6.0), 0.04)
-		shake.tween_property(_check_box, "position:x", x, 0.04)
+		CardFx.shake(_check_box, "position:x", _check_box.position.x, 6.0, 6, 0.04)
 	await tween.finished
+
+
+## Whether the roll button and the die can be clicked.
+func _set_can_roll(on: bool) -> void:
+	_roll_button.disabled = not on
+	_die.clickable = on
 
 
 func hide_check() -> void:

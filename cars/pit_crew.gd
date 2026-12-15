@@ -41,7 +41,10 @@ var _floor: float
 static func service(car: CarView, garage: Node3D) -> void:
 	var crew := PitCrew.new()
 	car.get_parent().add_child(crew)
+	# Cleared away with the car (a restart or a load mid-stop), its tweens with it.
+	car.tree_exiting.connect(crew.queue_free)
 	await crew._service(car, garage)
+	car.tree_exiting.disconnect(crew.queue_free)
 	crew.queue_free()
 
 
@@ -114,14 +117,14 @@ func _service(car: CarView, garage: Node3D) -> void:
 	timeline.tween_interval(JACK_AT)
 	timeline.tween_callback(func() -> void:
 		car.jack(true, PACE)
-		CarView.pop_word(get_parent(), car.global_position + Vector3.UP * 1.1, tr("Chop chop!"), Palette.WHITE, 0.0, 30))
+		MeshKit.pop_word(get_parent(), car.global_position + Vector3.UP * 1.1, tr("Chop chop!"), Palette.WHITE, 0.0, 30))
 	timeline.tween_interval(CHEER_AT - JACK_AT)
 	timeline.tween_callback(func() -> void:
 		car.jack(false, PACE)
 		car.say(tr("New tyres!"), Palette.SUN)
 		sign_disc.material_override = MeshKit.mat(LOLLY_GO)
 		lolly.cheer()
-		CarView.pop_word(get_parent(), lolly.global_position + Vector3.UP * 0.7, tr("Go go go!"), LOLLY_GO, 0.15, 30))
+		MeshKit.pop_word(get_parent(), lolly.global_position + Vector3.UP * 0.7, tr("Go go go!"), LOLLY_GO, 0.15, 30))
 	timeline.tween_interval(0.45)
 	timeline.tween_callback(func() -> void: _send_home(lolly, door, false))
 	timeline.tween_interval(SHUT_AT - CHEER_AT - 0.45)
@@ -130,7 +133,7 @@ func _service(car: CarView, garage: Node3D) -> void:
 
 
 ## A tween on `node` that plays PACE times slower.
-func _tween(node: Node) -> Tween:
+static func _tween(node: Node) -> Tween:
 	return node.create_tween().set_speed_scale(1.0 / PACE)
 
 
@@ -152,9 +155,10 @@ func _change_tyre(mechanic: Mechanic, wheel: int, door: Vector3, delay: float, h
 	var stand := _wheel_stand(wheel)
 	var leap := not _is_near(wheel)
 	_send_out(mechanic, door, stand, delay, leap)
-	var arrive := delay + 0.15 + RUN_TIME
+	# Starts on the wheel once it is there and the car is up.
+	var start := maxf(delay + 0.15 + RUN_TIME, JACK_AT + 0.05)
 	var tween := _tween(mechanic)
-	tween.tween_interval(maxf(arrive, JACK_AT + 0.05))
+	tween.tween_interval(start)
 	tween.tween_callback(func() -> void:
 		mechanic.face(_car.wheel_transform(wheel).origin)
 		mechanic.lean_in()
@@ -165,7 +169,7 @@ func _change_tyre(mechanic: Mechanic, wheel: int, door: Vector3, delay: float, h
 		mechanic.drop_tyre()
 		mechanic.lean_in()
 		_car.set_wheel_on(wheel, true, PACE))
-	tween.tween_interval(maxf(CHEER_AT - (maxf(arrive, JACK_AT + 0.05) + 0.28), 0.05) + randf_range(0.0, 0.1))
+	tween.tween_interval(maxf(CHEER_AT - (start + 0.28), 0.05) + randf_range(0.0, 0.1))
 	tween.tween_callback(mechanic.cheer)
 	tween.tween_interval(0.4)
 	tween.tween_callback(func() -> void: _send_home(mechanic, door, leap))
@@ -213,12 +217,12 @@ func _fling(i: int, by: Mechanic, high: bool) -> void:
 		, 0.0, 1.0, air)
 	if high:
 		tween.tween_callback(func() -> void:
-			CarView.pop_word(get_parent(), land + Vector3.UP * 0.4, tr("Boing!"), Palette.SUN, 0.0, 30))
+			MeshKit.pop_word(get_parent(), land + Vector3.UP * 0.4, tr("Boing!"), Palette.SUN, 0.0, 30))
 	# Lands upright and bounces on, rolling away from the car, smaller each time.
 	var roll := land + _outward * 0.9
 	tween.tween_method(func(u: float) -> void:
 		tyre.global_position = land.lerp(roll, u) + Vector3.UP * absf(sin(PI * 2.0 * u)) * 0.3 * (1.0 - u)
-		tyre.rotation = Vector3(-u * TAU * 2.0, atan2(-_outward.x, -_outward.z), 0.0)
+		tyre.rotation = Vector3(-u * TAU * 2.0, MeshKit.yaw_of(_outward), 0.0)
 		, 0.0, 1.0, 0.55)
 	tween.tween_property(tyre, "scale", Vector3.ZERO, 0.2).set_ease(Tween.EASE_IN)
 	tween.tween_callback(tyre.queue_free)
@@ -278,7 +282,7 @@ class Mechanic:
 	func face(point: Vector3) -> void:
 		var d := point - global_position
 		if Vector2(d.x, d.z).length() > 0.01:
-			rotation.y = atan2(-d.x, -d.z)
+			rotation.y = MeshKit.yaw_of(d)
 
 	## On a hop from `a` to `b`, `u` of the way: a run along the ground when `height` is 0, else
 	## a leap that high with a somersault.
@@ -288,7 +292,7 @@ class Mechanic:
 
 	## Bends forward to the wheel with a quick squash, like a wheel gun's rattle.
 	func lean_in() -> void:
-		var tween := create_tween().set_speed_scale(1.0 / PACE)
+		var tween := PitCrew._tween(self)
 		tween.tween_property(_body, "rotation:x", -0.35, 0.06)
 		tween.tween_property(_body, "scale", Vector3(1.15, 0.85, 1.15), 0.05)
 		tween.tween_property(_body, "scale", Vector3.ONE, 0.1).set_trans(Tween.TRANS_BACK)
@@ -296,14 +300,14 @@ class Mechanic:
 
 	## A jump for joy, arms up.
 	func cheer() -> void:
-		var tween := create_tween().set_speed_scale(1.0 / PACE)
+		var tween := PitCrew._tween(self)
 		tween.tween_property(_hands, "position:y", 0.42, 0.1)
 		tween.parallel().tween_property(_body, "position:y", 0.22, 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 		tween.tween_property(_body, "position:y", 0.0, 0.14).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tween.tween_property(_hands, "position:y", 0.2, 0.1)
 
 	func say_later(text: String, delay: float) -> void:
-		CarView.pop_word(get_parent(), global_position + Vector3.UP * 0.6, text, Palette.WHITE, delay, 26)
+		MeshKit.pop_word(get_parent(), global_position + Vector3.UP * 0.6, text, Palette.WHITE, delay, 26)
 
 	## Waddles while it moves along the ground.
 	func _process(delta: float) -> void:

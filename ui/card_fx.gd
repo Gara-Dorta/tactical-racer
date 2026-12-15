@@ -1,7 +1,7 @@
 class_name CardFx
 extends RefCounted
 ## Small effects for the bonus cards: DiceMeter (progress towards the next card or spin), Burst (sun
-## rays and sparks behind a card being revealed) and thump().
+## rays and sparks behind a card being revealed), thump() and shake().
 
 
 ## A little squash when a card lands: `node` (a Control or a Node3D) is scaled to `squash` and
@@ -12,6 +12,16 @@ static func thump(node: Node, squash: Variant) -> void:
 	tween.tween_property(node, "scale", Vector2.ONE if squash is Vector2 else Vector3.ONE, 0.16) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await tween.finished
+
+
+## A shake: `node`'s `property` swings `amount` either side of `rest`, `swings` times, `step`
+## seconds a swing, and settles back on `rest`.
+static func shake(node: Node, property: NodePath, rest: float, amount: float, swings: int, step: float) -> Tween:
+	var tween := node.create_tween()
+	for k in swings:
+		tween.tween_property(node, property, rest + (amount if k % 2 == 0 else -amount), step)
+	tween.tween_property(node, property, rest, step)
+	return tween
 
 
 ## A row of `period` little dice showing `face`: one lights up for each six towards the next

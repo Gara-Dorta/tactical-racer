@@ -177,11 +177,7 @@ func animate_reshuffle(count: int) -> void:
 	deck_count = count
 	discard.clear()
 	_rebuild()
-	var shake := create_tween()
-	for k in 5:
-		shake.tween_property(_deck_root, "rotation:y", 0.12 * (1 if k % 2 == 0 else -1), 0.06)
-	shake.tween_property(_deck_root, "rotation:y", 0.0, 0.06)
-	await shake.finished
+	await CardFx.shake(_deck_root, "rotation:y", 0.0, 0.12, 5, 0.06).finished
 
 
 ## Where `node` is on screen (canvas units) and how big a CardView must be scaled to match a

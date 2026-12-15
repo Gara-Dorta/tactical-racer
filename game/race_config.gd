@@ -8,6 +8,8 @@ const CONTROLLER_LOCAL_HUMAN := "local_human"
 const CONTROLLER_BOT := "bot"
 
 const MAX_SEATS := 8
+## Most laps the setup screen offers.
+const MAX_LAPS := 5
 const DEFAULT_START_FUEL := 230
 const START_FUEL_OPTIONS := [260, DEFAULT_START_FUEL, 200]
 ## Car paint and helmet pairs a driver can pick from.
