@@ -36,9 +36,9 @@ static func billboard_label(text: String, font_size: int, color: Color, priority
 	label.no_depth_test = true
 	label.fixed_size = true
 	label.pixel_size = 0.0015
-	label.font = UiTheme.TITLE_FONT
+	label.font = UiTheme.LABEL_FONT
 	label.font_size = font_size
-	label.outline_size = roundi(font_size * 0.4)
+	label.outline_size = roundi(font_size * 0.2)
 	label.render_priority = priority
 	label.outline_render_priority = priority - 1
 	label.modulate = color

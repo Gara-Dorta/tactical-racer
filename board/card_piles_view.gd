@@ -304,7 +304,7 @@ func _spin_dressing(value: int, face_up: bool) -> Node3D:
 	if face_up:
 		MeshKit.box(under, size - Vector3(0.08, 0, 0.08), Vector3(0, 0.003, 0), Palette.SQUARE_BLUE, 0.6)
 		MeshKit.box(under, size - Vector3(0.2, -0.002, 0.2), Vector3(0, 0.005, 0), Palette.PAPER, 0.6)
-		under.add_child(_flat_label("-%d" % value if value > 0 else "0", 0.004, 18,
+		under.add_child(_flat_label("-%d" % value if value > 0 else "0", 0.004, 4,
 			Palette.SQUARE_BLUE.lightened(0.2)))
 	else:
 		MeshKit.box(under, size - Vector3(0.04, 0, 0.04), Vector3(0, 0.003, 0), Palette.SQUARE_BLUE, 0.6)
@@ -324,7 +324,7 @@ static func _make_mesh(size: Vector2) -> BoxMesh:
 func _flat_label(text: String, pixel_size: float, outline: int, color: Color) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
-	label.font = UiTheme.TITLE_FONT
+	label.font = UiTheme.LABEL_FONT
 	label.font_size = 96
 	label.pixel_size = pixel_size
 	label.outline_size = outline
@@ -344,7 +344,7 @@ func _dressing(value: int, face_up: bool) -> Node3D:
 		MeshKit.box(under, Vector3(CARD.x - 0.12, 0.006, CARD.y - 0.12), Vector3(0, 0.003, 0), accent, 0.6)
 		MeshKit.box(under, Vector3(CARD.x - 0.28, 0.008, CARD.y - 0.28), Vector3(0, 0.005, 0),
 			Palette.PAPER.lerp(accent, CardView.FACE_TINT), 0.6)
-		under.add_child(_flat_label("+%d" % value, 0.006, 22, accent.lightened(0.15)))
+		under.add_child(_flat_label("+%d" % value, 0.006, 5, accent.lightened(0.15)))
 	else:
 		# Red back, white frame, a chequered flag in the middle.
 		MeshKit.box(under, Vector3(CARD.x - 0.06, 0.006, CARD.y - 0.06), Vector3(0, 0.003, 0), Palette.KERB_RED, 0.6)

@@ -7,6 +7,9 @@ extends RefCounted
 
 const THEME := preload("res://ui/theme.tres")
 const TITLE_FONT := preload("res://assets/fonts/LilitaOne-Regular.ttf")
+## TITLE_FONT for text in the 3D world, drawn as a signed distance field so it stays crisp however
+## much the camera shrinks it (plain glyphs alias when shrunk, and mipmaps blur them).
+static var LABEL_FONT: FontFile = _distance_field(TITLE_FONT)
 ## Widest a tooltip grows before its text wraps.
 const TOOLTIP_MAX_WIDTH := 360.0
 
@@ -26,3 +29,13 @@ static func _wrap_tooltip(node: Node) -> void:
 	if width > TOOLTIP_MAX_WIDTH:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size.x = TOOLTIP_MAX_WIDTH
+
+
+static func _distance_field(font: FontFile) -> FontFile:
+	var copy: FontFile = font.duplicate()
+	copy.multichannel_signed_distance_field = true
+	# The field has to reach past the widest outline (labels use up to a fifth of their font size),
+	# or the outline is cut off.
+	copy.msdf_size = 48
+	copy.msdf_pixel_range = 24
+	return copy

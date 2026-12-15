@@ -56,11 +56,11 @@ class DiceMeter extends Control:
 			draw_style_box(_on if on else _off, rect)
 			var pip := Palette.DICE_PIP if on else Color(Palette.INK, 0.3)
 			if face == 1:
-				draw_circle(rect.get_center(), 3.6, pip, true, -1.0, true)
+				draw_circle(rect.get_center(), 3.6, pip)
 				continue
 			for col in 2:
 				for row in 3:
-					draw_circle(rect.position + Vector2(8 + col * 10, 6.5 + row * 6.5), 2.3, pip, true, -1.0, true)
+					draw_circle(rect.position + Vector2(8 + col * 10, 6.5 + row * 6.5), 2.3, pip)
 
 
 ## Rays turning behind a card, with sparks flying out; animate `progress` from 0 to 1.
