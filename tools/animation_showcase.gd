@@ -22,7 +22,7 @@ const DEMOS := [
 	["Overtake: barrel roll", "The passing car hops and rolls with nitro flames; the passed car rocks and complains", "_demo_barrel_roll"],
 	["Overtake: spin", "A pirouette while it keeps rolling forward", "_demo_trick_spin"],
 	["Overtake: wheelie", "Front wheels up, then a bouncy landing", "_demo_wheelie"],
-	["Spin (spin card)", "A card hops from the spin deck to its discard pile, then the car twirls twice and backs up", "_demo_spin_card"],
+	["Spin (spin card)", "A card hops from the spin deck to its discard pile, then the car fishtails forward, overcorrects into a spin that carries it on, and slides back three squares still spinning", "_demo_spin_card"],
 	["Off-track check: safe", "After a six a second, smaller die is tossed beside the first and turns green: \"Safe\"", "_demo_check_safe"],
 	["Off track", "The check die lands on 1, turns red and shakes; \"Crash!\" and the car spins onto the verge in smoke", "_demo_off_track"],
 	["Back on track", "\"Back on track!\" over the car; the die hops in place, showing the held six", "_demo_back_on_track"],
@@ -186,10 +186,9 @@ func _demo_spin_card() -> void:
 	await _frames(40)
 	await race.board.card_piles.draw_spin(3)
 	await _frames(30)
-	_look_at(BASE - 2, 8.0)
+	_look_at(BASE, 10.0)
 	await _frames(40)
-	cars[0].spin_out()
-	await presenter._animate_shift(0, BASE, BASE - 3)
+	await presenter._animate_spin(0, BASE, BASE - 3)
 	await _frames(int(PAUSE * 60))
 
 

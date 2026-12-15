@@ -272,11 +272,7 @@ func _show(event: Dictionary) -> void:
 			var spinner: int = event["player"]
 			hud.set_message(tr("%s spins and goes back %d squares") % [session.driver_name(spinner), event["card"]])
 			await board.card_piles.draw_spin(event["card"])
-			cars[spinner].spin_out()
-			if event["to"] != event["from"]:
-				await _animate_shift(spinner, event["from"], event["to"])
-			else:
-				await get_tree().create_timer(0.9, false).timeout
+			await _animate_spin(spinner, event["from"], event["to"])
 		"player_finished":
 			var done: int = event["player"]
 			board.audience_cheer(1.35, 2.5)
@@ -386,6 +382,46 @@ func _show_move_options() -> void:
 		options.append({"square": posmod(to, session.track.size()), "steps": option["steps"],
 			"cost": option["cost"], "pit": option["pit"].back()})
 	board.show_options(options, state.current_player().color)
+
+
+## A spin card: the car fishtails forward, spins out and slides back from `from` to `to`.
+func _animate_spin(player: int, from: int, to: int) -> void:
+	if _in_pit[player] or _off_road[player] or from - to > 12:
+		cars[player].spin_out()
+		if to != from:
+			await _animate_shift(player, from, to)
+		else:
+			await get_tree().create_timer(0.9, false).timeout
+		return
+	# Through the lane it is in where that is free, round the cars standing on the squares.
+	var ahead: Array[Vector3] = [_clear_spot(player, from + 1), _clear_spot(player, from + 2)]
+	var passing: Array[Vector3] = []
+	for progress in range(to + 1, from):
+		passing.append(_clear_spot(player, progress))
+	_arrive(player, to)
+	var road: Array[Vector3] = [car_spot(player, to)]
+	road.append_array(passing)
+	var here := road.size()
+	road.append(cars[player].position)
+	road.append_array(ahead)
+	await cars[player].spin_back(road, here, board.travel_direction(to), board.travel_direction(from + 2))
+
+
+## Where `player`'s car can pass over the space after `progress` without driving through the
+## cars on it: its own lane if that is free, else the nearest free one.
+func _clear_spot(player: int, progress: int) -> Vector3:
+	if progress <= 0:
+		return car_spot(player, progress)
+	var lanes := session.track.lanes_at(progress)
+	var taken := {}
+	for i in _cars_shown_on(progress, player):
+		taken[_lane[i]] = true
+	var lane := mini(_lane[player], lanes - 1)
+	var best := lane
+	for l in lanes:
+		if not taken.has(l) and (taken.has(best) or absi(l - lane) < absi(best - lane)):
+			best = l
+	return board.lane_position(progress, best, lanes)
 
 
 ## A console move: drives square by square (backing up for negative moves), burning no petrol.

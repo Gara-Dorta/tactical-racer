@@ -345,6 +345,157 @@ func spin_out(time := 0.9, yelp := true) -> void:
 	await _run_trick(_twirl.bind(2.0, time, Tween.EASE_OUT))
 
 
+## A spin card, in one continuous motion. `road` runs forward along the track: the squares the
+## car slides back over (road[0] is where it stops), then where it stands now (road[here]) and
+## the next two squares. `back_facing` and `far_facing` are the road's heading at its two ends.
+## The car pulls away fishtailing harder and harder, overcorrects, and the tail swings round into
+## a spin that carries it on to halfway across the second square ahead; there its momentum runs
+## out and, still spinning, it slides back down the road to road[0], stopping facing forward.
+func spin_back(road: Array[Vector3], here: int, back_facing: Vector3, far_facing: Vector3) -> void:
+	_tricking = true
+	var curve := Curve3D.new()
+	curve.bake_interval = 0.05
+	for i in road.size():
+		var handle: Vector3
+		if i == 0:
+			handle = back_facing.normalized() * road[0].distance_to(road[1]) / 3.0
+		elif i == road.size() - 1:
+			handle = far_facing.normalized() * road[i].distance_to(road[i - 1]) / 3.0
+		else:
+			handle = (road[i + 1] - road[i - 1]) / 6.0
+		curve.add_point(road[i], -handle, handle)
+	var length := curve.get_baked_length()
+	var start := curve.get_closest_offset(road[here])
+	var apex := lerpf(curve.get_closest_offset(road[here + 1]), length, 0.5)
+	var spin := SpinOut.new()
+	spin.curve = curve
+	spin.length = length
+	spin.start = start
+	spin.apex = apex
+	spin.t1 = 0.75 + (apex - start) / 5.0
+	spin.t2 = 0.6 + apex / 4.5
+	spin.side = 1.0 if randf() < 0.5 else -1.0
+	spin.turns_angle = TAU * (2.0 + floorf(apex / 5.0))
+	# The yaw rate when the swerving hands over to the spin, so the spin picks up where it left off.
+	var t_s := SpinOut.SWERVE_END * spin.t1
+	var handover := spin.swerve_amp(SpinOut.SWERVE_END) * TAU * SpinOut.SWERVE_FREQ / spin.t1
+	spin.c0 = clampf(handover * (spin.t1 + spin.t2 - t_s) / spin.turns_angle, 0.0, 2.4)
+	spin.c1 = 12.0 * (1.0 - spin.c0 / 3.0)
+	spin.pos = position
+	spin.rear = to_global(Vector3(0, 0, REAR_AXLE))
+	var cues := create_tween()
+	cues.tween_interval(0.3 * spin.t1)
+	cues.tween_callback(func() -> void: say([tr("Whoa!"), tr("Oops!")].pick_random(), Palette.WHITE))
+	cues.tween_interval(t_s - 0.3 * spin.t1)
+	cues.tween_callback(func() -> void:
+		say(tr("Aaah!"), Palette.WHITE)
+		_kick(Vector2(0.0, -spin.side * 2.5))
+		for i in 4:
+			_dust(global_position + Vector3(randf_range(-0.35, 0.35), 0.1, randf_range(-0.35, 0.35)), 0.22, 0.7))
+	var tween := create_tween()
+	tween.tween_method(_spin_step.bind(spin), 0.0, spin.t1 + spin.t2, spin.t1 + spin.t2)
+	await tween.finished
+	cues.kill()
+	_accel = Vector2.ZERO
+	place(road[0], back_facing)
+	_tricking = false
+	_land()
+
+
+## A spin-out in progress (see spin_back): its timing and shape, and where the car got to.
+class SpinOut:
+	## Of the way to the apex: when the fishtailing turns into the spin, and how many swerves
+	## (left-right cycles) there are before it. 1.5 swerves: a small one, a bigger one back, a
+	## big one, and the overcorrection back the other way is the spin.
+	const SWERVE_END := 0.7
+	const SWERVE_FREQ := 1.5 / SWERVE_END
+	var curve: Curve3D
+	var length: float
+	var start: float
+	var apex: float
+	## Seconds out to the apex, and back from it.
+	var t1: float
+	var t2: float
+	## Which way the first swerve goes (the spin goes the other way).
+	var side: float
+	## How far it spins round in all (whole turns, so it ends facing forward).
+	var turns_angle: float
+	## Shape of the spin's yaw rate: c0 at the start, rising, then easing to a stop.
+	var c0: float
+	var c1: float
+	var t := 0.0
+	var pos: Vector3
+	var vel := Vector3.ZERO
+	var rear: Vector3
+	var skid := 0.0
+
+	func swerve_amp(a: float) -> float:
+		return lerpf(0.12, 0.6, a / SWERVE_END)
+
+	## Distance along the road at `time`: out to the apex (pulling away, then slowing as it
+	## slides), then back to the start of the road, quickly at first, then easing to a stop.
+	func distance(time: float) -> float:
+		if time < t1:
+			var u := time / t1
+			return start + (apex - start) * u * u * (3.0 - 2.0 * u)
+		var w := minf((time - t1) / t2, 1.0)
+		return apex * pow(1.0 - w, 3.0) * (1.0 + 3.0 * w)
+
+	## How far into the spin (0 to 1) at `time`, or -1 while still fishtailing.
+	func spin_part(time: float) -> float:
+		var t_s := SWERVE_END * t1
+		return -1.0 if time < t_s else minf((time - t_s) / (t1 + t2 - t_s), 1.0)
+
+	## Yaw away from the road's heading, and drift left of the lane (world units).
+	func yaw_and_drift(time: float) -> Vector2:
+		var tau := spin_part(time)
+		if tau < 0.0:
+			var a := time / t1
+			return Vector2(side * swerve_amp(a) * sin(TAU * SWERVE_FREQ * a),
+				side * 0.12 * a * sin(TAU * SWERVE_FREQ * a - 0.7))
+		var g := c0 * tau + (c1 - 2.0 * c0) * tau * tau / 2.0 + (c0 - 2.0 * c1) * pow(tau, 3.0) / 3.0 \
+			+ c1 * pow(tau, 4.0) / 4.0
+		var drift_in := side * 0.12 * SWERVE_END * sin(TAU * 1.5 - 0.7)
+		return Vector2(-side * turns_angle * g,
+			drift_in * (1.0 - tau) * (1.0 - tau) - side * 0.2 * sin(PI * tau) * (1.0 - tau))
+
+
+## One frame of a spin-out, `time` seconds in.
+func _spin_step(time: float, spin: SpinOut) -> void:
+	var d := spin.distance(time)
+	var heading := _tangent(spin.curve, d, spin.length)
+	var left := Vector3(heading.z, 0.0, -heading.x)
+	var yd := spin.yaw_and_drift(time)
+	var road_yaw := _yaw_of(heading)
+	# It pivots about its front wheels while fishtailing (the tail swings out), more and more
+	# about its middle as the spin takes over.
+	var tau := spin.spin_part(time)
+	var pivot := Vector3(0, 0, FRONT_AXLE * CAR_SCALE) * (1.0 if tau < 0.0 else 1.0 - tau)
+	position = spin.curve.sample_baked(d, true) + left * yd.y \
+		+ Basis(Vector3.UP, road_yaw) * pivot - Basis(Vector3.UP, road_yaw + yd.x) * pivot
+	rotation.y = road_yaw + yd.x
+	var dt := time - spin.t
+	if dt > 0.0001:
+		var vel := (position - spin.pos) / dt
+		var acc := (vel - spin.vel) / dt
+		spin.vel = vel
+		var forward := -transform.basis.z
+		_accel = _accel.lerp(Vector2(acc.dot(forward), acc.dot(transform.basis.x)).clamp(
+			Vector2(-40, -40), Vector2(40, 40)), 0.25)
+		for wheel in _wheels:
+			wheel.rotation.x -= (position - spin.pos).dot(forward) / WHEEL_RADIUS
+	spin.t = time
+	spin.pos = position
+	# Tyre smoke from the rear wheels as they scrub sideways.
+	var rear := to_global(Vector3(0, 0, REAR_AXLE))
+	spin.skid += rear.distance_to(spin.rear)
+	spin.rear = rear
+	if spin.skid > 0.22 and time > 0.25 * spin.t1:
+		spin.skid = 0.0
+		for x in [-TRACK_HALF, TRACK_HALF]:
+			_dust(to_global(Vector3(x, 0.05, REAR_AXLE)), 0.08, 0.55)
+
+
 ## Where wheel `i` (see WHEELS) is now, in world space, and its tyre's radius and width there.
 func wheel_transform(i: int) -> Transform3D:
 	return Transform3D(_wheels[i].global_basis.orthonormalized(), _wheels[i].global_position)
