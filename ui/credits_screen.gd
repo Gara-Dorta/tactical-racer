@@ -19,6 +19,9 @@ func _ready() -> void:
 	add_child(UiKit.label("Credits", &"Title", true))
 	_credit(UiKit.label("Created by", &"Small", true), "Gara Dorta")
 	_credit(UiKit.label("Based on the racing board game by", &"Small", true), "Gustavo Dorta Dorta")
+	var gap := Control.new()  # Sets the people apart from the licence and source lines.
+	gap.custom_minimum_size.y = 12
+	add_child(gap)
 	var licences := UiKit.paragraph("© 2026 Gara Dorta. The code is under the GNU GPL v3 and the assets made for the game under CC BY-NC-SA 4.0.")
 	licences.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(licences)
