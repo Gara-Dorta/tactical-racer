@@ -76,6 +76,11 @@ func _test_setup_menu(race: Race) -> void:
 	local.drivers.set_count(3)
 	local.laps.value = 2
 	local.fuel.value = 90
+	local._reset_options()
+	check(local.laps.value == local.maps[local.map_index].laps and local.fuel.value == RaceConfig.DEFAULT_START_FUEL,
+		"reset restores the race option defaults")
+	local.laps.value = 2
+	local.fuel.value = 90
 	local.drivers.seats[0]["name"] = "  "
 	local.drivers.next_livery(1)
 	var config := local.build_config()

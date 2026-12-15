@@ -8,6 +8,7 @@ const CONTROLLER_LOCAL_HUMAN := "local_human"
 const CONTROLLER_BOT := "bot"
 
 const MAX_SEATS := 8
+const DEFAULT_START_FUEL := 230
 ## Car paint and helmet pairs a driver can pick from.
 const LIVERIES := [
 	{"color": Color("ff5a4e"), "helmet": Color("ffd23f")},
@@ -27,7 +28,7 @@ const SAVE_PATH := "user://last_race.tres"
 
 @export_file("*.json") var map_path := "res://maps/volcano_bay.json"
 ## The ruleset's allowance: 230 cl.
-@export var start_fuel := 230
+@export var start_fuel := DEFAULT_START_FUEL
 ## 0 keeps the map's own lap count.
 @export var laps := 0
 ## One entry per seat: {"name", "color", "helmet", "controller"}.

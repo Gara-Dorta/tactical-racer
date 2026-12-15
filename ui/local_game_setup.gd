@@ -125,6 +125,12 @@ func _next() -> void:
 		show_step(step + 1 as Step)
 
 
+func _reset_options() -> void:
+	laps.value = maps[map_index].laps
+	fuel.value = RaceConfig.DEFAULT_START_FUEL
+	_refresh_summary()
+
+
 func _retranslate() -> void:
 	_retranslate_buttons()
 	laps.suffix = " " + tr("laps")
@@ -165,6 +171,7 @@ func _build_options_page() -> VBoxContainer:
 	box.add_child(UiKit.field("Laps", laps))
 	fuel = UiKit.spin(20, 400, 10, " cl")
 	box.add_child(UiKit.field("Starting petrol", fuel))
+	box.add_child(UiKit.button("Reset to defaults", _reset_options, 220))
 	box.add_child(UiKit.paragraph("Roll 1d6 and move up to that many squares. Each square costs the priciest "
 		+ "colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. "
 		+ "First across the line after the last lap wins."))

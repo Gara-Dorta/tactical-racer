@@ -550,6 +550,10 @@ msgstr "Vueltas"
 msgid "Starting petrol"
 msgstr "Gasolina inicial"
 
+#: ui/local_game_setup.gd:174
+msgid "Reset to defaults"
+msgstr "Restablecer valores predeterminados"
+
 #: ui/local_game_setup.gd:168
 msgid "Roll 1d6 and move up to that many squares. Each square costs the priciest colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. First across the line after the last lap wins."
 msgstr "Tira 1d6 y avanza hasta ese número de casillas. Cada casilla cuesta lo que el color más caro que hayas pisado en este movimiento: amarillo 0, rojo 1, azul 2 cl. Sin gasolina, fuera de la carrera. Gana el primero en cruzar la meta tras la última vuelta."
