@@ -33,7 +33,10 @@ func _init(p_board: BoardView, p_hud: Hud) -> void:
 	hud = p_hud
 
 
-## Builds the cars for a new session and starts listening to it.
+## Builds the cars for a new session and starts listening to it. A loaded race can be
+## anywhere, so this rebuilds from the state what the event handlers in _show() set up step by
+## step: _at, _lane, _off_road, _in_pit and where each car stands. A new per-car view state
+## needs both; tests/smoke_test.gd (_test_resume_view) checks that they agree.
 func begin(p_session: RaceSession) -> void:
 	clear()
 	session = p_session
@@ -155,6 +158,7 @@ func _play() -> void:
 	idle.emit()
 
 
+## Plays one event. Per-car view state set here must also be rebuilt from the state in begin().
 func _show(event: Dictionary) -> void:
 	var state := session.state
 	match event["type"]:
@@ -256,11 +260,10 @@ func _show(event: Dictionary) -> void:
 		"player_stranded":
 			var stranded: int = event["player"]
 			await _say(tr("%s is out of petrol!") % session.driver_name(stranded), 0.6)
-			# Pushed off the road, so it blocks nobody.
+			# Pushed onto the left verge, so it blocks nobody: where begin() puts it in a loaded race.
 			_off_road[stranded] = true
 			var at := _at[stranded]
-			cars[stranded].place(board.verge_position(at, -1.0 if _lane[stranded] == 0 else 1.0),
-				board.travel_direction(at))
+			cars[stranded].place(board.verge_position(at, -1.0), board.travel_direction(at))
 			await get_tree().create_timer(0.6, false).timeout
 		"player_blocked":
 			await _say(tr("%s is blocked by a full space and loses the turn") % session.driver_name(event["player"]), 1.4)

@@ -32,6 +32,7 @@ func _run() -> void:
 	await _test_console(race)
 	await _test_exit_menu(race)
 	await _test_save_load(race)
+	await _test_resume_view(race)
 	await _test_bot_race(race)
 	await _test_spanish(race)
 	print("smoke test: %d checks, %d failed" % [_checks, _failures])
@@ -342,6 +343,44 @@ func _test_save_load(race: Race) -> void:
 		and slots.load_button.disabled and not slots.confirm.visible, "confirming deletes the save")
 	slots.back_requested.emit()
 	check(title.load_button.disabled, "Load game is greyed out with no save")
+	_clear_saves(race.save_dir)
+
+
+## A loaded race shows every car where play left it. Live play builds the view event by event;
+## loading rebuilds it from the state (RacePresenter.begin). One car waits in the pit lane and
+## one off track, the states the rebuild has to restore beyond the plain road.
+func _test_resume_view(race: Race) -> void:
+	_clear_saves(race.save_dir)
+	var session := race.start_race(RaceConfig.local_hot_seat(3))
+	await _settle(race)
+	var state := session.state
+	check(state.track.has_pit(), "the default circuit has a pit lane")
+	# The current car drives up to the pit entry, asks to stop and turns into the pit lane.
+	var pitting := state.current
+	session.cheat({"type": "shift_car", "player": pitting,
+		"squares": state.pit_start_of(pitting) - 1 - state.players[pitting].progress})
+	await _settle(race)
+	race.input.toggle_pit()
+	session.forced_dice = [2]
+	race.input.roll()
+	await _settle(race)
+	race.input.move(1)
+	await _settle(race)
+	check(state.players[pitting].in_pit, "a car turns into the pit lane")
+	# The next car rolls a six and fails the check.
+	var sliding := state.current
+	session.forced_dice = [GameState.DICE_SIDES, GameState.OFF_TRACK_CHECK]
+	race.input.roll()
+	await _settle(race)
+	check(sliding != pitting and state.players[sliding].off_track, "a car goes off track")
+	var live: Array = race.presenter.cars.map(func(car: CarView) -> Vector3: return car.position)
+	check(race.save_game(0), "the race saves")
+	race.exit_menu.close()
+	check(race.load_game(0) != null, "and loads")
+	await _settle(race)
+	for i in live.size():
+		check(race.presenter.cars[i].position.distance_to(live[i]) < 0.05,
+			"a loaded race shows car %d where play left it" % (i + 1))
 	_clear_saves(race.save_dir)
 
 
