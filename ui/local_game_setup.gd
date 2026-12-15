@@ -22,8 +22,8 @@ var step: Step = Step.CIRCUIT
 var maps: Array[Track] = MapCatalog.all()
 var map_index := 0
 var drivers: DriversStep
-var laps: SpinBox
-var fuel: SpinBox
+var laps: OptionButton
+var fuel: OptionButton
 var next_button: Button
 
 var _tabs: Array[Button] = []
@@ -75,8 +75,8 @@ func _notification(what: int) -> void:
 ## Fills the steps from `config` (usually the last race's setup).
 func load_config(config: RaceConfig) -> void:
 	map_index = maxi(0, MapCatalog.index_of(config.map_path))
-	laps.value = config.laps if config.laps > 0 else maps[map_index].laps
-	fuel.value = config.start_fuel
+	_set_laps(config.laps if config.laps > 0 else maps[map_index].laps)
+	_set_fuel(config.start_fuel)
 	drivers.load_seats(config)
 	_refresh_map()
 	_retranslate()
@@ -86,8 +86,8 @@ func load_config(config: RaceConfig) -> void:
 func build_config() -> RaceConfig:
 	var config := RaceConfig.new()
 	config.map_path = maps[map_index].path
-	config.laps = int(laps.value)
-	config.start_fuel = int(fuel.value)
+	config.laps = laps.get_selected_id()
+	config.start_fuel = fuel.get_selected_id()
 	config.seats = drivers.racing_seats()
 	return config
 
@@ -95,7 +95,7 @@ func build_config() -> RaceConfig:
 ## Picks circuit `index`: the laps reset to its default and the scene shows it.
 func select_map(index: int) -> void:
 	map_index = index
-	laps.value = maps[index].laps
+	_set_laps(maps[index].laps)
 	_refresh_map()
 	map_selected.emit(maps[index].path)
 
@@ -126,14 +126,23 @@ func _next() -> void:
 
 
 func _reset_options() -> void:
-	laps.value = maps[map_index].laps
-	fuel.value = RaceConfig.DEFAULT_START_FUEL
+	_set_laps(maps[map_index].laps)
+	_set_fuel(RaceConfig.DEFAULT_START_FUEL)
 	_refresh_summary()
+
+
+func _set_laps(value: int) -> void:
+	laps.select(clampi(value, 1, 5) - 1)
+
+
+func _set_fuel(value: int) -> void:
+	var index := RaceConfig.START_FUEL_OPTIONS.find(value)
+	fuel.select(index if index >= 0 else RaceConfig.START_FUEL_OPTIONS.find(RaceConfig.DEFAULT_START_FUEL))
 
 
 func _retranslate() -> void:
 	_retranslate_buttons()
-	laps.suffix = " " + tr("laps")
+	_retranslate_fuel()
 	_refresh_map()
 	_refresh_summary()
 
@@ -166,10 +175,15 @@ func _build_circuit_page() -> VBoxContainer:
 
 func _build_options_page() -> VBoxContainer:
 	var box := UiKit.vbox(12)
-	laps = UiKit.spin(1, 9, 1)
-	laps.value_changed.connect(func(_v: float) -> void: _refresh_summary())
+	laps = UiKit.option(160)
+	for value in range(1, 6):
+		laps.add_item(str(value), value)
+	laps.item_selected.connect(func(_index: int) -> void: _refresh_summary())
 	box.add_child(UiKit.field("Laps", laps))
-	fuel = UiKit.spin(20, 400, 10, " cl")
+	fuel = UiKit.option(160)
+	for i in RaceConfig.START_FUEL_OPTIONS.size():
+		fuel.add_item("", RaceConfig.START_FUEL_OPTIONS[i])
+	fuel.item_selected.connect(func(_index: int) -> void: _refresh_summary())
 	box.add_child(UiKit.field("Starting petrol", fuel))
 	box.add_child(UiKit.button("Reset to defaults", _reset_options, 220))
 	box.add_child(UiKit.paragraph("Roll 1d6 and move up to that many squares. Each square costs the priciest "
@@ -206,4 +220,10 @@ func _refresh_summary() -> void:
 	var names := []
 	for seat in drivers.racing_seats():
 		names.append(tr(seat["name"]) + (" " + tr("(bot)") if seat["controller"] == RaceConfig.CONTROLLER_BOT else ""))
-	_summary.text = tr("%s, %d laps.") % [tr(maps[map_index].name), int(laps.value)] + "\n" + ", ".join(names) + "."
+	_summary.text = tr("%s, %d laps.") % [tr(maps[map_index].name), laps.get_selected_id()] + "\n" + ", ".join(names) + "."
+
+
+func _retranslate_fuel() -> void:
+	var labels := ["Easy", "Default", "Hard"]
+	for i in RaceConfig.START_FUEL_OPTIONS.size():
+		fuel.set_item_text(i, tr(labels[i]) + " (%d cl)" % RaceConfig.START_FUEL_OPTIONS[i])

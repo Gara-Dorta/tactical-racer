@@ -553,6 +553,18 @@ msgstr ""
 msgid "Reset to defaults"
 msgstr ""
 
+#: ui/local_game_setup.gd:211
+msgid "Hard"
+msgstr ""
+
+#: ui/local_game_setup.gd:211
+msgid "Default"
+msgstr ""
+
+#: ui/local_game_setup.gd:211
+msgid "Easy"
+msgstr ""
+
 #: ui/local_game_setup.gd:168
 msgid "Roll 1d6 and move up to that many squares. Each square costs the priciest colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. First across the line after the last lap wins."
 msgstr ""

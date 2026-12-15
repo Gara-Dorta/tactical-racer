@@ -63,7 +63,7 @@ func _test_setup_menu(race: Race) -> void:
 	var other := 1 - local.map_index
 	local.select_map(other)
 	check(race.track == local.maps[other], "picking a circuit shows it")
-	check(local.laps.value == local.maps[other].laps, "picking a circuit resets the laps to its default")
+	check(local.laps.get_selected_id() == local.maps[other].laps, "picking a circuit resets the laps to its default")
 	local._next()
 	check(menu.page == SetupMenu.Page.DRIVERS, "next goes to the drivers")
 	local._next()
@@ -74,18 +74,19 @@ func _test_setup_menu(race: Race) -> void:
 	check(menu.page == SetupMenu.Page.TITLE and menu.covered_width() == 0.0, "back goes step by step to the title screen")
 	local.select_map(1 - other)
 	local.drivers.set_count(3)
-	local.laps.value = 2
-	local.fuel.value = 90
+	local.laps.select(1)
+	local.fuel.select(0)
 	local._reset_options()
-	check(local.laps.value == local.maps[local.map_index].laps and local.fuel.value == RaceConfig.DEFAULT_START_FUEL,
+	check(local.laps.get_selected_id() == local.maps[local.map_index].laps
+		and local.fuel.get_selected_id() == RaceConfig.DEFAULT_START_FUEL,
 		"reset restores the race option defaults")
-	local.laps.value = 2
-	local.fuel.value = 90
+	local.laps.select(1)
+	local.fuel.select(0)
 	local.drivers.seats[0]["name"] = "  "
 	local.drivers.next_livery(1)
 	var config := local.build_config()
 	check(config.seats.size() == 3, "three drivers chosen")
-	check(config.laps == 2 and config.start_fuel == 90, "laps and petrol taken from the menu")
+	check(config.laps == 2 and config.start_fuel == RaceConfig.START_FUEL_OPTIONS[0], "laps and petrol taken from the menu")
 	check(config.seats[0]["name"] == RaceConfig.DEFAULT_NAMES[0], "a blank name falls back to the default")
 	var colors := config.seats.map(func(s: Dictionary) -> Color: return s["color"])
 	check(colors.count(colors[1]) == 1, "a changed livery is not shared with another driver")
@@ -447,7 +448,7 @@ func _test_spanish(race: Race) -> void:
 		menu.go_to(page)
 		await process_frame
 		_check_translated(menu, english, "setup page %d" % page)
-	check(menu.local.laps.suffix == " vueltas", "the laps box speaks Spanish")
+	check(menu.local.laps.item_count == 5, "the laps dropdown offers five choices")
 	race.start_race(RaceConfig.local_hot_seat(2))
 	await _settle(race)
 	_check_translated(race.hud, english, "the HUD")

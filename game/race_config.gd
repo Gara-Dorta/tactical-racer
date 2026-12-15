@@ -9,6 +9,7 @@ const CONTROLLER_BOT := "bot"
 
 const MAX_SEATS := 8
 const DEFAULT_START_FUEL := 230
+const START_FUEL_OPTIONS := [260, DEFAULT_START_FUEL, 200]
 ## Car paint and helmet pairs a driver can pick from.
 const LIVERIES := [
 	{"color": Color("ff5a4e"), "helmet": Color("ffd23f")},
