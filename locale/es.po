@@ -322,6 +322,18 @@ msgstr "Turno de %s · Vuelta %d/%d"
 msgid "Fuel · %d cl"
 msgstr "Gasolina · %d cl"
 
+#: ui/hud.gd
+msgid "Skids · %d/%d"
+msgstr "Derrapes · %d/%d"
+
+#: ui/hud.gd
+msgid "Skids · %d"
+msgstr "Derrapes · %d"
+
+#: ui/hud.gd
+msgid "A move costing 6 cl or more is a skid; five skids owe a pit stop for new tyres"
+msgstr "Un movimiento de 6 cl o más es un derrape; cinco derrapes obligan a parar en boxes a cambiar neumáticos"
+
 #: ui/hud.gd:120
 msgid "lap %d · %d cl"
 msgstr "vuelta %d · %d cl"

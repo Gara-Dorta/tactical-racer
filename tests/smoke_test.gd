@@ -175,6 +175,7 @@ func _test_console(race: Race) -> void:
 	console.execute("card 10")
 	console.execute("move 4 p%d" % (other + 1))
 	console.execute("fuel 7")
+	console.execute("skids 3")
 	await _settle(race)
 	check(session.state.players[me].cards.has(10) and race.hud.hand.cards.get_child_count() == 1, "the card is in my hand")
 	check(session.state.players[other].progress == other_start + 4, "the other car moved")
@@ -182,6 +183,7 @@ func _test_console(race: Race) -> void:
 	check(car.position.distance_to(race.presenter.car_spot(other, other_start + 4)) < 0.05,
 		"and its model is on its new square")
 	check(race.hud._fuel_label.text.contains("7"), "the HUD shows the new petrol")
+	check(race.hud._skids_label.text.contains("3"), "and the skids")
 	check(console.log_view.get_parsed_text().contains("gets a +10 card"), "the console replies")
 	console.execute("bogus")
 	check(console.log_view.get_parsed_text().contains("Unknown command"), "and reports errors")

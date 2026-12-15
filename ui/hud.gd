@@ -27,6 +27,8 @@ var _turn_dot: ColorRect
 var _turn_label: Label
 var _fuel_label: Label
 var _fuel_bar: ProgressBar
+## The current driver's skids (of the five that owe a pit stop, on a circuit with a pit lane).
+var _skids_label: Label
 var _standings: VBoxContainer
 var _roll_button: Button
 var _pit_button: Button
@@ -113,6 +115,8 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	_turn_label.text = tr("%s's turn · Lap %d/%d") % [current_name, state.lap_of(state.current), state.laps]
 	_fuel_label.text = tr("Fuel · %d cl") % p.fuel
 	_fuel_bar.value = p.fuel
+	_skids_label.text = tr("Skids · %d/%d") % [p.skids, GameState.SKIDS_PER_PIT] if state.track.has_pit() \
+		else tr("Skids · %d") % p.skids
 	for child in _standings.get_children():
 		child.queue_free()
 	for i in state.standings():
@@ -309,6 +313,10 @@ func _build_fuel_panel() -> void:
 	_fuel_bar.show_percentage = false
 	_fuel_bar.custom_minimum_size = Vector2(0, 16)
 	box.add_child(_fuel_bar)
+	_skids_label = UiKit.label("")
+	_skids_label.tooltip_text = "A move costing 6 cl or more is a skid; five skids owe a pit stop for new tyres"
+	_skids_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_child(_skids_label)
 	box.add_child(HSeparator.new())
 	_standings = VBoxContainer.new()
 	box.add_child(_standings)

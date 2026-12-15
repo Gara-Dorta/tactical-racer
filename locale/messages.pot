@@ -321,6 +321,18 @@ msgstr ""
 msgid "Fuel · %d cl"
 msgstr ""
 
+#: ui/hud.gd
+msgid "Skids · %d/%d"
+msgstr ""
+
+#: ui/hud.gd
+msgid "Skids · %d"
+msgstr ""
+
+#: ui/hud.gd
+msgid "A move costing 6 cl or more is a skid; five skids owe a pit stop for new tyres"
+msgstr ""
+
 #: ui/hud.gd:120
 msgid "lap %d · %d cl"
 msgstr ""
