@@ -6,14 +6,14 @@ extends SceneTree
 ##   ... -- map:mirage_mesa board props     (another map; images get the map name as a prefix)
 ##   ... -- lang:es setup circuit           (another language; images get it as a prefix)
 ## Views: setup (title screen), settings, circuit, drivers, options (the local game steps), grid
-## (the starting grid card), board,
+## (the starting grid card), board, tooltip (the HUD with a help tooltip showing),
 ## markers (close-up of the move markers), cards (a hand with a card marked) and card_draw
 ## (a bonus card being revealed), piles (close-up of the deck and discard pile on the board), console, exit,
 ## orbit, car, props (one image per prop type). No names = all views.
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "grid", "board", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
+const ALL_VIEWS := ["setup", "settings", "circuit", "drivers", "options", "grid", "board", "tooltip", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -60,6 +60,17 @@ func _run() -> void:
 	if views.has("board"):
 		await _frames(40)
 		await _save("board")
+	if views.has("tooltip"):
+		await _show_tooltip(race.hud._skids_label)
+		await _save("tooltip")
+		var meter: Control = race.hud.find_children("*", "PanelContainer", true, false).filter(
+			func(c: Control) -> bool: return c.tooltip_text.begins_with("Every third"))[0]
+		await _show_tooltip(meter)
+		await _save("tooltip_long")
+		var away := InputEventMouseMotion.new()
+		root.push_input(away)
+		await _frames(5)
+		root.gui_embed_subwindows = false
 	if views.has("markers"):
 		var squares := race.board.square_position(posmod(race.session.state.current_player().progress + 3, race.track.size()))
 		race.rig.frame(squares, 7.0, CameraRig.ISO_YAW, CameraRig.ISO_PITCH, true)
@@ -186,6 +197,18 @@ func _show_cards(views: Array) -> void:
 		await _save("piles")
 		race.rig.reset_view()
 		await _frames(10)
+
+
+## Hovers `control` until its tooltip shows. Tooltips are windows of their own, so they are
+## embedded in the main one for the image to catch them.
+func _show_tooltip(control: Control) -> void:
+	root.gui_embed_subwindows = true
+	var motion := InputEventMouseMotion.new()
+	motion.position = control.get_global_rect().get_center() * root.get_final_transform()
+	motion.global_position = motion.position
+	root.push_input(motion)
+	await create_timer(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec", 0.5) + 0.3).timeout
+	await _frames(5)
 
 
 func _visual_bounds(node: Node3D) -> AABB:

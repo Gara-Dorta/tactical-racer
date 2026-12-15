@@ -107,6 +107,7 @@ static func screen_root() -> Control:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiTheme.THEME
+	root.tree_entered.connect(func() -> void: UiTheme.wrap_tooltips(root.get_tree()))
 	return root
 
 

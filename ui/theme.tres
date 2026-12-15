@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=17 format=3]
+[gd_resource type="Theme" load_steps=18 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/LilitaOne-Regular.ttf" id="1_font"]
 
@@ -228,6 +228,25 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
+[sub_resource type="StyleBoxFlat" id="tooltip"]
+content_margin_left = 14.0
+content_margin_top = 9.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.1686, 0.1294, 0.09412, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.8235, 0.2471, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
 [resource]
 default_font_size = 18
 Button/colors/font_color = Color(0.1686, 0.1294, 0.09412, 1)
@@ -288,3 +307,7 @@ PopupMenu/colors/font_disabled_color = Color(0.1686, 0.1294, 0.09412, 0.45)
 PopupMenu/colors/font_hover_color = Color(0.1686, 0.1294, 0.09412, 1)
 PopupMenu/styles/hover = SubResource("field_focus")
 PopupMenu/styles/panel = SubResource("popup_panel")
+TooltipLabel/colors/font_color = Color(0.9922, 0.9529, 0.8824, 1)
+TooltipLabel/constants/line_spacing = 2
+TooltipLabel/font_sizes/font_size = 16
+TooltipPanel/styles/panel = SubResource("tooltip")
