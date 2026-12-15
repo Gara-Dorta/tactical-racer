@@ -68,7 +68,7 @@ of cards on a felt mat in the infield (where the map's `card_piles` entry says, 
 spot); the dice meter beside the hand counts sixes towards the next card. Bots
 play their best card as soon as they have one.
 
-Controls: Space rolls, click a card in the hand to play it with the roll, click a lit square (or press 1-6) to move. Left-drag orbits the camera,
+Controls: Space, the Roll button or a click on the die rolls; click a card in the hand to play it with the roll, click a lit square (or press 1-6) to move. Left-drag orbits the camera,
 the wheel or +/- zooms, right-drag, WASD or the arrows pan, Q/E turn 45°, R snaps back to the
 isometric view. Keys are input actions in the project settings.
 
@@ -169,7 +169,7 @@ players run `./tactical-racer.x86_64`.
 - `art/`: `Palette` (every colour), `BoardTheme` (a setting's ground, cliffs, sky and sun),
   `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
 - `ui/`: the in-race HUD (with `HandView`, the bonus card hand and its card animations; `CardView` and
-  `CardFx` draw the cards and the effects), the menus and `UiKit` (shared widget builders), styled by
+  `CardFx` draw the cards and the effects; `DieView`, the 3D die that tumbles and can be clicked to roll), the menus and `UiKit` (shared widget builders), styled by
   `theme.tres`. `SetupMenu` switches between `TitleScreen`, `SettingsMenu`, the load slots and
   `LocalGameSetup` (circuit, `DriversStep`, race options); `ExitMenu` is the pause menu, with the
   save slots and the save-before-leaving prompt. `SaveSlots` is the slot list (saving or loading)

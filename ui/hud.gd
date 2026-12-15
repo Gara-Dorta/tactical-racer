@@ -30,7 +30,7 @@ var _fuel_bar: ProgressBar
 var _standings: VBoxContainer
 var _roll_button: Button
 var _pit_button: Button
-var _dice_label: Label
+var _die: DieView
 var _message: Label
 var _over: PanelContainer
 var _over_label: Label
@@ -42,7 +42,7 @@ var _grids_shown := 0
 var _bonus_label: Label
 ## The off-track check die, shown beside the dice face after a six.
 var _check_box: VBoxContainer
-var _check_label: Label
+var _check_die: DieView
 var _check_caption: Label
 ## The squares the bonus label shows.
 var _bonus := 0
@@ -100,6 +100,7 @@ func show_game_over(text: String, rows: Array[Dictionary] = []) -> void:
 	_results.visible = not rows.is_empty()
 	_over.visible = true
 	_roll_button.disabled = true
+	_die.clickable = false
 
 
 ## can_act: the current player is a local human and nothing is animating.
@@ -135,13 +136,15 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 		var driver := session.driver_name(i) + (" " + tr("(bot)") if session.is_bot(i) else "")
 		_standings.add_child(_player_row(other.color, driver, status, i == state.current))
 	_roll_button.disabled = not (can_act and state.phase == GameState.Phase.ROLL)
+	_die.clickable = not _roll_button.disabled
 	_pit_button.visible = state.can_select_pit()
 	_pit_button.disabled = not can_act
 	_pit_button.button_pressed = p.pit_wanted
 	hand.show_hand(state.current, p.cards, state.selected_card if state.phase == GameState.Phase.ROLL else -1,
 		can_act and state.phase == GameState.Phase.ROLL, p.sixes, p.ones)
 	show_bonus(state.power_bonus + state.card_bonus)
-	_dice_label.text = "–" if state.phase == GameState.Phase.ROLL else str(state.dice)
+	if state.phase == GameState.Phase.MOVE:
+		_die.show_value(state.dice)
 	if state.phase == GameState.Phase.ROLL:
 		hide_check()
 	_turn_message = _turn_text(state, human, current_name)
@@ -221,30 +224,25 @@ func animate_draw_card(value: int, from: Vector2, from_scale: float) -> void:
 	await hand.animate_draw(value, from, from_scale)
 
 
-## Spins the dice face for a moment before landing on `value`.
+## Tosses the die: it tumbles in and settles on `value`.
 func animate_roll(value: int) -> void:
 	_roll_button.disabled = true
+	_die.clickable = false
 	hand.lock()
 	show_bonus(0)
 	hide_check()
-	for i in 9:
-		_dice_label.text = str(randi_range(1, 6))
-		await get_tree().create_timer(0.05 + i * 0.01, false).timeout
-	_dice_label.text = str(value)
+	await _die.roll(value)
 
 
-## The off-track check after a six: a second die appears beside the first, spins, and lands
-## on `value`, red with "Off track!" on a crash (`off_track`), green with "Safe" otherwise.
+## The off-track check after a six: a second die is tossed beside the first and lands on
+## `value`, turning red with "Off track!" on a crash (`off_track`), green with "Safe" otherwise.
 func animate_check(value: int, off_track: bool) -> void:
-	_tint_check(Palette.PAPER)
+	_check_die.tint(Palette.DICE_FACE)
 	_check_caption.text = tr("Check")
 	_check_box.visible = true
 	_check_box.pivot_offset = _check_box.size / 2
-	for i in 12:
-		_check_label.text = str(randi_range(1, 6))
-		await get_tree().create_timer(0.06 + i * 0.015, false).timeout
-	_check_label.text = str(value)
-	_tint_check(Palette.SQUARE_RED if off_track else Palette.GRASS)
+	await _check_die.roll(value)
+	_check_die.tint(Palette.SQUARE_RED if off_track else Palette.GRASS)
 	_check_caption.text = tr("Off track!") if off_track else tr("Safe")
 	var tween := _check_box.create_tween()
 	tween.tween_property(_check_box, "scale", Vector2.ONE * 1.35, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -265,20 +263,9 @@ func hide_check() -> void:
 ## Shows a roll held from an earlier turn: the die alone on the dice face, the rest as a bonus.
 func show_held_roll(dice: int, bonus: int) -> void:
 	hide_check()
-	_dice_label.text = str(dice)
+	_die.show_value(dice)
 	show_bonus(bonus)
-	_dice_label.pivot_offset = _dice_label.size / 2
-	var tween := _dice_label.create_tween()
-	tween.tween_property(_dice_label, "scale", Vector2.ONE * 1.3, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_dice_label, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	await tween.finished
-
-
-func _tint_check(color: Color) -> void:
-	var face := (_dice_label.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
-	face.bg_color = color
-	_check_label.add_theme_stylebox_override("normal", face)
-	_check_label.add_theme_color_override("font_color", Palette.INK if color == Palette.PAPER else Palette.WHITE)
+	await _die.hop()
 
 
 func _player_row(color: Color, driver: String, status: String, active: bool) -> HBoxContainer:
@@ -333,18 +320,15 @@ func _build_dice_panel() -> void:
 	var panel := UiKit.panel(_root, Control.PRESET_BOTTOM_LEFT, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-	_dice_label = UiKit.label("–", &"DiceFace")
-	_dice_label.custom_minimum_size = Vector2(56, 56)
-	_dice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dice_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(_dice_label)
+	_die = DieView.new()
+	_die.tooltip_text = "Click the die (or press Space) to roll"
+	_die.pressed.connect(func() -> void: roll_requested.emit())
+	row.add_child(_die)
 	_check_box = VBoxContainer.new()
 	_check_box.add_theme_constant_override("separation", 0)
-	_check_label = UiKit.label("", &"DiceFace")
-	_check_label.custom_minimum_size = Vector2(56, 56)
-	_check_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_check_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_check_box.add_child(_check_label)
+	_check_die = DieView.new(66)
+	_check_die.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_check_box.add_child(_check_die)
 	_check_caption = UiKit.label("", &"Small", true)
 	_check_box.add_child(_check_caption)
 	_check_box.tooltip_text = "After every six a check die is rolled: on a 1 the car goes off track"

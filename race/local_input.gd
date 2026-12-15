@@ -1,7 +1,7 @@
 class_name LocalInput
 extends Node
 ## Turns the mouse and keyboard of this computer into actions for the local human whose turn
-## it is: mark a bonus card (click it in the hand), roll (Space or the HUD button), move (click a lit square or press 1-6) and the move
+## it is: mark a bonus card (click it in the hand), roll (Space, the HUD button or a click on the die), move (click a lit square or press 1-6) and the move
 ## preview while hovering. Ignored while it is not a local human's turn or the presenter is busy.
 
 var presenter: RacePresenter
