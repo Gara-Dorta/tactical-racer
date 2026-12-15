@@ -181,16 +181,23 @@ func roll(face: int) -> void:
 	var axis := Vector3(randf_range(-1, 1), randf_range(-0.3, 0.3), randf_range(-1, 1)).normalized()
 	var turns := randf_range(2.0, 2.8) * TAU
 	var from_x := -0.5 if randf() < 0.5 else 0.5
-	var start := Time.get_ticks_msec()
+	var elapsed := 0.0
 	while true:
-		var t := minf((Time.get_ticks_msec() - start) / 1000.0 / ROLL_TIME, 1.0)
+		var t := minf(elapsed / ROLL_TIME, 1.0)
 		var spin := Basis(axis, turns * pow(1.0 - t, 3.0))
 		_place(spin * _rest, _bounce(t) * 1.2, from_x * pow(1.0 - t, 2.0))
 		if t >= 1.0:
 			break
-		await get_tree().process_frame
+		elapsed += await _next_frame()
 	rolling = false
 	_time = 0.0
+
+
+## Waits a frame and returns the game time it took: scaled by Engine.time_scale, and none
+## while the die is paused.
+func _next_frame() -> float:
+	await get_tree().process_frame
+	return get_process_delta_time() if can_process() else 0.0
 
 
 ## Height (0..1) of a dropped die over the roll: a fall, then two smaller hops.
@@ -209,13 +216,13 @@ static func _bounce(t: float) -> float:
 ## A small hop in place, landing on the same face (a roll held from an earlier turn).
 func hop() -> void:
 	rolling = true
-	var start := Time.get_ticks_msec()
+	var elapsed := 0.0
 	while true:
-		var t := minf((Time.get_ticks_msec() - start) / 1000.0 / 0.4, 1.0)
+		var t := minf(elapsed / 0.4, 1.0)
 		_place(Basis(Vector3.UP, sin(t * PI) * 0.6) * _rest, 0.7 * sin(t * PI), 0.0)
 		if t >= 1.0:
 			break
-		await get_tree().process_frame
+		elapsed += await _next_frame()
 	rolling = false
 
 
