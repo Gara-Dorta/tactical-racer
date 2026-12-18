@@ -36,9 +36,10 @@ var _decks: Array[AudioStreamPlayer] = []
 var _deck := 0
 var _mood := Mood.NONE
 var _style := ""
-## The race playlist's track playing (or last played), and whether any has played yet.
-var _race_track := 0
-var _race_played := false
+## The race playlist's track playing, or last played (-1 before the first).
+var _race_track := -1
+## The style's tracks (see tracks()), listed when the style is set.
+var _tracks := {}
 var _low_pass: AudioEffectLowPassFilter
 var _muffle_tween: Tween
 
@@ -161,7 +162,13 @@ func _ready() -> void:
 		deck.finished.connect(_on_track_finished.bind(deck))
 		add_child(deck)
 		_decks.append(deck)
-	_style = UserSettings.music_style()
+	_set_style(UserSettings.music_style())
+
+
+func _set_style(style: String) -> void:
+	_style = style
+	_tracks = tracks(style)
+	_race_track = -1
 
 
 func _make_buses() -> void:
@@ -200,7 +207,7 @@ func _play(name: StringName, volume_db: float, pitch_jitter: float) -> void:
 func _set_mood(mood: Mood) -> void:
 	if mood == _mood and _decks[_deck].playing:
 		return
-	if mood == Mood.RACE and _mood != Mood.RACE and _race_played:
+	if mood == Mood.RACE and _mood != Mood.RACE:
 		# A new race carries on with the next song rather than the one the last race ended on.
 		_race_track += 1
 	_mood = mood
@@ -211,23 +218,19 @@ func _apply_style() -> void:
 	var style := UserSettings.music_style()
 	if style == _style:
 		return
-	_style = style
-	_race_track = 0
-	_race_played = false
+	_set_style(style)
 	if _mood != Mood.NONE:
 		_play_current(true)
 
 
 ## Starts the track the mood and style call for, fading over from what was playing.
 func _play_current(fade: bool) -> void:
-	var list := tracks(_style)
 	var path := ""
 	if _mood == Mood.MENU:
-		path = list["menu"]
-	elif _mood == Mood.RACE and not list["race"].is_empty():
-		_race_track = posmod(_race_track, list["race"].size())
-		path = list["race"][_race_track]
-		_race_played = true
+		path = _tracks["menu"]
+	elif _mood == Mood.RACE and not _tracks["race"].is_empty():
+		_race_track = posmod(maxi(_race_track, 0), _tracks["race"].size())
+		path = _tracks["race"][_race_track]
 	if path.is_empty():
 		return
 	var old := _decks[_deck]

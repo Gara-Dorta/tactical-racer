@@ -22,9 +22,9 @@ When run from the Godot flatpak, the saves and settings are in
   the game version that wrote it (`game_version`); a save in a newer format than the game knows
   is refused. The game version is `application/config/version` in `project.godot`, shown under the title screen menu.
 - Pit lane: a circuit has one when its map has a `pit` entry (see `maps/*.json` under Layout).
-- Short circuits: `"short": true` in a map scales its races down: the petrol choices
-  (`RaceConfig.fuel_options`), the top starting power (`RaceSession.top_power`) and the skids
-  that owe a pit stop (`GameState.skids_per_pit`).
+- Short circuits: `"short": true` in a map scales its races down: `Track.SHORT_RULES` instead of
+  `Track.FULL_RULES` sets the petrol choices, the top starting power and the skids that owe a
+  pit stop. A race setup stores the petrol choice (easy, default or hard), not an amount.
 - Card piles: the deck and discard pile go where the map's `card_piles` entry says, or else on a
   free spot in the infield.
 - Keys are input actions in the project settings (the console is the `console` action).

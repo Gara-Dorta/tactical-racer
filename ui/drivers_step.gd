@@ -73,19 +73,11 @@ func set_count(n: int) -> void:
 	changed.emit()
 
 
-## The liveries (indices into RaceConfig.LIVERIES) the racing drivers other than `except` wear.
-func taken_liveries(except := -1) -> Array[int]:
-	var taken: Array[int] = []
+## The racing driver other than `except` who wears livery `livery` (an index into
+## RaceConfig.LIVERIES), or -1.
+func wearer(livery: int, except := -1) -> int:
 	for i in count:
-		if i != except:
-			taken.append(RaceConfig.livery_index(seats[i]["color"]))
-	return taken
-
-
-## The racing driver other than `except` who wears livery `livery`, or -1.
-func _wearer(livery: int, except: int) -> int:
-	for i in count:
-		if i != except and RaceConfig.livery_index(seats[i]["color"]) == livery:
+		if i != except and seats[i]["livery"] == livery:
 			return i
 	return -1
 
@@ -93,30 +85,23 @@ func _wearer(livery: int, except: int) -> int:
 ## Paints driver `index`'s car in livery `livery`, unless another driver races in it. True if
 ## the car now wears it.
 func pick_livery(index: int, livery: int) -> bool:
-	if livery < 0 or livery >= RaceConfig.LIVERIES.size() or taken_liveries(index).has(livery):
+	if livery < 0 or livery >= RaceConfig.LIVERIES.size() or wearer(livery, index) >= 0:
 		return false
-	_wear(index, livery)
+	seats[index]["livery"] = livery
 	_close_picker()
 	_rebuild_rows()
 	changed.emit()
 	return true
 
 
-func _wear(index: int, livery: int) -> void:
-	seats[index]["color"] = RaceConfig.LIVERIES[livery]["color"]
-	seats[index]["helmet"] = RaceConfig.LIVERIES[livery]["helmet"]
-
-
-## Gives a free livery to every racing driver whose colour is not one of the liveries or is
-## already worn by a driver above them (more drivers joined, or an old setup was loaded).
+## Gives a free livery to every racing driver whose livery a driver above them already wears
+## (more drivers joined, or an old setup was loaded).
 func _settle_liveries() -> void:
 	var taken: Array[int] = []
 	for i in count:
-		var livery := RaceConfig.livery_index(seats[i]["color"])
-		if livery < 0 or taken.has(livery):
-			livery = range(RaceConfig.LIVERIES.size()).filter(func(l: int) -> bool: return not taken.has(l))[0]
-			_wear(i, livery)
-		taken.append(livery)
+		if taken.has(seats[i]["livery"]):
+			seats[i]["livery"] = RaceConfig.free_livery(taken)
+		taken.append(seats[i]["livery"])
 
 
 ## Opens the colour picker under driver `index`'s swatch: the eight liveries, the ones other
@@ -131,11 +116,10 @@ func _open_picker(index: int) -> void:
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	var own := RaceConfig.livery_index(seats[index]["color"])
 	for l in RaceConfig.LIVERIES.size():
-		var b := _car_button(l, l == own, pick_livery.bind(index, l), Vector2(96, 64))
-		var wearer := _wearer(l, index)
-		if wearer >= 0:
+		var b := _car_button(l, l == seats[index]["livery"], pick_livery.bind(index, l), Vector2(96, 64))
+		var other := wearer(l, index)
+		if other >= 0:
 			b.disabled = true
 			b.get_child(0).modulate.a = 0.3
 			var cross := UiKit.label("✕", &"Heading", true)
@@ -144,7 +128,7 @@ func _open_picker(index: int) -> void:
 			cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cross.add_theme_font_size_override("font_size", 40)
 			b.add_child(cross)
-			b.tooltip_text = tr("Taken by %s") % tr(RaceConfig.seat_name(seats[wearer], wearer))
+			b.tooltip_text = tr("Taken by %s") % tr(RaceConfig.seat_name(seats[other], other))
 		grid.add_child(b)
 	box.add_child(grid)
 	_picker.add_child(box)
@@ -170,7 +154,7 @@ func _rebuild_rows() -> void:
 func _seat_row(index: int) -> HBoxContainer:
 	var seat := seats[index]
 	var row := UiKit.hbox(10)
-	var swatch := _car_button(RaceConfig.livery_index(seat["color"]), false, _open_picker.bind(index), Vector2(66, 44))
+	var swatch := _car_button(seat["livery"], false, _open_picker.bind(index), Vector2(66, 44))
 	swatch.name = "Swatch"
 	swatch.tooltip_text = "Change colour"
 	row.add_child(swatch)
@@ -195,17 +179,15 @@ func _seat_row(index: int) -> HBoxContainer:
 	return row
 
 
-## A button showing the car in livery `livery` (none if -1) on a cream card, ringed in ink
+## A button showing the car in livery `livery` on a cream card, ringed in ink
 ## (thicker when `chosen`), the ring turning the helmet colour on hover. Taken ones fade.
 func _car_button(livery: int, chosen: bool, on_press: Callable, size: Vector2) -> Button:
 	var b := UiKit.button("", on_press, int(size.x))
 	b.custom_minimum_size = size
-	var helmet: Color = RaceConfig.LIVERIES[livery]["helmet"] if livery >= 0 else Palette.INK
 	for state in ["normal", "hover", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(state, _swatch_style(helmet, state, chosen))
+		b.add_theme_stylebox_override(state, _swatch_style(RaceConfig.LIVERIES[livery]["helmet"], state, chosen))
 	var photo := TextureRect.new()
-	if livery >= 0:
-		photo.texture = _portraits.texture_of(livery)
+	photo.texture = _portraits.texture_of(livery)
 	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	photo.mouse_filter = Control.MOUSE_FILTER_IGNORE

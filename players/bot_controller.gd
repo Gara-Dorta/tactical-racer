@@ -46,7 +46,7 @@ func on_turn_started(state: GameState, player: int) -> void:
 
 ## Skids from which the bot pits by choice.
 static func skids_to_pit(state: GameState) -> int:
-	return roundi(state.skids_per_pit() * PIT_WEAR)
+	return roundi(state.track.skids_per_pit() * PIT_WEAR)
 
 
 ## True when the current player should choose to stop at the next pit entry: worn tyres, the
@@ -92,7 +92,7 @@ static func choose_steps(state: GameState) -> int:
 		var fuel_left := p.fuel - cost
 		var score := steps - cost * cl_weight
 		if cost >= GameState.SKID_COST and state.track.has_pit():
-			score -= PIT_PENALTY / state.skids_per_pit()
+			score -= PIT_PENALTY / state.track.skids_per_pit()
 		if not state.can_afford_next(p.progress + steps, fuel_left):
 			score -= 1000.0  # would be stranded on the next turn
 		if score >= best_score:

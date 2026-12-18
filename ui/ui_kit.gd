@@ -41,8 +41,8 @@ static func label(text: String, variation := &"", centered := false) -> Label:
 
 
 ## A label that wraps to its container's width, for sentences.
-static func paragraph(text: String, variation := &"Small") -> Label:
-	var l := label(text, variation)
+static func paragraph(text: String, variation := &"Small", centered := false) -> Label:
+	var l := label(text, variation, centered)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 

@@ -709,23 +709,22 @@ func _test_ruleset_defaults() -> void:
 	check(Track.ruleset_laps(64) == 4 and Track.ruleset_laps(79) == 3 and Track.ruleset_laps(50) == 5,
 		"laps closest to 250 squares")
 	check(Track.from_dict({"pieces": []}).laps >= 1, "a map without laps gets the ruleset's")
-	check(RaceConfig.new().start_fuel == 230, "the ruleset's 230 cl of petrol")
 	check(RaceConfig.MAX_SEATS == 8 and RaceConfig.DEFAULT_NAMES.size() == 8, "up to eight drivers")
 	# A short circuit scales the race down: less petrol, less power, fewer skids per pit stop.
 	var long_track := Track.from_dict({"pieces": []})
 	var short_track := Track.from_dict({"pieces": [], "short": true})
 	check(not long_track.short and short_track.short, "\"short\" in a map marks a short circuit")
-	check(RaceConfig.default_fuel(long_track) == 230 and RaceConfig.fuel_options(long_track) == RaceConfig.START_FUEL_OPTIONS,
-		"a full-length circuit offers the ruleset's petrol")
-	var short_fuel := RaceConfig.fuel_options(short_track)
-	check(short_fuel == RaceConfig.SHORT_START_FUEL_OPTIONS and short_fuel[0] > short_fuel[1] and short_fuel[1] > short_fuel[2]
-		and short_fuel[0] < 230, "a short circuit offers less petrol, easy to hard")
-	check(RaceSession.top_power(long_track) == 25 and RaceSession.top_power(short_track) < 25, "less power on a short circuit")
+	check(RaceConfig.new().start_fuel(long_track) == 230 and long_track.fuel_options() == [260, 230, 200],
+		"a full-length circuit offers the ruleset's petrol, 230 cl by default")
+	var short_fuel := short_track.fuel_options()
+	check(short_fuel[0] > short_fuel[1] and short_fuel[1] > short_fuel[2] and short_fuel[0] < 230
+		and RaceConfig.new().start_fuel(short_track) == short_fuel[1], "a short circuit offers less petrol, easy to hard")
+	check(long_track.top_power() == 25 and short_track.top_power() < 25, "less power on a short circuit")
 	var short_game := _game(Track.load_json("res://maps/cliffside.json"))
 	var long_game := _game(Track.load_json("res://maps/volcano_bay.json"))
-	check(long_game.skids_per_pit() == GameState.SKIDS_PER_PIT and short_game.skids_per_pit() < GameState.SKIDS_PER_PIT,
+	check(long_game.track.skids_per_pit() == 5 and short_game.track.skids_per_pit() < 5,
 		"the tyres wear out sooner on a short circuit")
-	short_game.players[0].skids = short_game.skids_per_pit()
+	short_game.players[0].skids = short_game.track.skids_per_pit()
 	check(short_game.pit_owed(0), "worn out after the short circuit's skids")
 	check(RaceConfig.local_hot_seat(8).seats.size() == 8, "eight seats with default names")
 
@@ -766,7 +765,7 @@ func _test_console_commands() -> void:
 	console.run("fuel 50", session)
 	console.run("fuel -8", session)
 	console.run("fuel +3 p%d" % (other + 1), session)
-	check(session.state.players[me].fuel == 42 and session.state.players[other].fuel == session.config.start_fuel + 3,
+	check(session.state.players[me].fuel == 42 and session.state.players[other].fuel == session.config.start_fuel(session.track) + 3,
 		"set, take and add petrol")
 	check(console.run("move", session).begins_with("!"), "move needs a number")
 	console.run("ones 2", session)
@@ -778,7 +777,7 @@ func _test_console_commands() -> void:
 	var pit_session := RaceSession.new(RaceConfig.local_hot_seat(2), _pit_ring("YYRRBBYYRRBBYRBRYYBBYYYYYYYYYYYYYYYYYY", 30, "EPPPPXX", 2))
 	pit_session.start()
 	console.run("pit p1", pit_session)
-	check(pit_session.state.players[0].skids == pit_session.state.skids_per_pit() and pit_session.state.pit_owed(0),
+	check(pit_session.state.players[0].skids == pit_session.state.track.skids_per_pit() and pit_session.state.pit_owed(0),
 		"pit sends a driver to the pits")
 	console.run("dice 5 2", session)
 	session.submit({"type": "roll", "player": me})
@@ -815,7 +814,7 @@ func _test_session_rolls_the_dice() -> void:
 func _test_grid_draw() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var grid := RaceSession.draw_grid(8, 64, rng)
+	var grid := RaceSession.draw_grid(8, 64, rng, 25)
 	var powers := grid.map(func(row: Dictionary) -> int: return row["power"])
 	powers.sort()
 	check(powers == [18, 19, 20, 21, 22, 23, 24, 25], "powers 25 down, one per driver")
@@ -825,7 +824,7 @@ func _test_grid_draw() -> void:
 		if row["time"] < fastest["time"]:
 			fastest = row
 	check(fastest["power"] == 25, "the fastest time gets power 25")
-	var short_powers := RaceSession.draw_grid(3, 41, rng, RaceSession.SHORT_TOP_POWER).map(
+	var short_powers := RaceSession.draw_grid(3, 41, rng, Track.SHORT_RULES["top_power"]).map(
 		func(row: Dictionary) -> int: return row["power"])
 	short_powers.sort()
 	check(short_powers == [13, 14, 15], "a short circuit's grid starts from its top power")

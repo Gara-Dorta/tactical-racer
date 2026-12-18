@@ -56,7 +56,7 @@ extends RefCounted
 ## (FuelRules.step_costs); the card's squares pay only their own colour. Passing a car that
 ## stands on a red or blue space doubles the whole move's cost.
 ##
-## Pit stops (circuits with a pit lane): after skids_per_pit() skids, or by choice, a car turns
+## Pit stops (circuits with a pit lane): after Track.skids_per_pit() skids, or by choice, a car turns
 ## into the pit lane at the next pit entry. Pit lane space k lies beside road space from + k, so
 ## the car's progress counts on as usual. It cannot pass its own pit box, waits there one turn
 ## (new tyres: skids back to 0), then drives out. Pit spaces cost nothing and block nobody; a car
@@ -79,11 +79,8 @@ const SIXES_PER_CARD := 3
 const SPIN_DECK := {3: 8, 2: 7, 1: 7, 0: 3}
 ## A spin follows every ONES_PER_SPIN-th 1 a player rolls.
 const ONES_PER_SPIN := 3
-## A move costing this much or more is a skid; skids_per_pit() of them owe a pit stop:
-## SKIDS_PER_PIT, or SHORT_SKIDS_PER_PIT on a short circuit.
+## A move costing this much or more is a skid; Track.skids_per_pit() of them owe a pit stop.
 const SKID_COST := 6
-const SKIDS_PER_PIT := 5
-const SHORT_SKIDS_PER_PIT := 3
 ## The check roll after a six that sends the car off track.
 const OFF_TRACK_CHECK := 1
 
@@ -277,14 +274,9 @@ func pit_bound(player: int) -> bool:
 	return track.has_pit() and not p.in_pit and (p.pit_wanted or pit_owed(player))
 
 
-## Skids that wear out a set of tyres on this circuit.
-func skids_per_pit() -> int:
-	return SHORT_SKIDS_PER_PIT if track.short else SKIDS_PER_PIT
-
-
 ## True when `player` has worn out their tyres and must stop (only on a circuit with a pit lane).
 func pit_owed(player: int) -> bool:
-	return track.has_pit() and players[player].skids >= skids_per_pit()
+	return track.has_pit() and players[player].skids >= track.skids_per_pit()
 
 
 ## True when the current player may choose (or cancel) a stop at the next pit entry: before
@@ -622,7 +614,7 @@ func _move(steps: int, events: Array[Dictionary]) -> void:
 	if cost >= SKID_COST:
 		p.skids += 1
 		events.append({"type": "skid", "player": current, "count": p.skids})
-		if p.skids == skids_per_pit() and pit_owed(current):
+		if p.skids == track.skids_per_pit() and pit_owed(current):
 			events.append({"type": "tyres_worn", "player": current})
 	if _check_finish(current, events):
 		if phase != Phase.OVER:

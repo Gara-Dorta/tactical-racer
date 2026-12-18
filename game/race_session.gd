@@ -3,8 +3,8 @@ extends RefCounted
 ## Runs one race: owns the rules (GameState), the seats' controllers and the dice.
 ##
 ## There is no practice lap: the session draws each driver's qualifying time at random. The
-## fastest gets starting power top_power() (less on a short circuit), the next one less, and so on; a car starts the race
-## on the square matching its power (see GameState).
+## fastest gets the circuit's Track.top_power() as starting power, the next one less, and so
+## on; a car starts the race on the square matching its power (see GameState).
 ##
 ## It is the authority. Seats only ask: {"type": "roll", "player": p} is answered by the
 ## session rolling the dice itself (and, after a six, the off-track check roll), so an online
@@ -14,9 +14,6 @@ extends RefCounted
 
 signal events_applied(events: Array[Dictionary])
 
-## The fastest qualifier's starting power, and on a short circuit (about 60% of the length).
-const TOP_POWER := 25
-const SHORT_TOP_POWER := 15
 ## Qualifying times are drawn within this many milliseconds of the circuit's benchmark (one
 ## second a square, as in the ruleset's practice table).
 const QUALIFYING_SPREAD_MS := 8000
@@ -52,12 +49,13 @@ func _init(p_config: RaceConfig, p_track: Track, saved_state := {}) -> void:
 	else:
 		state = GameState.new()
 		var roster: Array[Dictionary] = []
-		var grid := draw_grid(config.seats.size(), track.size(), _rng, top_power(track))
+		var grid := draw_grid(config.seats.size(), track.size(), _rng, track.top_power())
 		for i in config.seats.size():
 			var entry: Dictionary = config.seats[i].duplicate()
+			entry["color"] = RaceConfig.livery_of(config.seats[i])["color"]
 			entry.merge(grid[i], true)
 			roster.append(entry)
-		state.setup(track, roster, config.start_fuel, config.laps, _rng.randi())
+		state.setup(track, roster, config.start_fuel(track), config.laps, _rng.randi())
 	for seat in config.seats:
 		var controller := _make_controller(str(seat.get("controller", RaceConfig.CONTROLLER_LOCAL_HUMAN)))
 		controller.submit = submit
@@ -65,13 +63,8 @@ func _init(p_config: RaceConfig, p_track: Track, saved_state := {}) -> void:
 
 
 ## Random qualifying for `count` drivers on a circuit of `spaces` squares: one {"time" (ms),
-## The fastest qualifier's starting power on `track`.
-static func top_power(track: Track) -> int:
-	return SHORT_TOP_POWER if track.short else TOP_POWER
-
-
 ## "power"} per seat, all times different, the fastest with `top`.
-static func draw_grid(count: int, spaces: int, rng: RandomNumberGenerator, top := TOP_POWER) -> Array[Dictionary]:
+static func draw_grid(count: int, spaces: int, rng: RandomNumberGenerator, top: int) -> Array[Dictionary]:
 	var times: Array[int] = []
 	while times.size() < count:
 		var time := spaces * 1000 + rng.randi_range(-QUALIFYING_SPREAD_MS, QUALIFYING_SPREAD_MS)

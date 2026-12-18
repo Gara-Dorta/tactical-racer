@@ -22,12 +22,8 @@ func _ready() -> void:
 	var gap := Control.new()  # Sets the people apart from the licence and source lines.
 	gap.custom_minimum_size.y = 12
 	add_child(gap)
-	var licences := UiKit.paragraph("© 2026 Gara Dorta. The code is under the GNU GPL v3 and the assets made for the game under CC BY-NC-SA 4.0.")
-	licences.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(licences)
-	var more := UiKit.paragraph("The music and sound effects credits are listed with the game's source:")
-	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(more)
+	add_child(UiKit.paragraph("© 2026 Gara Dorta. The code is under the GNU GPL v3 and the assets made for the game under CC BY-NC-SA 4.0.", &"Small", true))
+	add_child(UiKit.paragraph("The music and sound effects credits are listed with the game's source:", &"Small", true))
 	source_link = LinkButton.new()
 	source_link.text = SOURCE_URL
 	source_link.uri = SOURCE_URL  # Opens in the browser.
@@ -44,10 +40,7 @@ func _ready() -> void:
 func _credit(role: Label, person: String) -> void:
 	var block := UiKit.vbox(2)
 	block.add_child(role)
-	var name_label := Label.new()
-	name_label.text = person
-	name_label.theme_type_variation = &"Heading"
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var name_label := UiKit.label(person, &"Heading", true)
 	name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	names.append(name_label)
 	block.add_child(name_label)

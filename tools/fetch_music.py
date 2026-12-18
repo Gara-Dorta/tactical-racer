@@ -128,12 +128,12 @@ def local_name(oga_file):
     return urllib.parse.unquote(oga_file).replace(" ", "_")
 
 
-def download(oga_file, cache):
-    dest = cache / local_name(oga_file)
+def download(url, dest):
+    """Downloads `url` to `dest`, unless an earlier run already did."""
     if dest.exists() and dest.stat().st_size > 0:
         return dest
-    print(f"  downloading {oga_file}")
-    req = urllib.request.Request(FILES + oga_file, headers={"User-Agent": "tactical-racer-build"})
+    print(f"  downloading {url}")
+    req = urllib.request.Request(url, headers={"User-Agent": "tactical-racer-build"})
     with urllib.request.urlopen(req, timeout=300) as r, open(dest, "wb") as f:
         f.write(r.read())
     return dest
@@ -204,7 +204,7 @@ def main():
         print(f"{dest.relative_to(ROOT)}  <-  {title}")
         if dest.exists():
             continue
-        encode(download(oga_file, args.cache), dest)
+        encode(download(FILES + oga_file, args.cache / local_name(oga_file)), dest)
     write_credits()
 
 

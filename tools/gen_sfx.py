@@ -605,9 +605,10 @@ EFFECTS = [
 
 
 def write_wav(path, x):
+    """Writes samples in -1..1 as 16-bit PCM: shape (n,) mono, or (n, channels)."""
     pcm = (np.clip(x, -1, 1) * 32767).astype("<i2")
     with wave.open(str(path), "wb") as w:
-        w.setnchannels(1)
+        w.setnchannels(1 if x.ndim == 1 else x.shape[1])
         w.setsampwidth(2)
         w.setframerate(RATE)
         w.writeframes(pcm.tobytes())

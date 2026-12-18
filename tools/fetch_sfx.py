@@ -15,8 +15,6 @@ assets/audio/sfx/CREDITS.md from it.
 import argparse
 import subprocess
 import sys
-import urllib.request
-import wave
 import zipfile
 from pathlib import Path
 
@@ -24,7 +22,8 @@ import numpy as np
 
 sys.dont_write_bytecode = True  # no __pycache__ in tools/ from importing gen_sfx
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_sfx import OUT, godot_import  # noqa: E402
+from fetch_music import download  # noqa: E402
+from gen_sfx import OUT, godot_import, write_wav  # noqa: E402
 
 RATE = 44100
 PACK = "https://opengameart.org/sites/default/files/gregor_quendel_-_free_crowd_cheering_sounds_-_mp3.zip"
@@ -40,12 +39,7 @@ EFFECTS = [
 
 
 def fetch_pack(cache):
-    zip_path = cache / "crowd_cheering.zip"
-    if not zip_path.exists() or zip_path.stat().st_size == 0:
-        print("downloading", PACK)
-        req = urllib.request.Request(PACK, headers={"User-Agent": "tactical-racer-build"})
-        with urllib.request.urlopen(req, timeout=300) as r, open(zip_path, "wb") as f:
-            f.write(r.read())
+    zip_path = download(PACK, cache / "crowd_cheering.zip")
     out = cache / "crowd_cheering"
     out.mkdir(exist_ok=True)
     with zipfile.ZipFile(zip_path) as z:
@@ -83,15 +77,6 @@ def cut(x, seconds, fade_out, peak):
     y[:n_in] *= np.linspace(0, 1, n_in)[:, None]
     y[-n_out:] *= (np.linspace(1, 0, n_out) ** 2)[:, None]
     return y / (np.max(np.abs(y)) or 1.0) * peak
-
-
-def write_wav(path, y):
-    pcm = (np.clip(y, -1, 1) * 32767).astype("<i2")
-    with wave.open(str(path), "wb") as w:
-        w.setnchannels(2)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(pcm.tobytes())
 
 
 def write_credits():

@@ -84,40 +84,43 @@ func _test_setup_menu(race: Race) -> void:
 	local.fuel.select(0)
 	local._reset_options()
 	check(local.laps.get_selected_id() == local.maps[local.map_index].laps
-		and local.fuel.get_selected_id() == RaceConfig.default_fuel(local.maps[local.map_index]),
+		and local.fuel.selected == RaceConfig.DEFAULT_FUEL_LEVEL,
 		"reset restores the race option defaults")
 	local.laps.select(1)
 	local.fuel.select(0)
 	local.drivers.seats[0]["name"] = "  "
-	var free_livery := range(RaceConfig.LIVERIES.size()).filter(
-		func(l: int) -> bool: return not local.drivers.taken_liveries().has(l))[0] as int
-	check(not local.drivers.pick_livery(1, RaceConfig.livery_index(local.drivers.seats[0]["color"])),
+	var free_livery := RaceConfig.free_livery(local.drivers.racing_seats().map(func(s: Dictionary) -> int: return s["livery"]))
+	check(not local.drivers.pick_livery(1, local.drivers.seats[0]["livery"]),
 		"a colour another driver wears cannot be picked")
 	check(local.drivers.pick_livery(1, free_livery), "a free colour can be picked")
 	var config := local.build_config()
 	check(config.seats.size() == 3, "three drivers chosen")
-	check(config.laps == 2 and config.start_fuel == RaceConfig.fuel_options(local.maps[local.map_index])[0], "laps and petrol taken from the menu")
+	check(config.laps == 2 and config.fuel_level == 0, "laps and petrol taken from the menu")
 	check(config.seats[0]["name"] == RaceConfig.DEFAULT_NAMES[0], "a blank name falls back to the default")
 	var picked_map := local.map_index
 	var short_map := local.maps.find_custom(func(t: Track) -> bool: return t.short)
 	local.fuel.select(2)
 	local.select_map(short_map)
-	check(local.fuel.selected == 2 and local.fuel.get_selected_id() == RaceConfig.SHORT_START_FUEL_OPTIONS[2]
+	check(local.fuel.selected == 2 and local.fuel.text.contains("(%d cl)" % Track.SHORT_RULES["fuel"][2])
 		and local._map_buttons[short_map].text.ends_with("(short)"),
 		"a short circuit is marked so and keeps the petrol choice, at its own amount")
 	local.select_map(picked_map)
-	var colors := config.seats.map(func(s: Dictionary) -> Color: return s["color"])
-	check(colors.all(func(c: Color) -> bool: return colors.count(c) == 1), "no two drivers share a colour")
-	check(colors[1] == RaceConfig.LIVERIES[free_livery]["color"], "the picked colour is kept")
+	var worn := config.seats.map(func(s: Dictionary) -> int: return s["livery"])
+	check(worn.all(func(l: int) -> bool: return worn.count(l) == 1), "no two drivers share a colour")
+	check(worn[1] == free_livery, "the picked colour is kept")
 	check(config.seats.all(func(s: Dictionary) -> bool: return s["controller"] == RaceConfig.CONTROLLER_LOCAL_HUMAN),
 		"every seat is a local human")
-	var clashing := RaceConfig.local_hot_seat(3)
-	clashing.seats[1]["color"] = clashing.seats[0]["color"]
-	clashing.seats[2]["color"] = Color("ff5a4e")  # A paint from before the palette changed.
+	# A setup saved before liveries were numbered: its paints become liveries, a retired one the
+	# seat's default, and a shared one a free livery.
+	var old_paint := (RaceConfig.LIVERIES[3]["color"] as Color).to_html()
+	var clashing := RaceConfig.from_dict({"seats": [{"name": "A", "color": old_paint, "helmet": "ffffff"},
+		{"name": "B", "color": old_paint, "helmet": "ffffff"}, {"name": "C", "color": "ff5a4e", "helmet": "ffffff"}]})
+	check(clashing.seats.map(func(s: Dictionary) -> int: return s["livery"]) == [3, 3, 2],
+		"an old setup's paints become liveries")
 	local.drivers.load_seats(clashing)
-	var settled := local.drivers.taken_liveries()
-	check(not settled.has(-1) and settled.all(func(l: int) -> bool: return settled.count(l) == 1),
-		"a loaded setup with shared or retired colours gets a free colour for each driver")
+	var settled := local.drivers.racing_seats().map(func(s: Dictionary) -> int: return s["livery"])
+	check(settled.all(func(l: int) -> bool: return settled.count(l) == 1),
+		"a loaded setup with shared colours gets a free colour for each driver")
 	race.start_race(config)
 	check(not menu.visible and race.exit_menu.enabled, "starting hides the menu and enables the exit menu")
 	check(race.session.state.laps == 2 and race.presenter.cars.size() == 3, "the race uses the menu's settings")
@@ -154,7 +157,7 @@ func _test_racing(race: Race) -> void:
 ## next roll plays it onto the discard pile.
 func _test_cards(race: Race) -> void:
 	var config := RaceConfig.local_hot_seat(1)
-	config.start_fuel = 200
+	config.fuel_level = 2  # Hard: 200 cl.
 	var session := race.start_race(config)
 	session.roll_dice = func() -> int: return 6
 	var hud := race.hud
@@ -523,7 +526,8 @@ func _check_translated(node: Node, english: Dictionary, where: String) -> void:
 ## pause menu. (The race itself has no Audio node: app/boot.gd adds it only for the game.)
 func _test_audio(race: Race) -> void:
 	var effects := Audio.effect_names()
-	var called := RegEx.create_from_string("Audio\\.play(?:_after)?\\(&\"(\\w+)\"")
+	# Audio.play(&"name") calls, and [&"name", jitter] entries of RacePresenter.EVENT_SOUNDS.
+	var called := RegEx.create_from_string("(?:Audio\\.play(?:_after)?\\(|\\[(?=&\"\\w+\", [\\d.]+\\]))&\"(\\w+)\"")
 	var used := 0
 	for dir in ["app", "board", "cars", "race", "ui"]:
 		for file in DirAccess.get_files_at("res://" + dir):

@@ -10,11 +10,8 @@ const CONTROLLER_BOT := "bot"
 const MAX_SEATS := 8
 ## Most laps the setup screen offers.
 const MAX_LAPS := 5
-## Petrol choices, easy to hard, and the default (the middle one). A short circuit has its own,
-## cut to match: flat out, a race there uses about as much more than the default as on a long one.
-const DEFAULT_START_FUEL := 230
-const START_FUEL_OPTIONS := [260, DEFAULT_START_FUEL, 200]
-const SHORT_START_FUEL_OPTIONS := [150, 135, 115]
+## The petrol choice (an index into Track.fuel_options(), easy to hard) a race starts with by default.
+const DEFAULT_FUEL_LEVEL := 1
 ## Car paint and helmet pairs a driver can pick from, one per driver. The paints are kept
 ## apart from each other and from the board's red, yellow and blue squares, so a car never
 ## blends into the track.
@@ -35,37 +32,49 @@ const DEFAULT_NAMES := ["Rusty Gasket", "Penny Pitstop", "Vroom Vroomski", "Dott
 const SAVE_PATH := "user://last_race.tres"
 
 @export_file("*.json") var map_path := "res://maps/volcano_bay.json"
-## The ruleset's allowance: 230 cl.
-@export var start_fuel := DEFAULT_START_FUEL
+## Starting petrol: easy, default or hard (0..2), worth Track.fuel_options()[fuel_level] cl.
+@export var fuel_level := DEFAULT_FUEL_LEVEL
 ## 0 keeps the map's own lap count.
 @export var laps := 0
-## One entry per seat: {"name", "color", "helmet", "controller"}.
+## One entry per seat: {"name", "livery" (an index into LIVERIES), "controller"}.
 @export var seats: Array[Dictionary] = []
 
 
-## The petrol choices on `track`, easy to hard.
-static func fuel_options(track: Track) -> Array:
-	return SHORT_START_FUEL_OPTIONS if track.short else START_FUEL_OPTIONS
+## The petrol each car starts with on `track`, in cl.
+func start_fuel(track: Track) -> int:
+	var options := track.fuel_options()
+	return options[clampi(fuel_level, 0, options.size() - 1)]
 
 
-## The default petrol on `track`.
-static func default_fuel(track: Track) -> int:
-	return fuel_options(track)[1]
+## The {"color", "helmet"} a seat's car wears.
+static func livery_of(seat: Dictionary) -> Dictionary:
+	return LIVERIES[seat["livery"]]
 
 
-## Which of LIVERIES paints a car `color`, or -1 if none does (a setup saved before a change).
-static func livery_index(color: Color) -> int:
+## The first of LIVERIES not in `taken`.
+static func free_livery(taken: Array) -> int:
 	for i in LIVERIES.size():
-		if (LIVERIES[i]["color"] as Color).is_equal_approx(color):
+		if not taken.has(i):
 			return i
-	return -1
+	return 0
 
 
 ## A seat with the default name and livery for position `index`.
 static func default_seat(index: int) -> Dictionary:
-	var livery: Dictionary = LIVERIES[index % LIVERIES.size()]
-	return {"name": DEFAULT_NAMES[index], "color": livery["color"],
-		"helmet": livery["helmet"], "controller": CONTROLLER_LOCAL_HUMAN}
+	return {"name": DEFAULT_NAMES[index], "livery": index % LIVERIES.size(), "controller": CONTROLLER_LOCAL_HUMAN}
+
+
+## Seat `index` as saved, in today's form: a setup from before liveries were numbered stored
+## the paint itself, which becomes its livery, or the seat's default one if no livery has it.
+static func _upgrade_seat(seat: Dictionary, index: int) -> Dictionary:
+	var livery := int(seat.get("livery", -1))
+	if livery < 0 and seat.has("color"):
+		var paint := Color(seat["color"]) if seat["color"] is Color else Color.html(str(seat["color"]))
+		livery = LIVERIES.find_custom(func(l: Dictionary) -> bool: return (l["color"] as Color).is_equal_approx(paint))
+	if livery < 0 or livery >= LIVERIES.size():
+		livery = index % LIVERIES.size()
+	return {"name": str(seat.get("name", "")), "livery": livery,
+		"controller": str(seat.get("controller", CONTROLLER_LOCAL_HUMAN))}
 
 
 ## The name seat `index` races under: what the player typed, or the default name if blank.
@@ -87,30 +96,27 @@ static func load_last() -> RaceConfig:
 	if ResourceLoader.exists(SAVE_PATH):
 		var saved := ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as RaceConfig
 		if saved and not saved.seats.is_empty():
+			for i in saved.seats.size():
+				saved.seats[i] = _upgrade_seat(saved.seats[i], i)
 			return saved
 	return local_hot_seat(2)
 
 
 ## The setup as plain data (JSON-safe), for a saved game.
 func to_dict() -> Dictionary:
-	var seat_data := []
-	for seat in seats:
-		seat_data.append({"name": seat["name"], "color": (seat["color"] as Color).to_html(),
-			"helmet": (seat["helmet"] as Color).to_html(),
-			"controller": seat.get("controller", CONTROLLER_LOCAL_HUMAN)})
-	return {"map_path": map_path, "start_fuel": start_fuel, "laps": laps, "seats": seat_data}
+	var seat_data := seats.map(func(seat: Dictionary) -> Dictionary: return seat.duplicate())
+	return {"map_path": map_path, "fuel_level": fuel_level, "laps": laps, "seats": seat_data}
 
 
 ## Rebuilds a setup saved with to_dict().
 static func from_dict(data: Dictionary) -> RaceConfig:
 	var config := RaceConfig.new()
 	config.map_path = str(data.get("map_path", config.map_path))
-	config.start_fuel = int(data.get("start_fuel", config.start_fuel))
+	config.fuel_level = int(data.get("fuel_level", config.fuel_level))
 	config.laps = int(data.get("laps", 0))
-	for seat: Dictionary in data.get("seats", []):
-		config.seats.append({"name": str(seat["name"]), "color": Color.html(seat["color"]),
-			"helmet": Color.html(seat["helmet"]),
-			"controller": str(seat.get("controller", CONTROLLER_LOCAL_HUMAN))})
+	var saved: Array = data.get("seats", [])
+	for i in saved.size():
+		config.seats.append(_upgrade_seat(saved[i], i))
 	return config
 
 

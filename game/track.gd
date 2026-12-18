@@ -18,8 +18,7 @@ extends RefCounted
 ## Its space k lies beside road space from + k: E entry, P a pit box (PIT_BOXES of them), X exit.
 ##
 ## "short": true marks a circuit much shorter than the 70-80 squares the game is balanced for:
-## races there get less petrol, less power and fewer skids before a pit stop (see RaceConfig,
-## RaceSession and GameState).
+## races there are scaled down by SHORT_RULES instead of FULL_RULES.
 
 enum SquareColor { YELLOW, RED, BLUE }
 
@@ -33,11 +32,17 @@ const RACE_SPACES := 250
 ## Pit boxes in a pit lane, and how far the pit lane's centre is from the road's (map units).
 const PIT_BOXES := 4
 const PIT_OFFSET := 1.3
+## The rules that scale with a circuit's length: the petrol choices, easy to hard (the middle
+## one the default), the fastest qualifier's starting power and the skids that wear out a set of
+## tyres. A short circuit (about 60% of the length) is cut to match: flat out, a race there uses
+## about as much more petrol than the default as on a full-length one.
+const FULL_RULES := {"fuel": [260, 230, 200], "top_power": 25, "skids_per_pit": 5}
+const SHORT_RULES := {"fuel": [150, 135, 115], "top_power": 15, "skids_per_pit": 3}
 
 var name: String = "Unnamed circuit"
 ## Laps of a race here: the map's "laps", else the count closest to RACE_SPACES.
 var laps: int = 3
-## A short circuit (the map's "short"): its races are scaled down.
+## A short circuit (the map's "short"): its races follow SHORT_RULES.
 var short := false
 var colors: Array[int] = []
 ## Cars that fit on each space (1..3).
@@ -106,6 +111,25 @@ static func from_dict(data: Dictionary) -> Track:
 		track.pit = {"from": int(pit_data.get("from", 0)), "spaces": str(pit_data.get("spaces", "")),
 			"side": -1 if str(pit_data.get("side", "right")) == "left" else 1}
 	return track
+
+
+## The petrol choices here, easy to hard, in cl.
+func fuel_options() -> Array:
+	return _rules()["fuel"]
+
+
+## The fastest qualifier's starting power here.
+func top_power() -> int:
+	return _rules()["top_power"]
+
+
+## Skids that wear out a set of tyres here.
+func skids_per_pit() -> int:
+	return _rules()["skids_per_pit"]
+
+
+func _rules() -> Dictionary:
+	return SHORT_RULES if short else FULL_RULES
 
 
 func has_pit() -> bool:
