@@ -44,7 +44,7 @@ msgstr "¡Tachán!"
 
 #: cars/car_view.gd:291
 msgid "See ya!"
-msgstr "¡Hasta luego!"
+msgstr "¡Hasta luego, chacho!"
 
 #: cars/car_view.gd:291
 msgid "Beep beep!"
@@ -52,7 +52,7 @@ msgstr "¡Bip bip!"
 
 #: cars/car_view.gd:377 cars/car_view.gd:464
 msgid "Whoa!"
-msgstr "¡Uaaa!"
+msgstr "¡Ños!"
 
 #: cars/car_view.gd:377 cars/car_view.gd:464 cars/pit_crew.gd:233
 msgid "Oops!"
@@ -60,15 +60,15 @@ msgstr "¡Ups!"
 
 #: cars/car_view.gd:380
 msgid "Aaah!"
-msgstr "¡Aaay!"
+msgstr "¡Ay, mi madre!"
 
 #: cars/car_view.gd:606
 msgid "Hey!"
-msgstr "¡Eh!"
+msgstr "¡Chacho!"
 
 #: cars/car_view.gd:606
 msgid "Rude!"
-msgstr "¡Qué morro!"
+msgstr "¡Fuerte jeta!"
 
 #: cars/car_view.gd:606
 msgid "Grrr!"
@@ -76,11 +76,11 @@ msgstr "¡Grrr!"
 
 #: cars/car_view.gd:606
 msgid "No fair!"
-msgstr "¡No vale!"
+msgstr "¡Eso no vale, mi niño!"
 
 #: cars/pit_crew.gd:123
 msgid "Chop chop!"
-msgstr "¡Venga, venga!"
+msgstr "¡Espabila, mi niño!"
 
 #: cars/pit_crew.gd:127 race/race_presenter.gd:233
 msgid "New tyres!"
@@ -108,23 +108,23 @@ msgstr "Bruno Bujía"
 
 #: game/race_config.gd:30
 msgid "Dotty Diesel"
-msgstr "Dolores Diésel"
+msgstr "Dácil Diésel"
 
 #: game/race_config.gd:30
 msgid "Benny Bumper"
-msgstr "Beni Parachoques"
+msgstr "Ayoze Amortiguador"
 
 #: game/race_config.gd:30
 msgid "Clara Clutch"
-msgstr "Clara Embrague"
+msgstr "Chaxiraxi Chasis"
 
 #: game/race_config.gd:31
 msgid "Turbo Tilly"
-msgstr "Tina Turbo"
+msgstr "Tibiabín Turbo"
 
 #: game/race_config.gd:31
 msgid "Max Muffler"
-msgstr "Manolo Escape"
+msgstr "Echedey Escape"
 
 #: race/race.gd:112
 msgid "The saved game could not be loaded."
