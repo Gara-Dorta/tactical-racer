@@ -159,6 +159,27 @@ players run `./tactical-racer-<version>.x86_64`; on Windows they unzip and run t
 The `.exe` is not code-signed, so Windows SmartScreen warns on first launch; players choose
 More info > Run anyway.
 
+### Flatpak
+
+`flatpak/` holds the Flatpak build: the manifest, the desktop entry and the AppStream metainfo,
+for the app ID `io.github.Gara_Dorta.tactical-racer`. It builds on Flathub's Godot base app
+(`org.godotengine.godot.BaseApp`, branch `4.7`), which ships only Godot's release runner, so the
+game's files go in as a `.pck` that must come from the same Godot version as the base app. A local
+build needs `org.flatpak.Builder` and the base app from Flathub
+(`flatpak install --user flathub org.flatpak.Builder org.godotengine.godot.BaseApp//4.7`); then,
+from the project root:
+
+```sh
+tools/export.sh pck     # build/tactical-racer-<version>.pck
+flatpak run org.flatpak.Builder --user --install --force-clean --disable-rofiles-fuse \
+    --state-dir=build/flatpak-state build/flatpak-build flatpak/io.github.Gara_Dorta.tactical-racer.yml
+flatpak run io.github.Gara_Dorta.tactical-racer
+```
+
+The manifest reads the `.pck` by version, so update its path, and the `<releases>` in the metainfo,
+when `config/version` changes. For Flathub, the comments in the manifest give the released sources
+to use instead: the `.pck` attached to a GitHub release and the repo at its tag.
+
 ## Layout
 
 - `app/`: the entry point. `boot.tscn` applies the player's saved settings (`UserSettings`:

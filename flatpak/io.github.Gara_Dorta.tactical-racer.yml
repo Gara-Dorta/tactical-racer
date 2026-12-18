@@ -1,0 +1,56 @@
+# Builds Tactical Racer on Flathub's Godot base app, which ships only the engine's release runner
+# (godot-runner). The game's files come as a .pck exported by `tools/export.sh pck`, with the same
+# Godot version as the base app (4.7.2).
+#
+# Local test build, from the project root:
+#     tools/export.sh pck
+#     flatpak run org.flatpak.Builder --user --install --force-clean build/flatpak-build \
+#         flatpak/io.github.Gara_Dorta.tactical-racer.yml
+#     flatpak run io.github.Gara_Dorta.tactical-racer
+#
+# For Flathub, swap the local sources below for the released ones (see the comments).
+app-id: io.github.Gara_Dorta.tactical-racer
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.godotengine.godot.BaseApp
+base-version: '4.7'
+command: godot-runner
+
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=pulseaudio
+  - --device=dri
+  # Online games talk to a self-hosted server.
+  - --share=network
+
+modules:
+  - name: tactical-racer
+    buildsystem: simple
+    sources:
+      # Flathub:
+      #   - type: file
+      #     url: https://github.com/Gara-Dorta/tactical-racer/releases/download/v0.1.0/tactical-racer-0.1.0.pck
+      #     sha256: <sha256sum of the .pck>
+      #     dest-filename: tactical-racer.pck
+      - type: file
+        path: ../build/tactical-racer-0.1.0.pck
+        dest-filename: tactical-racer.pck
+      # Flathub: the repo at the release tag instead of the three files below.
+      #   - type: git
+      #     url: https://github.com/Gara-Dorta/tactical-racer.git
+      #     tag: v0.1.0
+      #     commit: <commit of the tag>
+      - type: file
+        path: ../icon.svg
+      - type: file
+        path: io.github.Gara_Dorta.tactical-racer.desktop
+      - type: file
+        path: io.github.Gara_Dorta.tactical-racer.metainfo.xml
+    build-commands:
+      # The runner loads the .pck that shares its name and folder.
+      - install -Dm644 tactical-racer.pck "${FLATPAK_DEST}/bin/godot-runner.pck"
+      - install -Dm644 icon.svg "${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg"
+      - install -Dm644 "${FLATPAK_ID}.desktop" -t "${FLATPAK_DEST}/share/applications"
+      - install -Dm644 "${FLATPAK_ID}.metainfo.xml" -t "${FLATPAK_DEST}/share/metainfo"

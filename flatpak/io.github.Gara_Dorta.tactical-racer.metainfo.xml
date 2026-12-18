@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Gara_Dorta.tactical-racer</id>
+  <name>Tactical Racer</name>
+  <summary>Turn-based, board-game style racing in 3D</summary>
+  <summary xml:lang="es">Carreras por turnos en 3D, al estilo de un juego de mesa</summary>
+  <developer id="io.github.gara-dorta">
+    <name>Gara Dorta</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only AND CC-BY-NC-SA-4.0 AND OFL-1.1</project_license>
+
+  <description>
+    <p>
+      Roll the dice, pick a square, and make your petrol last. Up to 8 drivers, human or bot,
+      race on a circuit laid out like a board game, at one computer or online with friends.
+    </p>
+    <ul>
+      <li>Several circuits, each with its own scenery</li>
+      <li>Bots for when friends are busy</li>
+      <li>Hot-seat play at one computer, or online games with room codes on your own server</li>
+      <li>In English and Spanish</li>
+    </ul>
+    <p>Based on Gustavo Dorta Dorta's racing board game.</p>
+  </description>
+
+  <launchable type="desktop-id">io.github.Gara_Dorta.tactical-racer.desktop</launchable>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>A race on Volcano Bay: the purple car's move choices are lit up on the track</caption>
+      <image>https://raw.githubusercontent.com/Gara-Dorta/tactical-racer/main/docs/images/screenshot.png</image>
+    </screenshot>
+  </screenshots>
+
+  <url type="homepage">https://github.com/Gara-Dorta/tactical-racer</url>
+  <url type="bugtracker">https://github.com/Gara-Dorta/tactical-racer/issues</url>
+  <url type="vcs-browser">https://github.com/Gara-Dorta/tactical-racer</url>
+
+  <categories>
+    <category>Game</category>
+    <category>BoardGame</category>
+  </categories>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.1.0" date="2026-12-18">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

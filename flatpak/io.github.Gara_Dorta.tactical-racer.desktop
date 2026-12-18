@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Tactical Racer
+Name[es]=Tactical Racer
+Comment=Turn-based, board-game style racing in 3D
+Comment[es]=Carreras por turnos en 3D, al estilo de un juego de mesa
+Icon=io.github.Gara_Dorta.tactical-racer
+Exec=godot-runner
+Terminal=false
+Categories=Game;BoardGame;
+Keywords=racing;board;dice;cars;turn-based;multiplayer;
+Keywords[es]=carreras;tablero;dados;coches;turnos;multijugador;

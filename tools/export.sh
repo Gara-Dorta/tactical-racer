@@ -3,9 +3,11 @@
 # in project.godot), and packs each for sharing:
 #   build/linux/tactical-racer-<version>.x86_64      build/tactical-racer-<version>-linux.tar.gz
 #   build/windows/tactical-racer-<version>.exe       build/tactical-racer-<version>-windows.zip
+# and, for the Flatpak, the game's files alone, to run on Flathub's Godot runner:
+#   build/tactical-racer-<version>.pck
 # Run from the project root:
-#     tools/export.sh            # both
-#     tools/export.sh linux      # or just one: linux | windows
+#     tools/export.sh            # linux and windows
+#     tools/export.sh linux      # or just one: linux | windows | pck
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -35,8 +37,13 @@ for target in "${targets[@]}"; do
 		(cd build/windows && zip -q "../$name-windows.zip" "$name.exe")
 		echo "Built build/windows/$name.exe and build/$name-windows.zip"
 		;;
+	pck)
+		mkdir -p build
+		"${godot[@]}" --export-pack "Linux" "build/$name.pck"
+		echo "Built build/$name.pck"
+		;;
 	*)
-		echo "export.sh: unknown target '$target' (linux or windows)" >&2
+		echo "export.sh: unknown target '$target' (linux, windows or pck)" >&2
 		exit 1
 		;;
 	esac
