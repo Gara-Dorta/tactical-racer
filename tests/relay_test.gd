@@ -1,0 +1,128 @@
+extends SceneTree
+## A whole online race through a running relay: a host and two clients, each with its own
+## RelayLink, as on three computers. tools/test_online.sh starts a relay and runs this; by hand:
+##   python3 server/relay/relay.py --port 8765 &
+##   flatpak run org.godotengine.Godot --headless --path . --script res://tests/relay_test.gd -- 127.0.0.1:8765
+
+const MAP := "res://maps/cliffside.json"
+
+var _checks := 0
+var _failures := 0
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	await _test_race_over_relay(args[0] if not args.is_empty() else "127.0.0.1:8765")
+	print("%d checks, %d failed" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func check(condition: bool, what: String) -> void:
+	_checks += 1
+	if not condition:
+		_failures += 1
+		printerr("FAIL: " + what)
+
+
+func _link() -> RelayLink:
+	var link := RelayLink.new()
+	root.add_child(link)
+	return link
+
+
+func _wait(condition: Callable, seconds := 5.0) -> bool:
+	var end := Time.get_ticks_msec() + int(seconds * 1000)
+	while not condition.call() and Time.get_ticks_msec() < end:
+		await process_frame
+	return condition.call()
+
+
+func _test_race_over_relay(address: String) -> void:
+	check(RelayLink.url_of("1.2.3.4:8765") == "ws://1.2.3.4:8765", "an ip and port make a relay address")
+	check(RelayLink.url_of("1.2.3.4") == "" and RelayLink.url_of("x:99999") == "", "a bad address is refused")
+
+	var wrong := _link()
+	var wrong_reason := [""]
+	wrong.closed.connect(func(reason: String) -> void: wrong_reason[0] = reason)
+	wrong.join(address, "ZZZZ")
+	check(await _wait(func() -> bool: return wrong_reason[0] != ""), "joining a room that is not there fails")
+	check(wrong_reason[0] == "no_room", "and says why (%s)" % wrong_reason[0])
+
+	var host_link := _link()
+	var host := OnlineHost.new()
+	host.send = host_link.send
+	host_link.message.connect(host.receive)
+	host_link.peer_left.connect(host.peer_left)
+	host_link.host(address)
+	if not check_true(await _wait(func() -> bool: return host_link.room != ""), "the host opens a room on the relay at %s" % address):
+		return
+
+	var clients: Array[OnlineClient] = []
+	for i in 2:
+		var link := _link()
+		var client := OnlineClient.new()
+		client.send = func(data: Dictionary) -> void: link.send(1, data)
+		link.message.connect(func(_from: int, data: Dictionary) -> void: client.receive(data))
+		link.joined.connect(func(_room: String, peer: int) -> void:
+			client.peer = peer
+			client.hello())
+		client.race_started.connect(func(s: ClientSession, resume: bool) -> void:
+			if resume:
+				s.resume()
+			else:
+				s.start())
+		link.join(address, host_link.room.to_lower())
+		clients.append(client)
+	check(await _wait(func() -> bool: return host.peers.size() == 2), "both clients join with the code and say hello")
+
+	var config := RaceConfig.new()
+	config.map_path = MAP
+	config.laps = 1
+	config.seats.append({"name": "Bot", "livery": 0, "controller": RaceConfig.CONTROLLER_BOT})
+	for client in clients:
+		config.seats.append({"name": "P%d" % client.peer, "livery": client.peer, "controller": RaceConfig.CONTROLLER_REMOTE, "peer": client.peer})
+	var session := RaceSession.new(config, MapCatalog.find(MAP))
+	for controller in session.controllers:
+		if controller is BotController:
+			controller.think_time = 0.0
+	host.begin_race(session)
+	session.start()
+	var done := func() -> bool:
+		for client in clients:
+			if client.session == null or client.session.next_seq != session.action_log.size():
+				return false
+			_drive(client.session)
+		return session.state.phase == GameState.Phase.OVER
+	check(await _wait(done, 60.0), "the race is played to the end over the relay")
+	for client in clients:
+		check(client.session != null and client.session.state_hash() == session.state_hash(),
+			"client %d ends with the host's state" % client.peer)
+
+	var gone := [""]
+	var client_links := root.get_children().filter(func(n: Node) -> bool: return n is RelayLink and n != host_link and n != wrong)
+	(client_links[0] as RelayLink).closed.connect(func(reason: String) -> void: gone[0] = reason)
+	host_link.close()
+	check(await _wait(func() -> bool: return gone[0] != ""), "when the host leaves, the clients are told")
+	check(gone[0] == "host_left", "that the host left (%s)" % gone[0])
+
+
+func check_true(condition: bool, what: String) -> bool:
+	check(condition, what)
+	return condition
+
+
+func _drive(s: ClientSession) -> void:
+	var state := s.state
+	if s.pending or state.phase == GameState.Phase.OVER or not s.is_local_human(state.current):
+		return
+	var me := state.current
+	if state.phase == GameState.Phase.ROLL:
+		var card := BotController.choose_card(state)
+		if card >= 0 and state.selected_card != card and not state.current_player().off_track:
+			s.submit({"type": "select_card", "player": me, "card": card})
+		elif BotController.wants_pit(state):
+			s.submit({"type": "select_pit", "player": me, "on": true})
+		else:
+			s.submit({"type": "roll", "player": me})
+	else:
+		s.submit({"type": "move", "player": me, "steps": BotController.choose_steps(state)})

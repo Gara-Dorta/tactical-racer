@@ -1,0 +1,20 @@
+# The Tactical Racer relay. On the server, from this folder:
+#   docker compose up -d --build
+# then forward the port (TCP, 8765 unless you change it below) on the router to this machine.
+# Players enter the router's public IP and that port in the game.
+services:
+  relay:
+    build: .
+    image: tactical-racer-relay
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options: {max-size: "1m", max-file: "3"}
