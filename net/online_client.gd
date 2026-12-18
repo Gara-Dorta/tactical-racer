@@ -31,8 +31,8 @@ var _resyncing := false
 var lobby := {}
 
 
-func hello(player_name := "") -> void:
-	send.call({"t": "hello", "version": OnlineHost.game_version(), "name": player_name})
+func hello(player_name := "", token := "") -> void:
+	send.call({"t": "hello", "version": OnlineHost.game_version(), "name": player_name, "token": token})
 
 
 ## A message from the host.

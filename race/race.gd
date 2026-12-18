@@ -133,6 +133,11 @@ func load_game(slot: int) -> RaceSession:
 		setup_menu.title.note.text = tr("The saved game could not be loaded.")
 		return null
 	initial_config = saved["config"]
+	for seat in initial_config.seats:
+		if seat["controller"] == RaceConfig.CONTROLLER_REMOTE:
+			# An online race carries on here: the other players' cars are driven at this computer.
+			seat["controller"] = RaceConfig.CONTROLLER_LOCAL_HUMAN
+			seat.erase("peer")
 	_begin_session(saved["config"], saved["state"])
 	session.resume()
 	_unsaved = false
@@ -305,7 +310,10 @@ func _hand_to_bots(peer: int) -> void:
 		if seat.get("controller") != RaceConfig.CONTROLLER_REMOTE or (peer != 0 and int(seat.get("peer", 0)) != peer):
 			continue
 		seat["controller"] = RaceConfig.CONTROLLER_BOT
+		if online.is_host() and online.host.tokens.has(int(seat.get("peer", 0))):
+			seat["left"] = online.host.tokens[int(seat["peer"])]  # Theirs again if they come back.
 		seat.erase("peer")
+		session.controllers[i].submit = Callable()
 		var bot := BotController.new()
 		bot.submit = session.submit
 		bot.wait_for_view = presenter.wait_until_idle

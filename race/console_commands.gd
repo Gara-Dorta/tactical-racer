@@ -43,6 +43,8 @@ func run(line: String, session: RaceSession) -> String:
 			return ""
 	if session == null:
 		return "! No race is running."
+	if session is ClientSession and not command in ["players", "piles"]:
+		return "! Only the host can use cheats in an online race."
 	match command:
 		"players":
 			return _players(session)
@@ -144,6 +146,8 @@ func _pit(args: Array, session: RaceSession) -> String:
 
 
 func _dice(args: Array, session: RaceSession) -> String:
+	if session.online:
+		return "! No forced dice in an online race: the other players would not see them."
 	if args.is_empty():
 		return "! Usage: dice <1-6> [more values...]"
 	var values: Array[int] = []

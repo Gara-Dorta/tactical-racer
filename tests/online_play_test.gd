@@ -94,11 +94,32 @@ func _play(host: Race, guest: Race, address: String) -> void:
 	check(await _wait(func() -> bool: return guest.input.can_act() and guest.session.state.phase == GameState.Phase.MOVE),
 		"and comes back to their screen")
 	var steps: int = guest.session.state.legal_steps().max()
+	before = host.session.action_log.size()
 	guest.input.move(steps)
-	check(await _wait(func() -> bool: return host.session.state.current != ana_seat or host.session.state.phase == GameState.Phase.OVER),
-		"their move is played on the host")
+	var moved := func() -> bool: return host.session.action_log.size() > before and host.session.action_log[before]["type"] == "move"
+	check(await _wait(moved), "their move is played on the host")
 	check(await _wait(func() -> bool: return guest.session.state_hash() == host.session.state_hash()),
 		"both screens show the same race")
+
+	# Cheats: only the host's, and only ones everyone sees.
+	var console := ConsoleCommands.new()
+	check(console.run("move 3", guest.session).begins_with("! Only the host"), "a joined player cannot cheat")
+	check(console.run("dice 6", host.session).begins_with("! No forced dice"), "the host cannot force hidden dice")
+
+	# The player drops out mid-race: a bot takes their car; back with the code, it is theirs again.
+	var code := host.online.code
+	guest.leave(ExitMenu.Leave.SETUP)
+	check(guest.online.role == OnlineGame.Role.NONE and guest.setup_menu.page == SetupMenu.Page.TITLE,
+		"a player who leaves mid-race leaves the game")
+	check(await _wait(func() -> bool: return host.session.config.seats[ana_seat]["controller"] == RaceConfig.CONTROLLER_BOT),
+		"a bot takes over their car on the host")
+	guest._connect_online(address, code, "Ana")
+	check(await _wait(func() -> bool: return guest.session != null and guest.session.is_local_human(ana_seat)),
+		"coming back, the player drives their car again")
+	check(host.session.config.seats[ana_seat]["controller"] == RaceConfig.CONTROLLER_REMOTE
+		and host.session.controllers[ana_seat] is RemoteSeatController, "the host hands it back")
+	check(await _wait(func() -> bool: return guest.session.state_hash() == host.session.state_hash()),
+		"and both screens show the same race again")
 
 	# The player cannot restart or save; the host stops the race.
 	check(not guest.exit_menu.can_restart.call() and not guest.exit_menu.can_save.call(),

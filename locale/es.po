@@ -134,59 +134,59 @@ msgstr "Echedey Escape"
 msgid "The saved game could not be loaded."
 msgstr "No se pudo cargar la partida guardada."
 
-#: race/race.gd:249
+#: race/race.gd:254
 msgid "Opening a room on the relay…"
 msgstr "Abriendo una sala en el relé…"
 
-#: race/race.gd:252
+#: race/race.gd:257
 msgid "Joining room %s…"
 msgstr "Entrando en la sala %s…"
 
-#: race/race.gd:293
+#: race/race.gd:298
 msgid "The host stopped the race."
 msgstr "Le anfitrione paró la carrera."
 
-#: race/race.gd:339
+#: race/race.gd:347
 msgid "Bots drive the online players' cars."
 msgstr "Los bots conducen los coches de les pilotes en línea."
 
-#: race/race.gd:355
+#: race/race.gd:363
 msgid "There is no room with that code."
 msgstr "No hay ninguna sala con ese código."
 
-#: race/race.gd:357
+#: race/race.gd:365
 msgid "That room is full."
 msgstr "Esa sala está llena."
 
-#: race/race.gd:359
+#: race/race.gd:367
 msgid "The relay is busy. Try again later."
 msgstr "El relé está ocupado. Prueba más tarde."
 
-#: race/race.gd:361
+#: race/race.gd:369
 msgid "Too many tries. Wait a minute and try again."
 msgstr "Demasiados intentos. Espera un minuto y vuelve a probar."
 
-#: race/race.gd:363
+#: race/race.gd:371
 msgid "The host left the game."
 msgstr "Le anfitrione dejó la partida."
 
-#: race/race.gd:365
+#: race/race.gd:373
 msgid "Could not reach the relay at that address."
 msgstr "No se pudo llegar al relé en esa dirección."
 
-#: race/race.gd:367
+#: race/race.gd:375
 msgid "The relay did not answer."
 msgstr "El relé no contestó."
 
-#: race/race.gd:369
+#: race/race.gd:377
 msgid "The host has a different version of the game. You both need the same one."
 msgstr "Le anfitrione tiene otra versión del juego. Necesitan la misma."
 
-#: race/race.gd:371
+#: race/race.gd:379
 msgid "The host's circuit is not in your version of the game."
 msgstr "El circuito de le anfitrione no está en tu versión del juego."
 
-#: race/race.gd:372
+#: race/race.gd:380
 msgid "The connection to the relay was lost."
 msgstr "Se perdió la conexión con el relé."
 

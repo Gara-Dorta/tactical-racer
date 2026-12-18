@@ -33,6 +33,9 @@ var roll_dice: Callable
 var action_log: Array[Dictionary] = []
 ## Dice values to use for the next rolls, in order, before going back to random (console cheat).
 var forced_dice: Array[int] = []
+## The race is played online (see OnlineHost): other computers see it, so cheats must be ones
+## they see too.
+var online := false
 var _rng := RandomNumberGenerator.new()
 ## When not 0, every new session seeds its dice, grid and decks with this instead of a random
 ## seed, so a scripted run plays the same every time (tests set it).

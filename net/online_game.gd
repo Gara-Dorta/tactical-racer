@@ -11,7 +11,7 @@ signal room_joined(code: String)
 signal lobby_changed
 ## Joined: a race began on the host (or a fresh copy replaced this one).
 signal race_started(session: ClientSession, resume: bool)
-## Joined: the host handed a car to a bot.
+## The race's seats changed: a player left and a bot took their car, or they came back.
 signal seats_changed
 ## Joined: the host left the race for the setup screen.
 signal race_stopped
@@ -31,6 +31,8 @@ var client: OnlineClient
 var code := ""
 ## The name to say hello with, once joined.
 var _join_name := ""
+## Made up once per run: a player who rejoins with it gets their cars back (see OnlineHost).
+var _token := "%08x%08x" % [randi(), randi()]
 
 
 func _ready() -> void:
@@ -60,6 +62,7 @@ func host_game(address: String, player_name: String) -> void:
 	host.host_name = OnlineHost.clean_name(player_name, 1)
 	host.send = link.send
 	host.players_changed.connect(lobby_changed.emit)
+	host.seats_reclaimed.connect(func(_peer: int) -> void: seats_changed.emit())
 	link.host(address)
 
 
@@ -116,7 +119,7 @@ func _on_hosted(room: String, _peer: int) -> void:
 func _on_joined(room: String, _peer: int) -> void:
 	code = room
 	client.peer = link.peer
-	client.hello(_join_name)
+	client.hello(_join_name, _token)
 
 
 func _on_peer_left(peer: int) -> void:

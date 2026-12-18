@@ -514,15 +514,18 @@ func _animate_move(player: int, from: int, to: int, costs: Array, pit: Array) ->
 ## the whole drive.
 func _drive(player: int, line: Dictionary, reverse := false) -> void:
 	var car := cars[player]
+	var generation := _generation
 	var tricks: bool = line["rivals"].any(func(passed: Array) -> bool: return not passed.is_empty())
 	if tricks:
 		close_up.emit(CameraRig.TRICK_ZOOM)
 	await car.drive_along(line["points"], board.travel_direction(_at[player]), line["smoke"], line["rivals"], reverse)
-	if tricks:
+	if tricks and generation == _generation:
 		if car.is_tricking():
 			await car.trick_finished
 		close_up.emit(0.0)
-	_place_at_rest(player)
+	# The race may have been cleared meanwhile (left, restarted, or replaced by a fresh copy online).
+	if generation == _generation:
+		_place_at_rest(player)
 
 
 ## The line a car drives from space `from` to `to`: down the middle of the road, swerving into a

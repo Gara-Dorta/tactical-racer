@@ -133,59 +133,59 @@ msgstr ""
 msgid "The saved game could not be loaded."
 msgstr ""
 
-#: race/race.gd:249
+#: race/race.gd:254
 msgid "Opening a room on the relay…"
 msgstr ""
 
-#: race/race.gd:252
+#: race/race.gd:257
 msgid "Joining room %s…"
 msgstr ""
 
-#: race/race.gd:293
+#: race/race.gd:298
 msgid "The host stopped the race."
 msgstr ""
 
-#: race/race.gd:339
+#: race/race.gd:347
 msgid "Bots drive the online players' cars."
 msgstr ""
 
-#: race/race.gd:355
+#: race/race.gd:363
 msgid "There is no room with that code."
 msgstr ""
 
-#: race/race.gd:357
+#: race/race.gd:365
 msgid "That room is full."
 msgstr ""
 
-#: race/race.gd:359
+#: race/race.gd:367
 msgid "The relay is busy. Try again later."
 msgstr ""
 
-#: race/race.gd:361
+#: race/race.gd:369
 msgid "Too many tries. Wait a minute and try again."
 msgstr ""
 
-#: race/race.gd:363
+#: race/race.gd:371
 msgid "The host left the game."
 msgstr ""
 
-#: race/race.gd:365
+#: race/race.gd:373
 msgid "Could not reach the relay at that address."
 msgstr ""
 
-#: race/race.gd:367
+#: race/race.gd:375
 msgid "The relay did not answer."
 msgstr ""
 
-#: race/race.gd:369
+#: race/race.gd:377
 msgid "The host has a different version of the game. You both need the same one."
 msgstr ""
 
-#: race/race.gd:371
+#: race/race.gd:379
 msgid "The host's circuit is not in your version of the game."
 msgstr ""
 
-#: race/race.gd:372
+#: race/race.gd:380
 msgid "The connection to the relay was lost."
 msgstr ""
 

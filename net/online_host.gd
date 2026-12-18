@@ -8,7 +8,10 @@ extends RefCounted
 ## It does not know how messages travel: `send` delivers them (through the relay, or straight
 ## to a ClientSession's OnlineClient in tests). Messages are JSON-safe Dictionaries with a "t":
 ##   client to host:
-##     {"t": "hello", "version": game version, "name": player's name}   first, on joining
+##     {"t": "hello", "version": game version, "name": player's name, "token": text}
+##                                               first, on joining; the token, made up by the
+##                                               client, gives back the cars of a player who
+##                                               comes back after leaving a race
 ##     {"t": "act", "action": {...}}             an action for one of the client's seats
 ##     {"t": "resync"}                           the client's copy is out of step
 ##   host to client:
@@ -25,6 +28,8 @@ extends RefCounted
 
 ## Who is in the room changed (a player said hello or left).
 signal players_changed
+## Player `peer` came back to the race and drives their cars again (the host refreshes the screen).
+signal seats_reclaimed(peer: int)
 
 ## Longest player name kept.
 const MAX_NAME := 20
@@ -40,6 +45,8 @@ var names := {}
 var host_name := ""
 ## The circuit picked in the lobby, shown to the clients.
 var lobby_map := ""
+## Each client's token (see hello), by peer, kept after they leave.
+var tokens := {}
 
 
 static func game_version() -> String:
@@ -51,6 +58,7 @@ static func game_version() -> String:
 func begin_race(p_session: RaceSession, fresh := true) -> void:
 	end_race()
 	session = p_session
+	session.online = true
 	session.action_accepted.connect(_on_accepted)
 	for peer in peers:
 		_send_start(peer, not fresh)
@@ -115,10 +123,17 @@ func receive(from: int, data: Dictionary) -> void:
 			if not peers.has(from):
 				peers.append(from)
 			names[from] = clean_name(data.get("name"), from)
+			var token: Variant = data.get("token")
+			if token is String and not token.is_empty():
+				tokens[from] = token.left(64)
 			send.call(from, {"t": "welcome", "peer": from})
 			send_lobby()
+			var reclaimed := _reclaim_seats(from)
 			if session:
 				_send_start(from, true)
+			if reclaimed:
+				send_seats()
+				seats_reclaimed.emit(from)
 			players_changed.emit()
 		"act":
 			if peers.has(from) and not _submit_for(from, data.get("action")):
@@ -126,6 +141,28 @@ func receive(from: int, data: Dictionary) -> void:
 		"resync":
 			if peers.has(from) and session:
 				_send_start(from, true)
+
+
+## Hands back to player `peer` the cars a bot took over when they left the race (seats marked
+## "left" with their token). Returns whether there were any.
+func _reclaim_seats(peer: int) -> bool:
+	var token: String = tokens.get(peer, "")
+	if session == null or token.is_empty():
+		return false
+	var found := false
+	for i in session.config.seats.size():
+		var seat: Dictionary = session.config.seats[i]
+		if seat.get("left", "") != token:
+			continue
+		seat.erase("left")
+		seat["controller"] = RaceConfig.CONTROLLER_REMOTE
+		seat["peer"] = peer
+		session.controllers[i].submit = Callable()  # The bot stops mid-thought.
+		var remote := RemoteSeatController.new()
+		remote.submit = session.submit
+		session.controllers[i] = remote
+		found = true
+	return found
 
 
 func _send_start(peer: int, resume: bool) -> void:
