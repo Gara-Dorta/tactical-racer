@@ -6,7 +6,7 @@ extends RaceSession
 ## the host's and the presenter plays them as in a local race. Actions from this computer's
 ## seats go to the host instead of being applied (see submit).
 
-## This computer's number on the relay: its seats are the remote seats with this "peer".
+## This computer's number on the server: its seats are the remote seats with this "peer".
 var peer := 0
 ## Sends an action to the host: send_action.call(action).
 var send_action: Callable

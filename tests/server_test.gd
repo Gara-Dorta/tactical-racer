@@ -1,8 +1,8 @@
 extends SceneTree
-## A whole online race through a running relay: a host and two clients, each with its own
-## RelayLink, as on three computers. tools/test_online.sh starts a relay and runs this; by hand:
-##   python3 server/relay/relay.py --port 8765 &
-##   flatpak run org.godotengine.Godot --headless --path . --script res://tests/relay_test.gd -- 127.0.0.1:8765
+## A whole online race through a running server: a host and two clients, each with its own
+## ServerLink, as on three computers. tools/test_online.sh starts a server and runs this; by hand:
+##   python3 server/server.py --port 8765 &
+##   flatpak run org.godotengine.Godot --headless --path . --script res://tests/server_test.gd -- 127.0.0.1:8765
 
 const MAP := "res://maps/cliffside.json"
 
@@ -12,7 +12,7 @@ var _failures := 0
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	await _test_race_over_relay(args[0] if not args.is_empty() else "127.0.0.1:8765")
+	await _test_race_over_server(args[0] if not args.is_empty() else "127.0.0.1:8765")
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -24,8 +24,8 @@ func check(condition: bool, what: String) -> void:
 		printerr("FAIL: " + what)
 
 
-func _link() -> RelayLink:
-	var link := RelayLink.new()
+func _link() -> ServerLink:
+	var link := ServerLink.new()
 	root.add_child(link)
 	return link
 
@@ -37,9 +37,9 @@ func _wait(condition: Callable, seconds := 5.0) -> bool:
 	return condition.call()
 
 
-func _test_race_over_relay(address: String) -> void:
-	check(RelayLink.url_of("1.2.3.4:8765") == "ws://1.2.3.4:8765", "an ip and port make a relay address")
-	check(RelayLink.url_of("1.2.3.4") == "" and RelayLink.url_of("x:99999") == "", "a bad address is refused")
+func _test_race_over_server(address: String) -> void:
+	check(ServerLink.url_of("1.2.3.4:8765") == "ws://1.2.3.4:8765", "an ip and port make a server address")
+	check(ServerLink.url_of("1.2.3.4") == "" and ServerLink.url_of("x:99999") == "", "a bad address is refused")
 
 	var wrong := _link()
 	var wrong_reason := [""]
@@ -54,7 +54,7 @@ func _test_race_over_relay(address: String) -> void:
 	host_link.message.connect(host.receive)
 	host_link.peer_left.connect(host.peer_left)
 	host_link.host(address)
-	if not check_true(await _wait(func() -> bool: return host_link.room != ""), "the host opens a room on the relay at %s" % address):
+	if not check_true(await _wait(func() -> bool: return host_link.room != ""), "the host opens a room on the server at %s" % address):
 		return
 
 	var clients: Array[OnlineClient] = []
@@ -93,14 +93,14 @@ func _test_race_over_relay(address: String) -> void:
 				return false
 			_drive(client.session)
 		return session.state.phase == GameState.Phase.OVER
-	check(await _wait(done, 60.0), "the race is played to the end over the relay")
+	check(await _wait(done, 60.0), "the race is played to the end over the server")
 	for client in clients:
 		check(client.session != null and client.session.state_hash() == session.state_hash(),
 			"client %d ends with the host's state" % client.peer)
 
 	var gone := [""]
-	var client_links := root.get_children().filter(func(n: Node) -> bool: return n is RelayLink and n != host_link and n != wrong)
-	(client_links[0] as RelayLink).closed.connect(func(reason: String) -> void: gone[0] = reason)
+	var client_links := root.get_children().filter(func(n: Node) -> bool: return n is ServerLink and n != host_link and n != wrong)
+	(client_links[0] as ServerLink).closed.connect(func(reason: String) -> void: gone[0] = reason)
 	host_link.close()
 	check(await _wait(func() -> bool: return gone[0] != ""), "when the host leaves, the clients are told")
 	check(gone[0] == "host_left", "that the host left (%s)" % gone[0])

@@ -1,8 +1,8 @@
 extends SceneTree
-## Two real race scenes in one process, a host and a joined player, through a running relay:
+## Two real race scenes in one process, a host and a joined player, through a running server:
 ## opening a room, joining it, the host's setup giving the player a car, a race begun on both,
 ## the player's turn played from their screen, the host stopping the race, the player leaving.
-## tools/test_online.sh starts a relay and runs this; by hand, with a relay on port 8765:
+## tools/test_online.sh starts a server and runs this; by hand, with a server on port 8765:
 ##   flatpak run org.godotengine.Godot --headless --path . --script res://tests/online_play_test.gd -- 127.0.0.1:8765
 
 var _checks := 0
@@ -50,7 +50,7 @@ func _play(host: Race, guest: Race, address: String) -> void:
 	guest.setup_menu.open_connect(false)
 	guest._connect_online("127.0.0.1:1", "ABCD", "Ana")
 	check(await _wait(func() -> bool: return not guest.setup_menu.online_connect.connect_button.disabled),
-		"a relay that is not there is reported")
+		"a server that is not there is reported")
 	check(guest.setup_menu.page == SetupMenu.Page.ONLINE_CONNECT and guest.setup_menu.online_connect.status.text != "",
 		"on the connect page, which says so")
 

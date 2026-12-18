@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
-"""Tactical Racer relay: passes messages between the players of online races.
+"""Tactical Racer server: passes messages between the players of online races.
 
 Each race is a room with a short code. The player who hosts it is peer 1; players who join
-with the code get 2, 3, ... The relay never reads the game's messages: it only forwards them,
+with the code get 2, 3, ... The server never reads the game's messages: it only forwards them,
 from the host to one or all of the others, and from the others to the host. It keeps nothing
 on disk and logs no names or game data.
 
 Protocol: one JSON object per WebSocket text message, with an "op".
-  client to relay
+  client to server
     {"op": "host"}                          open a room (first message only)
     {"op": "join", "room": "K7QM"}          join one (first message only)
     {"op": "send", "to": n, "data": {...}}  the host sends to peer n, or 0 for everyone;
                                             the others always send to the host ("to" ignored)
-  relay to client
+  server to client
     {"op": "hosted", "room": "K7QM", "peer": 1}
     {"op": "joined", "room": "K7QM", "peer": n}
     {"op": "peer_joined", "peer": n}  /  {"op": "peer_left", "peer": n}   (to the host)
     {"op": "msg", "from": n, "data": {...}}
-    {"op": "error", "reason": "..."}        then the relay closes the connection, except "rate"
+    {"op": "error", "reason": "..."}        then the server closes the connection, except "rate"
     {"op": "closed", "reason": "host_left"} the room is gone
-  When the relay closes a connection, the close frame carries the same reason with code 4000
+  When the server closes a connection, the close frame carries the same reason with code 4000
   (some clients drop a message that arrives together with the close).
 
-Run: python3 relay.py [--host 0.0.0.0] [--port 8765]   (or the RELAY_HOST / RELAY_PORT variables)
+Run: python3 server.py [--host 0.0.0.0] [--port 8765]   (or the SERVER_HOST / SERVER_PORT variables)
 """
 
 import argparse
@@ -51,10 +51,10 @@ RATE_PER_S = 20.0
 RATE_BURST = 100.0
 # Wrong room codes allowed per address per minute, so codes cannot be guessed.
 MAX_BAD_JOINS_PER_MIN = 10
-# The close code when the relay ends a connection, with the reason as the close reason.
+# The close code when the server ends a connection, with the reason as the close reason.
 CLOSE_CODE = 4000
 
-log = logging.getLogger("relay")
+log = logging.getLogger("server")
 
 
 class Room:
@@ -65,7 +65,7 @@ class Room:
         self.created = time.monotonic()
 
 
-class Relay:
+class Server:
     def __init__(self):
         self.rooms = {}
         self.connections = 0
@@ -213,19 +213,19 @@ async def refuse(ws, reason):
 
 
 async def run(host, port, ready=None):
-    relay = Relay()
-    async with serve(relay.handle, host, port, max_size=MAX_MESSAGE_BYTES,
-                     ping_interval=20, ping_timeout=20) as server:
+    rooms = Server()
+    async with serve(rooms.handle, host, port, max_size=MAX_MESSAGE_BYTES,
+                     ping_interval=20, ping_timeout=20) as listening:
         if ready is not None:
-            ready.set_result(server)
+            ready.set_result(listening)
         log.info("listening on %s:%d", host, port)
         await asyncio.get_running_loop().create_future()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--host", default=os.environ.get("RELAY_HOST", "0.0.0.0"))
-    parser.add_argument("--port", type=int, default=int(os.environ.get("RELAY_PORT", "8765")))
+    parser.add_argument("--host", default=os.environ.get("SERVER_HOST", "0.0.0.0"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("SERVER_PORT", "8765")))
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     # No per-connection lines, nor tracebacks for port scanners that do not speak WebSocket.

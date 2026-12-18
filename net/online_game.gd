@@ -1,7 +1,7 @@
 class_name OnlineGame
 extends Node
 ## This computer's part in an online game, for the race scene and the menus: its connection to
-## the relay (RelayLink) and its role, hosting (OnlineHost) or joined (OnlineClient).
+## the server (ServerLink) and its role, hosting (OnlineHost) or joined (OnlineClient).
 
 ## Hosting: the room is open, under `code`.
 signal room_opened(code: String)
@@ -17,14 +17,14 @@ signal seats_changed
 signal race_stopped
 ## Hosting: player `peer` left the room.
 signal player_left(peer: int)
-## The game is over for this computer: `reason` says why (see RelayLink.closed, plus
+## The game is over for this computer: `reason` says why (see ServerLink.closed, plus
 ## "version" when the host runs another version and "map" when it races on an unknown circuit).
 signal ended(reason: String)
 
 enum Role { NONE, HOST, CLIENT }
 
 var role := Role.NONE
-var link: RelayLink
+var link: ServerLink
 var host: OnlineHost
 var client: OnlineClient
 ## The room's code, once open or joined.
@@ -36,8 +36,8 @@ var _token := "%08x%08x" % [randi(), randi()]
 
 
 func _ready() -> void:
-	link = RelayLink.new()
-	link.name = "RelayLink"
+	link = ServerLink.new()
+	link.name = "ServerLink"
 	add_child(link)
 	link.hosted.connect(_on_hosted)
 	link.joined.connect(_on_joined)
@@ -54,7 +54,7 @@ func is_client() -> bool:
 	return role == Role.CLIENT
 
 
-## Opens a room on the relay at `address`; the other players join with its code.
+## Opens a room on the server at `address`; the other players join with its code.
 func host_game(address: String, player_name: String) -> void:
 	leave()
 	role = Role.HOST
@@ -66,7 +66,7 @@ func host_game(address: String, player_name: String) -> void:
 	link.host(address)
 
 
-## Joins room `room_code` on the relay at `address` as `player_name`.
+## Joins room `room_code` on the server at `address` as `player_name`.
 func join_game(address: String, room_code: String, player_name: String) -> void:
 	leave()
 	role = Role.CLIENT

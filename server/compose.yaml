@@ -1,11 +1,12 @@
-# The Tactical Racer relay. On the server, from this folder:
+# The Tactical Racer server. On the machine that runs it, from this folder:
 #   docker compose up -d --build
 # then forward the port (TCP, 8765 unless you change it below) on the router to this machine.
 # Players enter the router's public IP and that port in the game.
+name: tactical-racer
 services:
-  relay:
+  server:
     build: .
-    image: tactical-racer-relay
+    image: tactical-racer-server
     restart: unless-stopped
     ports:
       - "8765:8765"

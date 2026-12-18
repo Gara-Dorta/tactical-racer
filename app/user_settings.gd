@@ -82,14 +82,14 @@ static func set_volume(bus: StringName, value: float) -> void:
 	Audio.apply_volumes()
 
 
-## The online relay's address as the player typed it ("ip:port"), or "" before the first
+## The online server's address as the player typed it ("ip:port"), or "" before the first
 ## online game.
-static func relay_address() -> String:
-	return str(_load().get_value("online", "relay_address", ""))
+static func server_address() -> String:
+	return str(_load().get_value("online", "server_address", ""))
 
 
-static func set_relay_address(address: String) -> void:
-	_save("online", "relay_address", address.strip_edges())
+static func set_server_address(address: String) -> void:
+	_save("online", "server_address", address.strip_edges())
 
 
 ## The name this player last joined an online game under.

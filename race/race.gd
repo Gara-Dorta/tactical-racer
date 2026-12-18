@@ -248,10 +248,10 @@ func quit_game() -> void:
 	get_tree().quit()
 
 
-## Opens a room (`code` empty) or joins room `code` on the relay at `address`.
+## Opens a room (`code` empty) or joins room `code` on the server at `address`.
 func _connect_online(address: String, code: String, player_name: String) -> void:
 	if code.is_empty():
-		setup_menu.online_connect.show_status(tr("Opening a room on the relay…"))
+		setup_menu.online_connect.show_status(tr("Opening a room on the server…"))
 		online.host_game(address, player_name)
 	else:
 		setup_menu.online_connect.show_status(tr("Joining room %s…") % code.to_upper())
@@ -364,20 +364,20 @@ static func online_reason(reason: String) -> String:
 		"room_full":
 			return TranslationServer.translate("That room is full.")
 		"server_full":
-			return TranslationServer.translate("The relay is busy. Try again later.")
+			return TranslationServer.translate("The server is busy. Try again later.")
 		"rate":
 			return TranslationServer.translate("Too many tries. Wait a minute and try again.")
 		"host_left":
 			return TranslationServer.translate("The host left the game.")
 		"unreachable", "bad_request":
-			return TranslationServer.translate("Could not reach the relay at that address.")
+			return TranslationServer.translate("Could not reach the server at that address.")
 		"timeout":
-			return TranslationServer.translate("The relay did not answer.")
+			return TranslationServer.translate("The server did not answer.")
 		"version":
 			return TranslationServer.translate("The host has a different version of the game. You both need the same one.")
 		"map":
 			return TranslationServer.translate("The host's circuit is not in your version of the game.")
-	return TranslationServer.translate("The connection to the relay was lost.")
+	return TranslationServer.translate("The connection to the server was lost.")
 
 
 ## Closing the window goes through request_leave too (app/boot.gd turns off auto_accept_quit).

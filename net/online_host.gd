@@ -5,7 +5,7 @@ extends RefCounted
 ## or falls out of step, then every accepted action. Actions from players at other computers
 ## arrive here, are checked (their seat, their turn, a known kind of action) and submitted.
 ##
-## It does not know how messages travel: `send` delivers them (through the relay, or straight
+## It does not know how messages travel: `send` delivers them (through the server, or straight
 ## to a ClientSession's OnlineClient in tests). Messages are JSON-safe Dictionaries with a "t":
 ##   client to host:
 ##     {"t": "hello", "version": game version, "name": player's name, "token": text}

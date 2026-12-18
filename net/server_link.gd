@@ -1,6 +1,6 @@
-class_name RelayLink
+class_name ServerLink
 extends Node
-## This computer's connection to the relay (server/relay/relay.py), which passes messages
+## This computer's connection to the server (server/server.py), which passes messages
 ## between the players of an online race. host() opens a room and gets its code; join() enters
 ## one. Then send() delivers game messages (JSON-safe Dictionaries) and `message` brings them in.
 ## Peer 1 is the host; the others get 2, 3...
@@ -12,15 +12,15 @@ signal joined(room: String, peer: int)
 signal peer_joined(peer: int)
 signal peer_left(peer: int)
 signal message(from: int, data: Dictionary)
-## The link is gone: `reason` is a relay error ("no_room", "room_full", "server_full", "rate",
-## "bad_request"), "host_left", "unreachable" (no relay at that address), "timeout" or "lost".
+## The link is gone: `reason` is a server error ("no_room", "room_full", "server_full", "rate",
+## "bad_request"), "host_left", "unreachable" (no server at that address), "timeout" or "lost".
 signal closed(reason: String)
 
 const CONNECT_TIMEOUT_S := 8.0
 ## Big enough for a race snapshot.
 const BUFFER_BYTES := 1 << 20
-## The relay closes with this code and the reason (see "closed") when it ends a connection.
-const RELAY_CLOSE_CODE := 4000
+## The server closes with this code and the reason (see "closed") when it ends a connection.
+const SERVER_CLOSE_CODE := 4000
 
 var room := ""
 var peer := 0
@@ -47,12 +47,12 @@ static func url_of(address: String) -> String:
 	return text if port > 0 and port < 65536 else ""
 
 
-## Opens a room on the relay at `address`.
+## Opens a room on the server at `address`.
 func host(address: String) -> void:
 	_open(address, {"op": "host"})
 
 
-## Joins room `code` on the relay at `address`.
+## Joins room `code` on the server at `address`.
 func join(address: String, code: String) -> void:
 	_open(address, {"op": "join", "room": code.strip_edges().to_upper()})
 
@@ -101,7 +101,7 @@ func _process(delta: float) -> void:
 		return
 	_socket.poll()
 	var state := _socket.get_ready_state()
-	# Read what arrived even when closing: a relay error comes just before it closes.
+	# Read what arrived even when closing: a server error comes just before it closes.
 	while _socket and state != WebSocketPeer.STATE_CONNECTING and _socket.get_available_packet_count() > 0:
 		_receive(_socket.get_packet().get_string_from_utf8())
 	if _socket == null:
@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 				_opened = true
 				_socket.send_text(JSON.stringify(_hello))
 		WebSocketPeer.STATE_CLOSED:
-			if _socket.get_close_code() == RELAY_CLOSE_CODE and not _socket.get_close_reason().is_empty():
+			if _socket.get_close_code() == SERVER_CLOSE_CODE and not _socket.get_close_reason().is_empty():
 				_fail(_socket.get_close_reason())
 			else:
 				_fail("lost" if _opened else "unreachable")

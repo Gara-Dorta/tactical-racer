@@ -1,23 +1,26 @@
-"""Tests for the relay: python3 -m unittest server/relay/test_relay.py (needs websockets)."""
+"""Tests for the server: python3 -m unittest server/test_server.py (needs websockets)."""
 
 import asyncio
+import importlib.util
 import json
 import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from websockets.asyncio.client import connect
 
-import relay  # noqa: E402
-from websockets.asyncio.client import connect  # noqa: E402
+# Loaded from its file: "server" is also the name of the folder it is in.
+_spec = importlib.util.spec_from_file_location(
+    "tactical_racer_server", os.path.join(os.path.dirname(os.path.abspath(__file__)), "server.py"))
+server = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(server)
 
 
-class RelayTest(unittest.IsolatedAsyncioTestCase):
+class ServerTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         ready = asyncio.get_running_loop().create_future()
-        self.task = asyncio.create_task(relay.run("127.0.0.1", 0, ready))
-        server = await ready
-        self.url = "ws://127.0.0.1:%d" % server.sockets[0].getsockname()[1]
+        self.task = asyncio.create_task(server.run("127.0.0.1", 0, ready))
+        listening = await ready
+        self.url = "ws://127.0.0.1:%d" % listening.sockets[0].getsockname()[1]
         self.open = []
 
     async def asyncTearDown(self):
@@ -38,7 +41,7 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
         host, hosted = await self.client({"op": "host"})
         self.assertEqual(hosted["op"], "hosted")
         self.assertEqual(hosted["peer"], 1)
-        self.assertEqual(len(hosted["room"]), relay.CODE_LENGTH)
+        self.assertEqual(len(hosted["room"]), server.CODE_LENGTH)
         guest, joined = await self.client({"op": "join", "room": hosted["room"].lower()})
         self.assertEqual(joined, {"op": "joined", "room": hosted["room"], "peer": 2})
         self.assertEqual(await self.recv(host), {"op": "peer_joined", "peer": 2})
@@ -69,14 +72,14 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_room_full(self):
         _, hosted = await self.client({"op": "host"})
-        for _ in range(relay.MAX_PEERS - 1):
+        for _ in range(server.MAX_PEERS - 1):
             _, joined = await self.client({"op": "join", "room": hosted["room"]})
             self.assertEqual(joined["op"], "joined")
         _, reply = await self.client({"op": "join", "room": hosted["room"]})
         self.assertEqual(reply, {"op": "error", "reason": "room_full"})
 
     async def test_code_guessing_is_limited(self):
-        for _ in range(relay.MAX_BAD_JOINS_PER_MIN):
+        for _ in range(server.MAX_BAD_JOINS_PER_MIN):
             await self.client({"op": "join", "room": "ZZZZ"})
         _, hosted = await self.client({"op": "host"})
         _, reply = await self.client({"op": "join", "room": hosted["room"]})

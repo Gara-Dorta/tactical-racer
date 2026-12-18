@@ -1,7 +1,7 @@
 extends SceneTree
 ## Online play tests, without a network: the host (OnlineHost and RaceSession) and two clients
 ## (OnlineClient and ClientSession) pass their messages through an in-memory queue, as JSON
-## text the way the relay carries them. Run headless:
+## text the way the server carries them. Run headless:
 ##   flatpak run org.godotengine.Godot --headless --path . --script res://tests/online_test.gd
 
 const MAP := "res://maps/volcano_bay.json"

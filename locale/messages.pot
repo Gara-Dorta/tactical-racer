@@ -134,7 +134,7 @@ msgid "The saved game could not be loaded."
 msgstr ""
 
 #: race/race.gd:254
-msgid "Opening a room on the relay…"
+msgid "Opening a room on the server…"
 msgstr ""
 
 #: race/race.gd:257
@@ -158,7 +158,7 @@ msgid "That room is full."
 msgstr ""
 
 #: race/race.gd:367
-msgid "The relay is busy. Try again later."
+msgid "The server is busy. Try again later."
 msgstr ""
 
 #: race/race.gd:369
@@ -170,11 +170,11 @@ msgid "The host left the game."
 msgstr ""
 
 #: race/race.gd:373
-msgid "Could not reach the relay at that address."
+msgid "Could not reach the server at that address."
 msgstr ""
 
 #: race/race.gd:375
-msgid "The relay did not answer."
+msgid "The server did not answer."
 msgstr ""
 
 #: race/race.gd:377
@@ -186,7 +186,7 @@ msgid "The host's circuit is not in your version of the game."
 msgstr ""
 
 #: race/race.gd:380
-msgid "The connection to the relay was lost."
+msgid "The connection to the server was lost."
 msgstr ""
 
 #: race/race_presenter.gd:234
@@ -734,11 +734,11 @@ msgid "Click the map to look there; R follows the cars again"
 msgstr ""
 
 #: ui/online_connect.gd:29
-msgid "The relay passes the game between the players. Ask whoever runs it for its address."
+msgid "The server passes the game between the players. Ask whoever runs it for its address."
 msgstr ""
 
 #: ui/online_connect.gd:31 ui/settings_menu.gd:77
-msgid "Relay address"
+msgid "Server address"
 msgstr ""
 
 #: ui/online_connect.gd:33
@@ -766,7 +766,7 @@ msgid "Join"
 msgstr ""
 
 #: ui/online_connect.gd:89
-msgid "Type the relay's address as IP:port, for example 203.0.113.7:8765."
+msgid "Type the server's address as IP:port, for example 203.0.113.7:8765."
 msgstr ""
 
 #: ui/online_connect.gd:92

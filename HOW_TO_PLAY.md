@@ -12,9 +12,9 @@ game, Restart race, Back to setup and Quit game.
 
 ## Playing online
 
-Online games go through a relay, a small server that passes the game between the players (see
+Online games go through a small server that passes the game between the players (see
 [DEVELOPMENT.md](DEVELOPMENT.md#online-play) to run one). Everyone needs the same version of
-the game and the relay's address, `IP:port`, which the game asks for the first time and then
+the game and the server's address, `IP:port`, which the game asks for the first time and then
 remembers (it can be changed in Settings).
 
 - The host chooses Create online game and gets a four-letter room code to send to their friends.
@@ -121,7 +121,7 @@ Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player i
 
 ## Settings
 
-Settings on the title screen has the relay address for online games, the language (the first time, it follows the system language), the display mode (windowed, borderless or exclusive
+Settings on the title screen has the server address for online games, the language (the first time, it follows the system language), the display mode (windowed, borderless or exclusive
 fullscreen), the window resolution, the music style (synthwave, funk, jazz, rock or chiptune) and
 the overall, music and effects volumes. Each style has a tune for the menus and a playlist that
 plays through races, one song after another; the next race carries on with the next song. The

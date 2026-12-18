@@ -248,7 +248,7 @@ func _save(view: String) -> void:
 	print("  " + path)
 
 
-## The online pages, staged without a relay: made-up players in room K7QM.
+## The online pages, staged without a server: made-up players in room K7QM.
 func _online_pages(views: Array) -> void:
 	var menu := race.setup_menu
 	var players := [{"peer": 1, "name": "Gara"}, {"peer": 2, "name": "Ana"}, {"peer": 3, "name": "Bea"}]

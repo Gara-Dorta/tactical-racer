@@ -135,8 +135,8 @@ msgid "The saved game could not be loaded."
 msgstr "No se pudo cargar la partida guardada."
 
 #: race/race.gd:254
-msgid "Opening a room on the relay…"
-msgstr "Abriendo una sala en el relé…"
+msgid "Opening a room on the server…"
+msgstr "Abriendo una sala en el servidor…"
 
 #: race/race.gd:257
 msgid "Joining room %s…"
@@ -159,8 +159,8 @@ msgid "That room is full."
 msgstr "Esa sala está llena."
 
 #: race/race.gd:367
-msgid "The relay is busy. Try again later."
-msgstr "El relé está ocupado. Prueba más tarde."
+msgid "The server is busy. Try again later."
+msgstr "El servidor está ocupado. Prueba más tarde."
 
 #: race/race.gd:369
 msgid "Too many tries. Wait a minute and try again."
@@ -171,12 +171,12 @@ msgid "The host left the game."
 msgstr "Le anfitrione dejó la partida."
 
 #: race/race.gd:373
-msgid "Could not reach the relay at that address."
-msgstr "No se pudo llegar al relé en esa dirección."
+msgid "Could not reach the server at that address."
+msgstr "No se pudo llegar al servidor en esa dirección."
 
 #: race/race.gd:375
-msgid "The relay did not answer."
-msgstr "El relé no contestó."
+msgid "The server did not answer."
+msgstr "El servidor no contestó."
 
 #: race/race.gd:377
 msgid "The host has a different version of the game. You both need the same one."
@@ -187,8 +187,8 @@ msgid "The host's circuit is not in your version of the game."
 msgstr "El circuito de le anfitrione no está en tu versión del juego."
 
 #: race/race.gd:380
-msgid "The connection to the relay was lost."
-msgstr "Se perdió la conexión con el relé."
+msgid "The connection to the server was lost."
+msgstr "Se perdió la conexión con el servidor."
 
 #: race/race_presenter.gd:234
 msgid "%s's tyres are worn out: into the pits at the next entry!"
@@ -735,12 +735,12 @@ msgid "Click the map to look there; R follows the cars again"
 msgstr "Haz clic en el mapa para mirar allí; R vuelve a seguir a los coches"
 
 #: ui/online_connect.gd:29
-msgid "The relay passes the game between the players. Ask whoever runs it for its address."
-msgstr "El relé pasa la partida entre les pilotes. Pídele la dirección a quien lo tenga montado."
+msgid "The server passes the game between the players. Ask whoever runs it for its address."
+msgstr "El servidor pasa la partida entre les pilotes. Pídele la dirección a quien lo tenga montado."
 
 #: ui/online_connect.gd:31 ui/settings_menu.gd:77
-msgid "Relay address"
-msgstr "Dirección del relé"
+msgid "Server address"
+msgstr "Dirección del servidor"
 
 #: ui/online_connect.gd:33
 msgid "Your name"
@@ -767,8 +767,8 @@ msgid "Join"
 msgstr "Unirse"
 
 #: ui/online_connect.gd:89
-msgid "Type the relay's address as IP:port, for example 203.0.113.7:8765."
-msgstr "Escribe la dirección del relé como IP:puerto, por ejemplo 203.0.113.7:8765."
+msgid "Type the server's address as IP:port, for example 203.0.113.7:8765."
+msgstr "Escribe la dirección del servidor como IP:puerto, por ejemplo 203.0.113.7:8765."
 
 #: ui/online_connect.gd:92
 msgid "Type the room code the host gave you."

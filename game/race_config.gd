@@ -4,7 +4,7 @@ extends Resource
 ## The setup menu (or later an online lobby) fills one in; RaceSession plays it.
 
 ## Seat controller kinds. A remote seat is played on another computer in an online race: its
-## "peer" is the relay's number for that player (the host is 1).
+## "peer" is the server's number for that player (the host is 1).
 const CONTROLLER_LOCAL_HUMAN := "local_human"
 const CONTROLLER_BOT := "bot"
 const CONTROLLER_REMOTE := "remote"

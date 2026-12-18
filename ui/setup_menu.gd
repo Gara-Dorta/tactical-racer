@@ -13,7 +13,7 @@ signal load_requested(slot: int)
 signal map_selected(path: String)
 ## A different page is showing; the scene moves the camera clear of the panel (covered_width).
 signal page_changed(page: Page)
-## Online: open a room (`code` empty) or join room `code`, through the relay at `address`.
+## Online: open a room (`code` empty) or join room `code`, through the server at `address`.
 signal online_requested(address: String, code: String, player_name: String)
 ## Online: leave the room (closing it, for the host).
 signal online_left

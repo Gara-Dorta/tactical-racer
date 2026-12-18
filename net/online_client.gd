@@ -20,7 +20,7 @@ signal race_stopped
 
 ## Delivers a message to the host: send.call(data).
 var send: Callable
-## This computer's number on the relay (the host's welcome confirms it).
+## This computer's number on the server (the host's welcome confirms it).
 var peer := 0
 var session: ClientSession
 ## Waiting for the snapshot asked for after falling out of step: actions until then are ignored.
