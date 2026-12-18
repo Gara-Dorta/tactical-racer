@@ -17,7 +17,12 @@ Download the latest build for your system from the
 [releases page](https://github.com/Gara-Dorta/tactical-racer/releases). Nothing else needs
 installing; it runs on 64-bit Linux and Windows.
 
-- Linux: unpack `tactical-racer-<version>-linux.tar.gz` and run `./tactical-racer-<version>.x86_64`.
+- Linux, with [Flatpak](https://flatpak.org/setup/): download `tactical-racer-<version>.flatpak` and
+  install it with `flatpak install --user tactical-racer-<version>.flatpak`; the game is then in
+  your app menu. Flatpak fetches what the game needs from Flathub. To update, install the next
+  release's file the same way.
+- Linux, without Flatpak: unpack `tactical-racer-<version>-linux.tar.gz` and run
+  `./tactical-racer-<version>.x86_64`.
 - Windows: unzip `tactical-racer-<version>-windows.zip` and run the `.exe`. It is not code-signed,
   so Windows SmartScreen warns the first time; choose More info > Run anyway.
 

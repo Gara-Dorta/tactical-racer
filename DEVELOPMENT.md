@@ -179,6 +179,18 @@ flatpak run io.github.Gara_Dorta.tactical-racer
 The build goes in `.flatpak-builder/`, which is not committed: Godot skips folders whose names
 start with a dot, so it does not scan the Flatpak's files when exporting.
 
+Until the game is on Flathub, each release also carries a single-file bundle that players install
+with `flatpak install --user tactical-racer-<version>.flatpak`. To make it, build into a local
+repo on the `stable` branch, as Flathub does, and export the bundle with a link to Flathub for the
+runtime:
+
+```sh
+flatpak run org.flatpak.Builder --user --force-clean --disable-rofiles-fuse --default-branch=stable \
+    --repo=.flatpak-builder/repo .flatpak-builder/build flatpak/io.github.Gara_Dorta.tactical-racer.yml
+flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+    .flatpak-builder/repo build/tactical-racer-<version>.flatpak io.github.Gara_Dorta.tactical-racer stable
+```
+
 The manifest reads the `.pck` by version, so update its path, and the `<releases>` in the metainfo,
 when `config/version` changes. For Flathub, the comments in the manifest give the released sources
 to use instead: the `.pck` attached to a GitHub release and the repo at its tag.
