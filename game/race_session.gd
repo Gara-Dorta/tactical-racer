@@ -11,8 +11,13 @@ extends RefCounted
 ## host can run this and clients never pick their own numbers. Every accepted action is
 ## applied and its events are broadcast through `events_applied`, which the presentation plays
 ## back.
+##
+## Online, the host runs this and sends each accepted action (`action_accepted`) to the
+## clients, whose ClientSession applies it to a copy of the state.
 
 signal events_applied(events: Array[Dictionary])
+## An action (or logged cheat) was accepted, as it went into action_log at index `seq`.
+signal action_accepted(action: Dictionary, seq: int)
 
 ## Qualifying times are drawn within this many milliseconds of the circuit's benchmark (one
 ## second a square, as in the ruleset's practice table).
@@ -56,8 +61,13 @@ func _init(p_config: RaceConfig, p_track: Track, saved_state := {}) -> void:
 			entry.merge(grid[i], true)
 			roster.append(entry)
 		state.setup(track, roster, config.start_fuel(track), config.laps, _rng.randi())
+	_create_controllers()
+
+
+func _create_controllers() -> void:
+	controllers.clear()
 	for seat in config.seats:
-		var controller := _make_controller(str(seat.get("controller", RaceConfig.CONTROLLER_LOCAL_HUMAN)))
+		var controller := _make_controller(seat)
 		controller.submit = submit
 		controllers.append(controller)
 
@@ -106,8 +116,7 @@ func submit(action: Dictionary) -> bool:
 	var events := state.apply_action(accepted)
 	if events.is_empty():
 		return false
-	action_log.append(accepted)
-	_broadcast(events)
+	_accept(accepted, events)
 	return true
 
 
@@ -121,11 +130,22 @@ func cheat(command: Dictionary) -> bool:
 	var logged := command.duplicate()
 	logged["cheat"] = logged["type"]
 	logged["type"] = "cheat"
-	action_log.append(logged)
 	for event in events:
 		event["cheat"] = true
-	_broadcast(events)
+	_accept(logged, events)
 	return true
+
+
+## Logs an accepted action, tells the network about it, then shows its events.
+func _accept(action: Dictionary, events: Array[Dictionary]) -> void:
+	action_log.append(action)
+	action_accepted.emit(action, action_log.size() - 1)
+	_broadcast(events)
+
+
+## A fingerprint of the whole state, for checking that a client's copy matches the host's.
+func state_hash() -> int:
+	return JSON.stringify(state.to_dict()).hash()
 
 
 func _next_dice() -> int:
@@ -157,11 +177,16 @@ func _broadcast(events: Array[Dictionary]) -> void:
 				controllers[event["player"]].on_dice_rolled.call_deferred(state, event["player"], event["value"])
 
 
-func _make_controller(kind: String) -> PlayerController:
+## The controller for `seat` (a RaceConfig seat). Remote seats wait for their peer's actions,
+## which the online host submits for them.
+func _make_controller(seat: Dictionary) -> PlayerController:
+	var kind := str(seat.get("controller", RaceConfig.CONTROLLER_LOCAL_HUMAN))
 	match kind:
 		RaceConfig.CONTROLLER_LOCAL_HUMAN:
 			return LocalHumanController.new()
 		RaceConfig.CONTROLLER_BOT:
 			return BotController.new()
+		RaceConfig.CONTROLLER_REMOTE:
+			return RemoteSeatController.new()
 	push_error("RaceSession: unknown controller kind %s, using a local human" % kind)
 	return LocalHumanController.new()

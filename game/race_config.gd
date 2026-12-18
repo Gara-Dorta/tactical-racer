@@ -3,9 +3,11 @@ extends Resource
 ## Everything chosen before a race starts: the map, laps, petrol and who sits in each seat.
 ## The setup menu (or later an online lobby) fills one in; RaceSession plays it.
 
-## Seat controller kinds; "network" comes later.
+## Seat controller kinds. A remote seat is played on another computer in an online race: its
+## "peer" is the relay's number for that player (the host is 1).
 const CONTROLLER_LOCAL_HUMAN := "local_human"
 const CONTROLLER_BOT := "bot"
+const CONTROLLER_REMOTE := "remote"
 
 const MAX_SEATS := 8
 ## Most laps the setup screen offers.
@@ -36,7 +38,8 @@ const SAVE_PATH := "user://last_race.tres"
 @export var fuel_level := DEFAULT_FUEL_LEVEL
 ## 0 keeps the map's own lap count.
 @export var laps := 0
-## One entry per seat: {"name", "livery" (an index into LIVERIES), "controller"}.
+## One entry per seat: {"name", "livery" (an index into LIVERIES), "controller"}, and "peer"
+## (int) for a remote seat.
 @export var seats: Array[Dictionary] = []
 
 
@@ -73,8 +76,11 @@ static func _upgrade_seat(seat: Dictionary, index: int) -> Dictionary:
 		livery = LIVERIES.find_custom(func(l: Dictionary) -> bool: return (l["color"] as Color).is_equal_approx(paint))
 	if livery < 0 or livery >= LIVERIES.size():
 		livery = index % LIVERIES.size()
-	return {"name": str(seat.get("name", "")), "livery": livery,
+	var out := {"name": str(seat.get("name", "")), "livery": livery,
 		"controller": str(seat.get("controller", CONTROLLER_LOCAL_HUMAN))}
+	if seat.has("peer"):
+		out["peer"] = int(seat["peer"])
+	return out
 
 
 ## The name seat `index` races under: what the player typed, or the default name if blank.
