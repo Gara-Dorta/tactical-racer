@@ -44,7 +44,7 @@ msgstr "¡Tachán!"
 
 #: cars/car_view.gd:291
 msgid "See ya!"
-msgstr "¡Hasta luego, chacho!"
+msgstr "¡Hasta luego, chache!"
 
 #: cars/car_view.gd:291
 msgid "Beep beep!"
@@ -64,7 +64,7 @@ msgstr "¡Ay, mi madre!"
 
 #: cars/car_view.gd:606
 msgid "Hey!"
-msgstr "¡Chacho!"
+msgstr "¡Chache!"
 
 #: cars/car_view.gd:606
 msgid "Rude!"
@@ -76,11 +76,11 @@ msgstr "¡Grrr!"
 
 #: cars/car_view.gd:606
 msgid "No fair!"
-msgstr "¡Eso no vale, mi niño!"
+msgstr "¡Eso no vale, mi niñe!"
 
 #: cars/pit_crew.gd:123
 msgid "Chop chop!"
-msgstr "¡Espabila, mi niño!"
+msgstr "¡Espabila, mi niñe!"
 
 #: cars/pit_crew.gd:127 race/race_presenter.gd:233
 msgid "New tyres!"
@@ -224,7 +224,7 @@ msgstr "¡%s se ha quedado sin gasolina!"
 
 #: race/race_presenter.gd:346
 msgid "%s is blocked by a full space and loses the turn"
-msgstr "%s está bloqueado por una casilla llena y pierde el turno"
+msgstr "%s está bloqueade por una casilla llena y pierde el turno"
 
 #: race/race_presenter.gd:359
 msgid "finished"
@@ -236,7 +236,7 @@ msgstr "sin gasolina"
 
 #: race/race_presenter.gd:360
 msgid "Nobody made it home. Everyone is out of petrol!"
-msgstr "Nadie llegó a la meta. ¡Todos se han quedado sin gasolina!"
+msgstr "Nadie llegó a la meta. ¡Todes se han quedado sin gasolina!"
 
 #: race/race_presenter.gd:361
 msgid "%s wins the %s!"
@@ -288,7 +288,7 @@ msgstr "Atrás"
 
 #: ui/drivers_step.gd:10
 msgid "Human (this computer)"
-msgstr "Humano (este ordenador)"
+msgstr "Humane (este ordenador)"
 
 #: ui/drivers_step.gd:11
 msgid "Bot"
@@ -296,7 +296,7 @@ msgstr "Bot"
 
 #: ui/drivers_step.gd:34
 msgid "How many drivers?"
-msgstr "¿Cuántos pilotos?"
+msgstr "¿Cuántes pilotes?"
 
 #: ui/drivers_step.gd:40
 msgid "Click a colour to change it. Each car can be driven by a human on this computer or by a bot."
@@ -548,7 +548,7 @@ msgstr "Parrilla de salida"
 
 #: ui/hud.gd:501
 msgid "Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."
-msgstr "La clasificación decide la potencia: el más rápido sale en la casilla 25 con potencia 25, el siguiente en la 24, y así sucesivamente."
+msgstr "La clasificación decide la potencia: le más rápide sale en la casilla 25 con potencia 25, le siguiente en la 24, y así sucesivamente."
 
 #: ui/hud.gd:507
 msgid "Start!"
@@ -560,7 +560,7 @@ msgstr "Circuito"
 
 #: ui/local_game_setup.gd:19
 msgid "Drivers"
-msgstr "Pilotos"
+msgstr "Pilotes"
 
 #: ui/local_game_setup.gd:19
 msgid "Race"
@@ -600,11 +600,11 @@ msgstr "Restablecer valores predeterminados"
 
 #: ui/local_game_setup.gd:189
 msgid "Roll 1d6 and move up to that many squares. Each square costs the priciest colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. First across the line after the last lap wins."
-msgstr "Tira 1d6 y avanza hasta ese número de casillas. Cada casilla cuesta lo que el color más caro que hayas pisado en este movimiento: amarillo 0, rojo 1, azul 2 cl. Sin gasolina, fuera de la carrera. Gana el primero en cruzar la meta tras la última vuelta."
+msgstr "Tira 1d6 y avanza hasta ese número de casillas. Cada casilla cuesta lo que el color más caro que hayas pisado en este movimiento: amarillo 0, rojo 1, azul 2 cl. Sin gasolina, fuera de la carrera. Gana le primere en cruzar la meta tras la última vuelta."
 
 #: ui/local_game_setup.gd:192
 msgid "Ready to race"
-msgstr "Listos para correr"
+msgstr "Listes para correr"
 
 #: ui/local_game_setup.gd:204
 msgid "%d squares a lap: %d yellow, %d red, %d blue. %d laps by default."
