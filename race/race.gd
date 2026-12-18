@@ -346,6 +346,8 @@ func _on_online_ended(reason: String) -> void:
 		if session.state.phase != GameState.Phase.OVER:
 			hud.set_message(text + " " + tr("Bots drive the online players' cars."))
 		return
+	if session and session.state.phase == GameState.Phase.OVER:
+		return  # A joined player's race is over: they keep the results; the game is gone.
 	exit_menu.close()
 	exit_menu.enabled = false
 	presenter.clear()
