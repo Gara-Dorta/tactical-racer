@@ -4,8 +4,8 @@
 #
 # Local test build, from the project root:
 #     tools/export.sh pck
-#     flatpak run org.flatpak.Builder --user --install --force-clean build/flatpak-build \
-#         flatpak/io.github.Gara_Dorta.tactical-racer.yml
+#     flatpak run org.flatpak.Builder --user --install --force-clean --disable-rofiles-fuse \
+#         .flatpak-builder/build flatpak/io.github.Gara_Dorta.tactical-racer.yml
 #     flatpak run io.github.Gara_Dorta.tactical-racer
 #
 # For Flathub, swap the local sources below for the released ones (see the comments).

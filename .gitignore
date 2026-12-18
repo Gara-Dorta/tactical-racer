@@ -7,3 +7,4 @@ Instructions.md
 __pycache__/
 /data/
 /server/data/
+.flatpak-builder/

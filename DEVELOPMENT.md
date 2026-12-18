@@ -172,9 +172,12 @@ from the project root:
 ```sh
 tools/export.sh pck     # build/tactical-racer-<version>.pck
 flatpak run org.flatpak.Builder --user --install --force-clean --disable-rofiles-fuse \
-    --state-dir=build/flatpak-state build/flatpak-build flatpak/io.github.Gara_Dorta.tactical-racer.yml
+    .flatpak-builder/build flatpak/io.github.Gara_Dorta.tactical-racer.yml
 flatpak run io.github.Gara_Dorta.tactical-racer
 ```
+
+The build goes in `.flatpak-builder/`, which is not committed: Godot skips folders whose names
+start with a dot, so it does not scan the Flatpak's files when exporting.
 
 The manifest reads the `.pck` by version, so update its path, and the `<releases>` in the metainfo,
 when `config/version` changes. For Flathub, the comments in the manifest give the released sources
