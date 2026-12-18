@@ -89,15 +89,27 @@ func _test_setup_menu(race: Race) -> void:
 	local.laps.select(1)
 	local.fuel.select(0)
 	local.drivers.seats[0]["name"] = "  "
-	local.drivers.next_livery(1)
+	var free_livery := range(RaceConfig.LIVERIES.size()).filter(
+		func(l: int) -> bool: return not local.drivers.taken_liveries().has(l))[0] as int
+	check(not local.drivers.pick_livery(1, RaceConfig.livery_index(local.drivers.seats[0]["color"])),
+		"a colour another driver wears cannot be picked")
+	check(local.drivers.pick_livery(1, free_livery), "a free colour can be picked")
 	var config := local.build_config()
 	check(config.seats.size() == 3, "three drivers chosen")
 	check(config.laps == 2 and config.start_fuel == RaceConfig.START_FUEL_OPTIONS[0], "laps and petrol taken from the menu")
 	check(config.seats[0]["name"] == RaceConfig.DEFAULT_NAMES[0], "a blank name falls back to the default")
 	var colors := config.seats.map(func(s: Dictionary) -> Color: return s["color"])
-	check(colors.count(colors[1]) == 1, "a changed livery is not shared with another driver")
+	check(colors.all(func(c: Color) -> bool: return colors.count(c) == 1), "no two drivers share a colour")
+	check(colors[1] == RaceConfig.LIVERIES[free_livery]["color"], "the picked colour is kept")
 	check(config.seats.all(func(s: Dictionary) -> bool: return s["controller"] == RaceConfig.CONTROLLER_LOCAL_HUMAN),
 		"every seat is a local human")
+	var clashing := RaceConfig.local_hot_seat(3)
+	clashing.seats[1]["color"] = clashing.seats[0]["color"]
+	clashing.seats[2]["color"] = Color("ff5a4e")  # A paint from before the palette changed.
+	local.drivers.load_seats(clashing)
+	var settled := local.drivers.taken_liveries()
+	check(not settled.has(-1) and settled.all(func(l: int) -> bool: return settled.count(l) == 1),
+		"a loaded setup with shared or retired colours gets a free colour for each driver")
 	race.start_race(config)
 	check(not menu.visible and race.exit_menu.enabled, "starting hides the menu and enables the exit menu")
 	check(race.session.state.laps == 2 and race.presenter.cars.size() == 3, "the race uses the menu's settings")

@@ -23,7 +23,7 @@ var grid_card_seconds := 6.0
 
 var _root: Control
 var _game_widgets: Array[Control] = []
-var _turn_dot: ColorRect
+var _turn_dot: Panel
 var _turn_label: Label
 var _fuel_label: Label
 var _fuel_bar: ProgressBar
@@ -112,7 +112,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	var p := state.current_player()
 	var human := session.is_local_human(state.current)
 	var current_name := session.driver_name(state.current)
-	_turn_dot.color = p.color
+	(_turn_dot.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = p.color
 	minimap.current = state.current
 	_turn_label.text = tr("%s's turn · Lap %d/%d") % [current_name, state.lap_of(state.current), state.laps]
 	_fuel_label.text = tr("Fuel · %d cl") % p.fuel
@@ -279,11 +279,7 @@ func show_held_roll(dice: int, bonus: int) -> void:
 func _player_row(color: Color, driver: String, status: String, active: bool) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var dot := ColorRect.new()
-	dot.color = color
-	dot.custom_minimum_size = Vector2(14, 14)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(dot)
+	row.add_child(_dot(color, 14))
 	var label := UiKit.label(("▶ " if active else "") + driver, &"Small")
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
@@ -295,9 +291,7 @@ func _build_turn_panel() -> void:
 	var panel := UiKit.panel(_root, Control.PRESET_TOP_LEFT, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	_turn_dot = ColorRect.new()
-	_turn_dot.custom_minimum_size = Vector2(22, 22)
-	_turn_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_turn_dot = _dot(Palette.WHITE, 22)
 	row.add_child(_turn_dot)
 	_turn_label = UiKit.label("", &"Heading")
 	row.add_child(_turn_label)
@@ -480,11 +474,15 @@ static func _clear(container: Container) -> void:
 		child.queue_free()
 
 
-## A driver's colour as a small square, for the result and grid rows.
-static func _dot(color: Color) -> ColorRect:
-	var dot := ColorRect.new()
-	dot.color = color
-	dot.custom_minimum_size = Vector2(16, 16)
+## A driver's colour as a small square ringed in ink, so pale paints show on the cream panels.
+static func _dot(color: Color, side := 16) -> Panel:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = Palette.INK
+	style.set_border_width_all(2)
+	var dot := Panel.new()
+	dot.add_theme_stylebox_override("panel", style)
+	dot.custom_minimum_size = Vector2(side, side)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return dot
 

@@ -93,35 +93,35 @@ msgstr ""
 msgid "Boing!"
 msgstr ""
 
-#: game/race_config.gd:28
+#: game/race_config.gd:30
 msgid "Rusty Gasket"
 msgstr ""
 
-#: game/race_config.gd:28
+#: game/race_config.gd:30
 msgid "Penny Pitstop"
 msgstr ""
 
-#: game/race_config.gd:28
+#: game/race_config.gd:30
 msgid "Vroom Vroomski"
 msgstr ""
 
-#: game/race_config.gd:28
+#: game/race_config.gd:30
 msgid "Dotty Diesel"
 msgstr ""
 
-#: game/race_config.gd:28
+#: game/race_config.gd:30
 msgid "Benny Bumper"
 msgstr ""
 
-#: game/race_config.gd:28
+#: game/race_config.gd:30
 msgid "Clara Clutch"
 msgstr ""
 
-#: game/race_config.gd:29
+#: game/race_config.gd:31
 msgid "Turbo Tilly"
 msgstr ""
 
-#: game/race_config.gd:29
+#: game/race_config.gd:31
 msgid "Max Muffler"
 msgstr ""
 
@@ -273,15 +273,15 @@ msgstr ""
 msgid "Based on the racing board game by"
 msgstr ""
 
-#: ui/credits_screen.gd:22
+#: ui/credits_screen.gd:25
 msgid "© 2026 Gara Dorta. The code is under the GNU GPL v3 and the assets made for the game under CC BY-NC-SA 4.0."
 msgstr ""
 
-#: ui/credits_screen.gd:25
+#: ui/credits_screen.gd:28
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr ""
 
-#: ui/credits_screen.gd:37 ui/local_game_setup.gd:154 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:70
+#: ui/credits_screen.gd:40 ui/local_game_setup.gd:154 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:70
 msgid "Back"
 msgstr ""
 
@@ -293,15 +293,23 @@ msgstr ""
 msgid "Bot"
 msgstr ""
 
-#: ui/drivers_step.gd:28
+#: ui/drivers_step.gd:34
 msgid "How many drivers?"
 msgstr ""
 
-#: ui/drivers_step.gd:34
+#: ui/drivers_step.gd:40
 msgid "Click a colour to change it. Each car can be driven by a human on this computer or by a bot."
 msgstr ""
 
-#: ui/drivers_step.gd:96
+#: ui/drivers_step.gd:129
+msgid "Pick a colour"
+msgstr ""
+
+#: ui/drivers_step.gd:147
+msgid "Taken by %s"
+msgstr ""
+
+#: ui/drivers_step.gd:175
 msgid "Change colour"
 msgstr ""
 
@@ -321,7 +329,7 @@ msgstr ""
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:59 ui/exit_menu.gd:126 ui/hud.gd:446
+#: ui/exit_menu.gd:59 ui/exit_menu.gd:126 ui/hud.gd:440
 msgid "Back to setup"
 msgstr ""
 
@@ -485,63 +493,63 @@ msgstr ""
 msgid "Safe"
 msgstr ""
 
-#: ui/hud.gd:304
+#: ui/hud.gd:298
 msgid "Menu (Esc)"
 msgstr ""
 
-#: ui/hud.gd:321
+#: ui/hud.gd:315
 msgid "A move costing 6 cl or more is a skid; five skids owe a pit stop for new tyres"
 msgstr ""
 
-#: ui/hud.gd:338
+#: ui/hud.gd:332
 msgid "Click the die (or press Space) to roll"
 msgstr ""
 
-#: ui/hud.gd:348
+#: ui/hud.gd:342
 msgid "After every six a check die is rolled: on a 1 the car goes off track"
 msgstr ""
 
-#: ui/hud.gd:355
+#: ui/hud.gd:349
 msgid "Pit stop"
 msgstr ""
 
-#: ui/hud.gd:356
+#: ui/hud.gd:350
 msgid "Turn into the pits at the next pit entry for new tyres (no skids)"
 msgstr ""
 
-#: ui/hud.gd:359
+#: ui/hud.gd:353
 msgid "Roll 1d6"
 msgstr ""
 
-#: ui/hud.gd:395
+#: ui/hud.gd:389
 msgid "Reset the view (R)"
 msgstr ""
 
-#: ui/hud.gd:398
+#: ui/hud.gd:392
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit"
 msgstr ""
 
-#: ui/hud.gd:445
+#: ui/hud.gd:439
 msgid "Race again"
 msgstr ""
 
-#: ui/hud.gd:458
+#: ui/hud.gd:452
 msgid "%d. %s"
 msgstr ""
 
-#: ui/hud.gd:460
+#: ui/hud.gd:454
 msgid "power %d"
 msgstr ""
 
-#: ui/hud.gd:502
+#: ui/hud.gd:500
 msgid "Starting grid"
 msgstr ""
 
-#: ui/hud.gd:503
+#: ui/hud.gd:501
 msgid "Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."
 msgstr ""
 
-#: ui/hud.gd:509
+#: ui/hud.gd:507
 msgid "Start!"
 msgstr ""
 

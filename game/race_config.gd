@@ -12,16 +12,18 @@ const MAX_SEATS := 8
 const MAX_LAPS := 5
 const DEFAULT_START_FUEL := 230
 const START_FUEL_OPTIONS := [260, DEFAULT_START_FUEL, 200]
-## Car paint and helmet pairs a driver can pick from.
+## Car paint and helmet pairs a driver can pick from, one per driver. The paints are kept
+## apart from each other and from the board's red, yellow and blue squares, so a car never
+## blends into the track.
 const LIVERIES := [
-	{"color": Color("ff5a4e"), "helmet": Color("ffd23f")},
+	{"color": Color("9b1030"), "helmet": Color("ffd23f")},
 	{"color": Color("3d8bfd"), "helmet": Color("ffffff")},
 	{"color": Color("a855f7"), "helmet": Color("7cc46a")},
-	{"color": Color("f97316"), "helmet": Color("3d8bfd")},
-	{"color": Color("22c55e"), "helmet": Color("fdf3e1")},
-	{"color": Color("ec4899"), "helmet": Color("2b2118")},
-	{"color": Color("14b8a6"), "helmet": Color("ff5a4e")},
-	{"color": Color("facc15"), "helmet": Color("a855f7")},
+	{"color": Color("f4f4f5"), "helmet": Color("e11d48")},
+	{"color": Color("16a34a"), "helmet": Color("fdf3e1")},
+	{"color": Color("f472b6"), "helmet": Color("2b2118")},
+	{"color": Color("22d3ee"), "helmet": Color("9b1030")},
+	{"color": Color("d9f23a"), "helmet": Color("a855f7")},
 ]
 ## Stored in English; screens show them through tr(), so each language has its own (see
 ## locale/). A name the player typed is not a message id and shows as typed.
@@ -36,6 +38,14 @@ const SAVE_PATH := "user://last_race.tres"
 @export var laps := 0
 ## One entry per seat: {"name", "color", "helmet", "controller"}.
 @export var seats: Array[Dictionary] = []
+
+
+## Which of LIVERIES paints a car `color`, or -1 if none does (a setup saved before a change).
+static func livery_index(color: Color) -> int:
+	for i in LIVERIES.size():
+		if (LIVERIES[i]["color"] as Color).is_equal_approx(color):
+			return i
+	return -1
 
 
 ## A seat with the default name and livery for position `index`.

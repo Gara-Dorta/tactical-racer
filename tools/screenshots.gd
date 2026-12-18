@@ -5,7 +5,8 @@ extends SceneTree
 ##   flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- board car
 ##   ... -- map:mirage_mesa board props     (another map; images get the map name as a prefix)
 ##   ... -- lang:es setup circuit           (another language; images get it as a prefix)
-## Views: setup (title screen), settings, credits, circuit, drivers, options (the local game steps), grid
+## Views: setup (title screen), settings, credits, circuit, drivers, options (the local game steps),
+##   picker (the drivers step with a colour picker open), grid
 ## (the starting grid card), board, tooltip (the HUD with a help tooltip showing),
 ## markers (close-up of the move markers), cards (a hand with a card marked) and card_draw
 ## (a bonus card being revealed), piles (close-up of the deck and discard pile on the board), console, exit,
@@ -13,7 +14,7 @@ extends SceneTree
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "settings", "credits", "circuit", "drivers", "options", "grid", "board", "tooltip", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
+const ALL_VIEWS := ["setup", "settings", "credits", "circuit", "drivers", "picker", "options", "grid", "board", "tooltip", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -56,6 +57,14 @@ func _run() -> void:
 				race.setup_menu.local.select_map(MapCatalog.index_of(_map_path))
 			await _frames(30)
 			await _save(step)
+		if step == "drivers" and views.has("picker"):
+			race.setup_menu.go_to(SetupMenu.Page.DRIVERS)
+			race.setup_menu.local.drivers.set_count(4)
+			await _frames(10)
+			race.setup_menu.local.drivers._open_picker(1)
+			await _frames(10)
+			await _save("picker")
+			race.setup_menu.local.drivers._close_picker()
 	await _play_scripted_race(views.has("grid"))
 	if views.has("board"):
 		await _frames(40)
