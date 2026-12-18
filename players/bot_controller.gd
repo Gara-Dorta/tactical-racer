@@ -7,13 +7,15 @@ extends PlayerController
 ## - with plenty of petrol it goes as far as it can, when short it avoids pricey squares;
 ## - it plays its best bonus card as soon as it has one (a card only adds options and makes
 ##   the move cheaper);
-## - on a circuit with a pit lane each skid counts against a move, and with SKIDS_TO_PIT skids
-##   or more it pits by choice when the entry is near, unless that would end after the finish.
+## - on a circuit with a pit lane each skid counts against a move, and once its tyres are
+##   PIT_WEAR worn it pits by choice when the entry is near, unless that would end after the finish.
 
-## A skid weighs as much as this many squares (a fifth of a pit stop's lost turns).
-const SKID_PENALTY := 2.0
-## Skids from which the bot pits by choice, and how near the entry must be (squares).
-const SKIDS_TO_PIT := 3
+## A pit stop's lost turns weigh as much as this many squares, shared out among the skids that
+## wear out a set of tyres (2 squares a skid on a full-length circuit).
+const PIT_PENALTY := 10.0
+## How worn the tyres (a share of the skids that wear them out) before the bot pits by choice:
+## 3 skids of 5, 2 of 3 on a short circuit. And how near the entry must be (squares).
+const PIT_WEAR := 0.6
 const PIT_REACH := 8
 
 ## Seconds the bot "thinks" before each action, so people can follow it.
@@ -42,11 +44,16 @@ func on_turn_started(state: GameState, player: int) -> void:
 	submit.call({"type": "roll", "player": player})
 
 
+## Skids from which the bot pits by choice.
+static func skids_to_pit(state: GameState) -> int:
+	return roundi(state.skids_per_pit() * PIT_WEAR)
+
+
 ## True when the current player should choose to stop at the next pit entry: worn tyres, the
 ## entry close, and the stop over before the finish.
 static func wants_pit(state: GameState) -> bool:
 	var p := state.current_player()
-	if not state.can_select_pit() or p.pit_wanted or p.skids < SKIDS_TO_PIT:
+	if not state.can_select_pit() or p.pit_wanted or p.skids < skids_to_pit(state):
 		return false
 	var entry := state.pit_start_of(state.current)
 	return entry - p.progress <= PIT_REACH and entry + state.track.pit_length() < state.race_length()
@@ -85,7 +92,7 @@ static func choose_steps(state: GameState) -> int:
 		var fuel_left := p.fuel - cost
 		var score := steps - cost * cl_weight
 		if cost >= GameState.SKID_COST and state.track.has_pit():
-			score -= SKID_PENALTY
+			score -= PIT_PENALTY / state.skids_per_pit()
 		if not state.can_afford_next(p.progress + steps, fuel_left):
 			score -= 1000.0  # would be stranded on the next turn
 		if score >= best_score:

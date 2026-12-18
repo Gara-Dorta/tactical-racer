@@ -10,8 +10,11 @@ const CONTROLLER_BOT := "bot"
 const MAX_SEATS := 8
 ## Most laps the setup screen offers.
 const MAX_LAPS := 5
+## Petrol choices, easy to hard, and the default (the middle one). A short circuit has its own,
+## cut to match: flat out, a race there uses about as much more than the default as on a long one.
 const DEFAULT_START_FUEL := 230
 const START_FUEL_OPTIONS := [260, DEFAULT_START_FUEL, 200]
+const SHORT_START_FUEL_OPTIONS := [150, 135, 115]
 ## Car paint and helmet pairs a driver can pick from, one per driver. The paints are kept
 ## apart from each other and from the board's red, yellow and blue squares, so a car never
 ## blends into the track.
@@ -38,6 +41,16 @@ const SAVE_PATH := "user://last_race.tres"
 @export var laps := 0
 ## One entry per seat: {"name", "color", "helmet", "controller"}.
 @export var seats: Array[Dictionary] = []
+
+
+## The petrol choices on `track`, easy to hard.
+static func fuel_options(track: Track) -> Array:
+	return SHORT_START_FUEL_OPTIONS if track.short else START_FUEL_OPTIONS
+
+
+## The default petrol on `track`.
+static func default_fuel(track: Track) -> int:
+	return fuel_options(track)[1]
 
 
 ## Which of LIVERIES paints a car `color`, or -1 if none does (a setup saved before a change).

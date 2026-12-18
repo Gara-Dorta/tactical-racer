@@ -258,7 +258,7 @@ func _show(event: Dictionary) -> void:
 		"skid":
 			Audio.play(&"tyre_skid")
 			hud.set_message(tr("%s skids: %d of %d") % [session.driver_name(event["player"]), event["count"],
-				GameState.SKIDS_PER_PIT])
+				session.state.skids_per_pit()])
 			await get_tree().create_timer(0.8, false).timeout
 		"check_rolled":
 			var checker: int = event["player"]

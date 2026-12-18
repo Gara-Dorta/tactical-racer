@@ -84,7 +84,7 @@ func _test_setup_menu(race: Race) -> void:
 	local.fuel.select(0)
 	local._reset_options()
 	check(local.laps.get_selected_id() == local.maps[local.map_index].laps
-		and local.fuel.get_selected_id() == RaceConfig.DEFAULT_START_FUEL,
+		and local.fuel.get_selected_id() == RaceConfig.default_fuel(local.maps[local.map_index]),
 		"reset restores the race option defaults")
 	local.laps.select(1)
 	local.fuel.select(0)
@@ -96,8 +96,16 @@ func _test_setup_menu(race: Race) -> void:
 	check(local.drivers.pick_livery(1, free_livery), "a free colour can be picked")
 	var config := local.build_config()
 	check(config.seats.size() == 3, "three drivers chosen")
-	check(config.laps == 2 and config.start_fuel == RaceConfig.START_FUEL_OPTIONS[0], "laps and petrol taken from the menu")
+	check(config.laps == 2 and config.start_fuel == RaceConfig.fuel_options(local.maps[local.map_index])[0], "laps and petrol taken from the menu")
 	check(config.seats[0]["name"] == RaceConfig.DEFAULT_NAMES[0], "a blank name falls back to the default")
+	var picked_map := local.map_index
+	var short_map := local.maps.find_custom(func(t: Track) -> bool: return t.short)
+	local.fuel.select(2)
+	local.select_map(short_map)
+	check(local.fuel.selected == 2 and local.fuel.get_selected_id() == RaceConfig.SHORT_START_FUEL_OPTIONS[2]
+		and local._map_buttons[short_map].text.ends_with("(short)"),
+		"a short circuit is marked so and keeps the petrol choice, at its own amount")
+	local.select_map(picked_map)
 	var colors := config.seats.map(func(s: Dictionary) -> Color: return s["color"])
 	check(colors.all(func(c: Color) -> bool: return colors.count(c) == 1), "no two drivers share a colour")
 	check(colors[1] == RaceConfig.LIVERIES[free_livery]["color"], "the picked colour is kept")

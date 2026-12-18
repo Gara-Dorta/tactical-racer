@@ -3,7 +3,7 @@ extends RefCounted
 ## Runs one race: owns the rules (GameState), the seats' controllers and the dice.
 ##
 ## There is no practice lap: the session draws each driver's qualifying time at random. The
-## fastest gets starting power TOP_POWER, the next one less, and so on; a car starts the race
+## fastest gets starting power top_power() (less on a short circuit), the next one less, and so on; a car starts the race
 ## on the square matching its power (see GameState).
 ##
 ## It is the authority. Seats only ask: {"type": "roll", "player": p} is answered by the
@@ -14,8 +14,9 @@ extends RefCounted
 
 signal events_applied(events: Array[Dictionary])
 
-## The fastest qualifier's starting power.
+## The fastest qualifier's starting power, and on a short circuit (about 60% of the length).
 const TOP_POWER := 25
+const SHORT_TOP_POWER := 15
 ## Qualifying times are drawn within this many milliseconds of the circuit's benchmark (one
 ## second a square, as in the ruleset's practice table).
 const QUALIFYING_SPREAD_MS := 8000
@@ -51,7 +52,7 @@ func _init(p_config: RaceConfig, p_track: Track, saved_state := {}) -> void:
 	else:
 		state = GameState.new()
 		var roster: Array[Dictionary] = []
-		var grid := draw_grid(config.seats.size(), track.size(), _rng)
+		var grid := draw_grid(config.seats.size(), track.size(), _rng, top_power(track))
 		for i in config.seats.size():
 			var entry: Dictionary = config.seats[i].duplicate()
 			entry.merge(grid[i], true)
@@ -64,8 +65,13 @@ func _init(p_config: RaceConfig, p_track: Track, saved_state := {}) -> void:
 
 
 ## Random qualifying for `count` drivers on a circuit of `spaces` squares: one {"time" (ms),
-## "power"} per seat, all times different, the fastest with TOP_POWER.
-static func draw_grid(count: int, spaces: int, rng: RandomNumberGenerator) -> Array[Dictionary]:
+## The fastest qualifier's starting power on `track`.
+static func top_power(track: Track) -> int:
+	return SHORT_TOP_POWER if track.short else TOP_POWER
+
+
+## "power"} per seat, all times different, the fastest with `top`.
+static func draw_grid(count: int, spaces: int, rng: RandomNumberGenerator, top := TOP_POWER) -> Array[Dictionary]:
 	var times: Array[int] = []
 	while times.size() < count:
 		var time := spaces * 1000 + rng.randi_range(-QUALIFYING_SPREAD_MS, QUALIFYING_SPREAD_MS)
@@ -75,7 +81,7 @@ static func draw_grid(count: int, spaces: int, rng: RandomNumberGenerator) -> Ar
 	ranked.sort()
 	var out: Array[Dictionary] = []
 	for time in times:
-		out.append({"time": time, "power": TOP_POWER - ranked.find(time)})
+		out.append({"time": time, "power": top - ranked.find(time)})
 	return out
 
 

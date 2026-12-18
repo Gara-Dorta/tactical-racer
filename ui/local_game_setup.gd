@@ -17,6 +17,8 @@ signal step_changed
 enum Step { CIRCUIT, DRIVERS, OPTIONS }
 ## The steps in order, with their tab names.
 const STEP_NAMES := {Step.CIRCUIT: "Circuit", Step.DRIVERS: "Drivers", Step.OPTIONS: "Race"}
+## The petrol choices' names, in RaceConfig.fuel_options() order.
+const FUEL_NAMES := ["Easy", "Default", "Hard"]
 
 var step: Step = Step.CIRCUIT
 var maps: Array[Track] = MapCatalog.all()
@@ -76,6 +78,7 @@ func _notification(what: int) -> void:
 func load_config(config: RaceConfig) -> void:
 	map_index = maxi(0, MapCatalog.index_of(config.map_path))
 	_set_laps(config.laps if config.laps > 0 else maps[map_index].laps)
+	_retranslate_fuel()
 	_set_fuel(config.start_fuel)
 	drivers.load_seats(config)
 	_refresh_map()
@@ -92,11 +95,16 @@ func build_config() -> RaceConfig:
 	return config
 
 
-## Picks circuit `index`: the laps reset to its default and the scene shows it.
+## Picks circuit `index`: the laps reset to its default, the petrol to the same choice (easy,
+## default or hard) on it, and the scene shows it.
 func select_map(index: int) -> void:
+	var fuel_choice := fuel.selected if fuel.selected >= 0 else 1
 	map_index = index
 	_set_laps(maps[index].laps)
+	_retranslate_fuel()
+	fuel.select(fuel_choice)
 	_refresh_map()
+	_refresh_summary()
 	map_selected.emit(maps[index].path)
 
 
@@ -127,7 +135,7 @@ func _next() -> void:
 
 func _reset_options() -> void:
 	_set_laps(maps[map_index].laps)
-	_set_fuel(RaceConfig.DEFAULT_START_FUEL)
+	_set_fuel(RaceConfig.default_fuel(maps[map_index]))
 	_refresh_summary()
 
 
@@ -135,9 +143,10 @@ func _set_laps(value: int) -> void:
 	laps.select(clampi(value, 1, RaceConfig.MAX_LAPS) - 1)
 
 
+## Selects the petrol choice worth `value` cl on the chosen circuit, or its default.
 func _set_fuel(value: int) -> void:
-	var index := RaceConfig.START_FUEL_OPTIONS.find(value)
-	fuel.select(index if index >= 0 else RaceConfig.START_FUEL_OPTIONS.find(RaceConfig.DEFAULT_START_FUEL))
+	var options := RaceConfig.fuel_options(maps[map_index])
+	fuel.select(options.find(value) if options.has(value) else 1)
 
 
 func _retranslate() -> void:
@@ -160,7 +169,8 @@ func _build_circuit_page() -> VBoxContainer:
 	var box := UiKit.vbox(12)
 	box.add_child(UiKit.paragraph("Pick a circuit. It is shown in full on the right: drag to look around."))
 	for i in maps.size():
-		var b := UiKit.toggle(maps[i].name, select_map.bind(i))
+		var b := UiKit.toggle("", select_map.bind(i))
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Built in _refresh_map().
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_map_buttons.append(b)
 		box.add_child(b)
@@ -180,9 +190,7 @@ func _build_options_page() -> VBoxContainer:
 		laps.add_item(str(value), value)
 	laps.item_selected.connect(func(_index: int) -> void: _refresh_summary())
 	box.add_child(UiKit.field("Laps", laps))
-	fuel = UiKit.option(160)
-	for i in RaceConfig.START_FUEL_OPTIONS.size():
-		fuel.add_item("", RaceConfig.START_FUEL_OPTIONS[i])
+	fuel = UiKit.option(160)  # Filled for the chosen circuit in _retranslate_fuel().
 	fuel.item_selected.connect(func(_index: int) -> void: _refresh_summary())
 	box.add_child(UiKit.field("Starting petrol", fuel))
 	box.add_child(UiKit.button("Reset to defaults", _reset_options, 220))
@@ -196,6 +204,8 @@ func _build_options_page() -> VBoxContainer:
 
 
 func _refresh_map() -> void:
+	for i in maps.size():
+		_map_buttons[i].text = tr(maps[i].name) + (" " + tr("(short)") if maps[i].short else "")
 	UiKit.select_only(_map_buttons, map_index)
 	var track := maps[map_index]
 	var counts := {Track.SquareColor.YELLOW: 0, Track.SquareColor.RED: 0, Track.SquareColor.BLUE: 0}
@@ -204,6 +214,8 @@ func _refresh_map() -> void:
 	_map_info.text = tr("%d squares a lap: %d yellow, %d red, %d blue. %d laps by default.") % [
 		track.size(), counts[Track.SquareColor.YELLOW], counts[Track.SquareColor.RED],
 		counts[Track.SquareColor.BLUE], track.laps]
+	if track.short:
+		_map_info.text += " " + tr("A short circuit: less petrol and power, and the tyres wear out sooner.")
 	for child in _map_strip.get_children():
 		child.queue_free()
 	for i in track.size():
@@ -223,7 +235,11 @@ func _refresh_summary() -> void:
 	_summary.text = tr("%s, %d laps.") % [tr(maps[map_index].name), laps.get_selected_id()] + "\n" + ", ".join(names) + "."
 
 
+## Lists the petrol choices for the chosen circuit (their ids are the cl), keeping the selection.
 func _retranslate_fuel() -> void:
-	var labels := ["Easy", "Default", "Hard"]
-	for i in RaceConfig.START_FUEL_OPTIONS.size():
-		fuel.set_item_text(i, tr(labels[i]) + " (%d cl)" % RaceConfig.START_FUEL_OPTIONS[i])
+	var options := RaceConfig.fuel_options(maps[map_index])
+	var selected := fuel.selected
+	fuel.clear()
+	for i in options.size():
+		fuel.add_item(tr(FUEL_NAMES[i]) + " (%d cl)" % options[i], options[i])
+	fuel.select(selected if selected >= 0 else 1)

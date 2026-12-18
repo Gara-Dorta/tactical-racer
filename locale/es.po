@@ -94,35 +94,35 @@ msgstr "¡Vamos, vamos!"
 msgid "Boing!"
 msgstr "¡Boing!"
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Rusty Gasket"
 msgstr "Paco Pistones"
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Penny Pitstop"
 msgstr "Lola Llantas"
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Vroom Vroomski"
 msgstr "Bruno Bujía"
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Dotty Diesel"
 msgstr "Dácil Diésel"
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Benny Bumper"
 msgstr "Ayoze Amortiguador"
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Clara Clutch"
 msgstr "Chaxiraxi Chasis"
 
-#: game/race_config.gd:31
+#: game/race_config.gd:34
 msgid "Turbo Tilly"
 msgstr "Tibiabín Turbo"
 
-#: game/race_config.gd:31
+#: game/race_config.gd:34
 msgid "Max Muffler"
 msgstr "Echedey Escape"
 
@@ -282,7 +282,7 @@ msgstr "© 2026 Gara Dorta. El código está bajo la GNU GPL v3 y los recursos c
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr "Los créditos de la música y los efectos de sonido están junto al código fuente del juego:"
 
-#: ui/credits_screen.gd:40 ui/local_game_setup.gd:154 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:70
+#: ui/credits_screen.gd:40 ui/local_game_setup.gd:162 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:70
 msgid "Back"
 msgstr "Atrás"
 
@@ -426,7 +426,7 @@ msgstr "derrapes: %d"
 msgid "cards: %d"
 msgstr "cartas: %d"
 
-#: ui/hud.gd:142 ui/local_game_setup.gd:222
+#: ui/hud.gd:142 ui/local_game_setup.gd:233
 msgid "(bot)"
 msgstr "(bot)"
 
@@ -566,51 +566,71 @@ msgstr "Pilotes"
 msgid "Race"
 msgstr "Carrera"
 
-#: ui/local_game_setup.gd:41
+#: ui/local_game_setup.gd:21
+msgid "Easy"
+msgstr "Fácil"
+
+#: ui/local_game_setup.gd:21
+msgid "Default"
+msgstr "Predeterminado"
+
+#: ui/local_game_setup.gd:21
+msgid "Hard"
+msgstr "Difícil"
+
+#: ui/local_game_setup.gd:43
 msgid "Local game"
 msgstr "Partida local"
 
-#: ui/local_game_setup.gd:154
+#: ui/local_game_setup.gd:162
 msgid "Title screen"
 msgstr "Pantalla de inicio"
 
-#: ui/local_game_setup.gd:155
+#: ui/local_game_setup.gd:163
 msgid "Start race"
 msgstr "Empezar carrera"
 
-#: ui/local_game_setup.gd:156
+#: ui/local_game_setup.gd:164
 msgid "Next: %s"
 msgstr "Siguiente: %s"
 
-#: ui/local_game_setup.gd:161
+#: ui/local_game_setup.gd:169
 msgid "Pick a circuit. It is shown in full on the right: drag to look around."
 msgstr "Elige un circuito. Se muestra entero a la derecha: arrastra para echar un vistazo."
 
-#: ui/local_game_setup.gd:182
+#: ui/local_game_setup.gd:191
 msgid "Laps"
 msgstr "Vueltas"
 
-#: ui/local_game_setup.gd:187
+#: ui/local_game_setup.gd:194
 msgid "Starting petrol"
 msgstr "Gasolina inicial"
 
-#: ui/local_game_setup.gd:188
+#: ui/local_game_setup.gd:195
 msgid "Reset to defaults"
 msgstr "Restablecer valores predeterminados"
 
-#: ui/local_game_setup.gd:189
+#: ui/local_game_setup.gd:196
 msgid "Roll 1d6 and move up to that many squares. Each square costs the priciest colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. First across the line after the last lap wins."
 msgstr "Tira 1d6 y avanza hasta ese número de casillas. Cada casilla cuesta lo que el color más caro que hayas pisado en este movimiento: amarillo 0, rojo 1, azul 2 cl. Sin gasolina, fuera de la carrera. Gana le primere en cruzar la meta tras la última vuelta."
 
-#: ui/local_game_setup.gd:192
+#: ui/local_game_setup.gd:199
 msgid "Ready to race"
 msgstr "Listes para correr"
 
-#: ui/local_game_setup.gd:204
+#: ui/local_game_setup.gd:207
+msgid "(short)"
+msgstr "(corto)"
+
+#: ui/local_game_setup.gd:213
 msgid "%d squares a lap: %d yellow, %d red, %d blue. %d laps by default."
 msgstr "%d casillas por vuelta: %d amarillas, %d rojas, %d azules. %d vueltas por defecto."
 
-#: ui/local_game_setup.gd:223
+#: ui/local_game_setup.gd:217
+msgid "A short circuit: less petrol and power, and the tyres wear out sooner."
+msgstr "Un circuito corto: menos gasolina y potencia, y los neumáticos se gastan antes."
+
+#: ui/local_game_setup.gd:234
 msgid "%s, %d laps."
 msgstr "%s, %d vueltas."
 
@@ -778,15 +798,6 @@ msgstr "Bahía del Volcán"
 
 #~ msgid "laps"
 #~ msgstr "vueltas"
-
-#~ msgid "Hard"
-#~ msgstr "Difícil"
-
-#~ msgid "Default"
-#~ msgstr "Predeterminado"
-
-#~ msgid "Easy"
-#~ msgstr "Fácil"
 
 #~ msgid "Create new circuit"
 #~ msgstr "Crear circuito nuevo"

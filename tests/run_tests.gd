@@ -100,6 +100,10 @@ func _test_map_loads() -> void:
 			track.colors.count(Track.SquareColor.BLUE)] == full[3], "%s has circuit %s's colours" % [full[1], full[2]])
 		check(track.has_pit() and track.lanes.count(1) > track.size() / 2,
 			"%s: a pit lane, and mostly no overtaking" % full[1])
+	# The short circuits are marked so, with a pit lane too; the full-length ones are not.
+	for short in [["cliffside", true], ["mirage_mesa", true], ["glacier_gap", false], ["volcano_bay", false]]:
+		var track := Track.load_json("res://maps/%s.json" % short[0])
+		check(track.short == short[1] and track.has_pit(), "%s: short %s, with a pit lane" % short)
 	for file in files:
 		if not file.ends_with(".json"):
 			continue
@@ -707,6 +711,22 @@ func _test_ruleset_defaults() -> void:
 	check(Track.from_dict({"pieces": []}).laps >= 1, "a map without laps gets the ruleset's")
 	check(RaceConfig.new().start_fuel == 230, "the ruleset's 230 cl of petrol")
 	check(RaceConfig.MAX_SEATS == 8 and RaceConfig.DEFAULT_NAMES.size() == 8, "up to eight drivers")
+	# A short circuit scales the race down: less petrol, less power, fewer skids per pit stop.
+	var long_track := Track.from_dict({"pieces": []})
+	var short_track := Track.from_dict({"pieces": [], "short": true})
+	check(not long_track.short and short_track.short, "\"short\" in a map marks a short circuit")
+	check(RaceConfig.default_fuel(long_track) == 230 and RaceConfig.fuel_options(long_track) == RaceConfig.START_FUEL_OPTIONS,
+		"a full-length circuit offers the ruleset's petrol")
+	var short_fuel := RaceConfig.fuel_options(short_track)
+	check(short_fuel == RaceConfig.SHORT_START_FUEL_OPTIONS and short_fuel[0] > short_fuel[1] and short_fuel[1] > short_fuel[2]
+		and short_fuel[0] < 230, "a short circuit offers less petrol, easy to hard")
+	check(RaceSession.top_power(long_track) == 25 and RaceSession.top_power(short_track) < 25, "less power on a short circuit")
+	var short_game := _game(Track.load_json("res://maps/cliffside.json"))
+	var long_game := _game(Track.load_json("res://maps/volcano_bay.json"))
+	check(long_game.skids_per_pit() == GameState.SKIDS_PER_PIT and short_game.skids_per_pit() < GameState.SKIDS_PER_PIT,
+		"the tyres wear out sooner on a short circuit")
+	short_game.players[0].skids = short_game.skids_per_pit()
+	check(short_game.pit_owed(0), "worn out after the short circuit's skids")
 	check(RaceConfig.local_hot_seat(8).seats.size() == 8, "eight seats with default names")
 
 
@@ -758,7 +778,7 @@ func _test_console_commands() -> void:
 	var pit_session := RaceSession.new(RaceConfig.local_hot_seat(2), _pit_ring("YYRRBBYYRRBBYRBRYYBBYYYYYYYYYYYYYYYYYY", 30, "EPPPPXX", 2))
 	pit_session.start()
 	console.run("pit p1", pit_session)
-	check(pit_session.state.players[0].skids == GameState.SKIDS_PER_PIT and pit_session.state.pit_owed(0),
+	check(pit_session.state.players[0].skids == pit_session.state.skids_per_pit() and pit_session.state.pit_owed(0),
 		"pit sends a driver to the pits")
 	console.run("dice 5 2", session)
 	session.submit({"type": "roll", "player": me})
@@ -805,6 +825,10 @@ func _test_grid_draw() -> void:
 		if row["time"] < fastest["time"]:
 			fastest = row
 	check(fastest["power"] == 25, "the fastest time gets power 25")
+	var short_powers := RaceSession.draw_grid(3, 41, rng, RaceSession.SHORT_TOP_POWER).map(
+		func(row: Dictionary) -> int: return row["power"])
+	short_powers.sort()
+	check(short_powers == [13, 14, 15], "a short circuit's grid starts from its top power")
 	var session := RaceSession.new(RaceConfig.local_hot_seat(3), _session_track())
 	var state := session.state
 	for p in state.players:

@@ -93,35 +93,35 @@ msgstr ""
 msgid "Boing!"
 msgstr ""
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Rusty Gasket"
 msgstr ""
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Penny Pitstop"
 msgstr ""
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Vroom Vroomski"
 msgstr ""
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Dotty Diesel"
 msgstr ""
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Benny Bumper"
 msgstr ""
 
-#: game/race_config.gd:30
+#: game/race_config.gd:33
 msgid "Clara Clutch"
 msgstr ""
 
-#: game/race_config.gd:31
+#: game/race_config.gd:34
 msgid "Turbo Tilly"
 msgstr ""
 
-#: game/race_config.gd:31
+#: game/race_config.gd:34
 msgid "Max Muffler"
 msgstr ""
 
@@ -281,7 +281,7 @@ msgstr ""
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr ""
 
-#: ui/credits_screen.gd:40 ui/local_game_setup.gd:154 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:70
+#: ui/credits_screen.gd:40 ui/local_game_setup.gd:162 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:70
 msgid "Back"
 msgstr ""
 
@@ -425,7 +425,7 @@ msgstr ""
 msgid "cards: %d"
 msgstr ""
 
-#: ui/hud.gd:142 ui/local_game_setup.gd:222
+#: ui/hud.gd:142 ui/local_game_setup.gd:233
 msgid "(bot)"
 msgstr ""
 
@@ -565,51 +565,71 @@ msgstr ""
 msgid "Race"
 msgstr ""
 
-#: ui/local_game_setup.gd:41
+#: ui/local_game_setup.gd:21
+msgid "Easy"
+msgstr ""
+
+#: ui/local_game_setup.gd:21
+msgid "Default"
+msgstr ""
+
+#: ui/local_game_setup.gd:21
+msgid "Hard"
+msgstr ""
+
+#: ui/local_game_setup.gd:43
 msgid "Local game"
 msgstr ""
 
-#: ui/local_game_setup.gd:154
+#: ui/local_game_setup.gd:162
 msgid "Title screen"
 msgstr ""
 
-#: ui/local_game_setup.gd:155
+#: ui/local_game_setup.gd:163
 msgid "Start race"
 msgstr ""
 
-#: ui/local_game_setup.gd:156
+#: ui/local_game_setup.gd:164
 msgid "Next: %s"
 msgstr ""
 
-#: ui/local_game_setup.gd:161
+#: ui/local_game_setup.gd:169
 msgid "Pick a circuit. It is shown in full on the right: drag to look around."
 msgstr ""
 
-#: ui/local_game_setup.gd:182
+#: ui/local_game_setup.gd:191
 msgid "Laps"
 msgstr ""
 
-#: ui/local_game_setup.gd:187
+#: ui/local_game_setup.gd:194
 msgid "Starting petrol"
 msgstr ""
 
-#: ui/local_game_setup.gd:188
+#: ui/local_game_setup.gd:195
 msgid "Reset to defaults"
 msgstr ""
 
-#: ui/local_game_setup.gd:189
+#: ui/local_game_setup.gd:196
 msgid "Roll 1d6 and move up to that many squares. Each square costs the priciest colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. First across the line after the last lap wins."
 msgstr ""
 
-#: ui/local_game_setup.gd:192
+#: ui/local_game_setup.gd:199
 msgid "Ready to race"
 msgstr ""
 
-#: ui/local_game_setup.gd:204
+#: ui/local_game_setup.gd:207
+msgid "(short)"
+msgstr ""
+
+#: ui/local_game_setup.gd:213
 msgid "%d squares a lap: %d yellow, %d red, %d blue. %d laps by default."
 msgstr ""
 
-#: ui/local_game_setup.gd:223
+#: ui/local_game_setup.gd:217
+msgid "A short circuit: less petrol and power, and the tyres wear out sooner."
+msgstr ""
+
+#: ui/local_game_setup.gd:234
 msgid "%s, %d laps."
 msgstr ""
 

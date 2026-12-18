@@ -16,6 +16,10 @@ extends RefCounted
 ## An optional pit lane runs beside the road:
 ##   "pit": {"from": space, "spaces": "EEPPPPXX", "side": "left" | "right"}
 ## Its space k lies beside road space from + k: E entry, P a pit box (PIT_BOXES of them), X exit.
+##
+## "short": true marks a circuit much shorter than the 70-80 squares the game is balanced for:
+## races there get less petrol, less power and fewer skids before a pit stop (see RaceConfig,
+## RaceSession and GameState).
 
 enum SquareColor { YELLOW, RED, BLUE }
 
@@ -33,6 +37,8 @@ const PIT_OFFSET := 1.3
 var name: String = "Unnamed circuit"
 ## Laps of a race here: the map's "laps", else the count closest to RACE_SPACES.
 var laps: int = 3
+## A short circuit (the map's "short"): its races are scaled down.
+var short := false
 var colors: Array[int] = []
 ## Cars that fit on each space (1..3).
 var lanes: Array[int] = []
@@ -94,6 +100,7 @@ static func from_dict(data: Dictionary) -> Track:
 	track._start_heading = deg_to_rad(float(start.get("heading", 0.0)))
 	track._build_pieces(data.get("pieces", []))
 	track.laps = int(data.get("laps", ruleset_laps(track.size())))
+	track.short = bool(data.get("short", false))
 	var pit_data: Dictionary = data.get("pit", {})
 	if not pit_data.is_empty():
 		track.pit = {"from": int(pit_data.get("from", 0)), "spaces": str(pit_data.get("spaces", "")),

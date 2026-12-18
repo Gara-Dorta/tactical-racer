@@ -117,7 +117,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 	_turn_label.text = tr("%s's turn · Lap %d/%d") % [current_name, state.lap_of(state.current), state.laps]
 	_fuel_label.text = tr("Fuel · %d cl") % p.fuel
 	_fuel_bar.value = p.fuel
-	_skids_label.text = tr("Skids · %d/%d") % [p.skids, GameState.SKIDS_PER_PIT] if state.track.has_pit() \
+	_skids_label.text = tr("Skids · %d/%d") % [p.skids, state.skids_per_pit()] if state.track.has_pit() \
 		else tr("Skids · %d") % p.skids
 	for child in _standings.get_children():
 		child.queue_free()
@@ -135,7 +135,7 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 		elif state.pit_owed(i):
 			status = tr("tyres worn") + " · " + status
 		if not other.finished and not other.stranded and other.skids > 0:
-			status += " · " + (tr("skids: %d/%d") % [other.skids, GameState.SKIDS_PER_PIT] if state.track.has_pit()
+			status += " · " + (tr("skids: %d/%d") % [other.skids, state.skids_per_pit()] if state.track.has_pit()
 				else tr("skids: %d") % other.skids)
 		if not other.cards.is_empty():
 			status += " · " + tr("cards: %d") % other.cards.size()

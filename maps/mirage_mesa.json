@@ -1,9 +1,11 @@
 {
  "name": "Mirage Mesa",
  "theme": "desert",
- "laps": 3,
+ "short": true,
+  "laps": 3,
  "start": {"x": 0, "z": 0, "heading": 0},
  "card_piles": {"x": 6.0, "z": 3.4, "rot": 0},
+ "pit": {"from": 44, "spaces": "EEPPPPXX", "side": "left"},
  "pieces": [
   {"straight": 9, "spaces": "YYYYYRYY", "lanes": "33333333"},
   {"curve": 45, "radius": 3, "spaces": "RY", "lanes": "22"},
@@ -23,8 +25,8 @@
   {"curve": 90, "radius": 2.2, "spaces": "RBY", "lanes": "222"}
  ],
  "props": [
-  {"type": "grandstand", "x": 4.5, "z": -1.9, "length": 5, "rot": 0},
-  {"type": "camel_marshal", "x": -0.6, "z": -1.4, "rot": 0},
+  {"type": "grandstand", "x": 4.5, "z": -3.1, "length": 5, "rot": 0},
+  {"type": "camel_marshal", "x": -0.6, "z": -2.7, "rot": 0},
   {"type": "giant_dice", "x": 2.4, "z": 3.4, "rot": -15},
   {"type": "garage", "x": 3.2, "z": 7.6, "length": 3, "rot": 0},
   {"type": "fuel_can", "x": 5.4, "z": 7.8, "rot": 20},

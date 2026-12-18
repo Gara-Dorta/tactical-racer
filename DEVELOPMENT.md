@@ -22,6 +22,9 @@ When run from the Godot flatpak, the saves and settings are in
   the game version that wrote it (`game_version`); a save in a newer format than the game knows
   is refused. The game version is `application/config/version` in `project.godot`, shown under the title screen menu.
 - Pit lane: a circuit has one when its map has a `pit` entry (see `maps/*.json` under Layout).
+- Short circuits: `"short": true` in a map scales its races down: the petrol choices
+  (`RaceConfig.fuel_options`), the top starting power (`RaceSession.top_power`) and the skids
+  that owe a pit stop (`GameState.skids_per_pit`).
 - Card piles: the deck and discard pile go where the map's `card_piles` entry says, or else on a
   free spot in the infield.
 - Keys are input actions in the project settings (the console is the `console` action).
@@ -116,7 +119,7 @@ More info > Run anyway.
   actions, rolls the dice, logs actions, broadcasts events, tells seats when to act).
 - `players/`: seat controllers. `LocalHumanController` (mouse and keys) and `BotController`
   (weighs squares gained against petrol left and, with a pit lane, skids; plays its
-  best card whenever it can; pits by choice with three skids near the entry; waits for the screen
+  best card whenever it can; pits by choice near the entry once its tyres are 60% worn (three skids, two on a short circuit); waits for the screen
   to catch up before acting); online peers will subclass `PlayerController` and submit the same
   actions.
 - `race/`: the race scene. `race.gd` composes everything, `RacePresenter` plays events back as
@@ -157,9 +160,10 @@ More info > Run anyway.
   right), each with `"spaces"` (one letter per space: Y, R, B) and `"lanes"` (1 to 3 per space).
   Lengths are in map units (one is `BoardView.TILE`, a space is about one long); the last piece
   must end where the first begins. An optional `"pit": {"from": space, "spaces": "EEPPPPXX",
-  "side": "left"}` puts a pit lane beside road spaces from.. (E entry, P box, X exit). Plus props
+  "side": "left"}` puts a pit lane beside road spaces from.. (E entry, P box, X exit), and
+  `"short": true` marks a short circuit. Plus props
   and where the card piles go,
   the format a map builder will write. Volcano Bay (volcanic beach, the default: 80 squares, 3
   laps, colours as the ruleset's circuit F) and Glacier Gap (alpine: 69 squares, 4 laps, as
-  circuit D) are full-length circuits with a pit lane; Cliffside Circuit (island) and Mirage Mesa
-  (desert) are short ones for testing.
+  circuit D) are full-length circuits; Cliffside Circuit (island: 41 squares) and Mirage Mesa
+  (desert: 48 squares), 3 laps each, are short ones. All four have a pit lane.

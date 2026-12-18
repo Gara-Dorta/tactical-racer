@@ -44,7 +44,11 @@ square. From lap 2, on the first turn of each lap, a driver's starting power is 
 roll automatically. Every third 1 rolled spins the car back by a card from a spin deck (eight
 3s, seven 2s, seven 1s, three 0s; it lies on the board beside the bonus cards). After every six a check die is rolled: on a 1 the car goes off
 track, misses the turn and moves the six on its next one. The race runs until every car has
-finished or retired. The house rules against the tabletop ruleset are in
+finished or retired.
+
+Cliffside Circuit and Mirage Mesa are short circuits, marked "(short)" when you pick one. A race
+there is scaled down to match: 135 cl of petrol by default (150 easy, 115 hard), starting power
+from 15 down, and three skids instead of five send a car to the pits. The house rules against the tabletop ruleset are in
 [`docs/ruleset.md` §16](docs/ruleset.md#16-video-game-house-rules).
 
 ## Pit stops
@@ -53,8 +57,8 @@ Pit stops: a circuit may have a pit lane beside the road, with entry
 spaces, four numbered pit boxes (each with its crew's garage on the pit wall, roofed in the colour
 of the car using it, half and half when two share it) and exit spaces, joined to the road at each
 end by a slip road that cars drive along but that is not a space (it costs nothing and cannot be
-picked). Each driver is given a box (two share one with more than four drivers). After five skids a
-car must turn into the pits at the next entry, and any driver may choose to (the Pit stop button).
+picked). Each driver is given a box (two share one with more than four drivers). After five skids
+(three on a short circuit) a car must turn into the pits at the next entry, and any driver may choose to (the Pit stop button).
 In the pit lane spaces cost nothing and nobody blocks; the car cannot drive past its box, waits
 there one turn for new tyres (skids back to 0), then drives out. A car in the pit lane goes after a
 car that has reached the space before the entry, and crosses the finish line only once it is out.
@@ -92,9 +96,9 @@ Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player i
 | `fuel <n\|+n\|-n> [player]` | sets petrol, or adds or takes some |
 | `sixes <n> [player]` | sets how many sixes a driver has rolled |
 | `ones <n> [player]` | sets how many ones (every third spins the car) |
-| `skids <n> [player]` | sets how many skids (five sends the car to the pits) |
+| `skids <n> [player]` | sets how many skids (five, or three on a short circuit, sends the car to the pits) |
 | `power <n> [player]` | sets a driver's power |
-| `pit [player]` | the driver must stop at the next pit entry (five skids) |
+| `pit [player]` | the driver must stop at the next pit entry (worn tyres) |
 | `dice <n> [n ...]` | the next rolls come out as these values |
 | `skip` | ends the current turn |
 | `players`, `piles`, `clear`, `help` | lists drivers, shows the piles, clears, lists commands |

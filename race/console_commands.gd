@@ -138,7 +138,7 @@ func _pit(args: Array, session: RaceSession) -> String:
 		player = find_player(" ".join(args), session)
 		if player < 0:
 			return "! No driver \"%s\"." % " ".join(args)
-	if not session.cheat({"type": "set_counter", "player": player, "counter": "skids", "value": GameState.SKIDS_PER_PIT}):
+	if not session.cheat({"type": "set_counter", "player": player, "counter": "skids", "value": session.state.skids_per_pit()}):
 		return "! Nothing changed (or the race is over)."
 	return "%s must pit at the next entry." % session.driver_name(player)
 
