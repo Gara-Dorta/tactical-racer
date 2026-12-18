@@ -23,6 +23,10 @@ var enabled := false
 ## Set by the race: returns whether there is a race to save now. Unset means never.
 var can_save: Callable
 var save_button: Button
+## Set by the race: returns whether the race can be restarted (not by a joined online player).
+## Unset means always.
+var can_restart: Callable
+var restart_button: Button
 ## The save slots, shown in place of the menu after Save game.
 var slots: SaveSlots
 var view: View = View.MENU
@@ -55,7 +59,8 @@ func _ready() -> void:
 	_main.add_child(UiKit.button("Resume", close, 0, &"BigButton"))
 	save_button = UiKit.button("Save game", _open_slots.bind(false))
 	_main.add_child(save_button)
-	_main.add_child(UiKit.button("Restart race", func() -> void: _choose(restart_requested)))
+	restart_button = UiKit.button("Restart race", func() -> void: _choose(restart_requested))
+	_main.add_child(restart_button)
 	_main.add_child(UiKit.button("Back to setup", leave_requested.emit.bind(Leave.SETUP)))
 	_main.add_child(UiKit.button("Quit game", leave_requested.emit.bind(Leave.QUIT)))
 	_main.add_child(UiKit.label("Esc to resume", &"Small", true))
@@ -85,6 +90,7 @@ func open() -> void:
 	if not enabled:
 		return
 	save_button.disabled = not (can_save.is_valid() and can_save.call())
+	restart_button.visible = not can_restart.is_valid() or can_restart.call()
 	_show(View.MENU)
 	visible = true
 	get_tree().paused = true

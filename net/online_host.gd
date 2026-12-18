@@ -8,21 +8,38 @@ extends RefCounted
 ## It does not know how messages travel: `send` delivers them (through the relay, or straight
 ## to a ClientSession's OnlineClient in tests). Messages are JSON-safe Dictionaries with a "t":
 ##   client to host:
-##     {"t": "hello", "version": game version}   first, on joining
+##     {"t": "hello", "version": game version, "name": player's name}   first, on joining
 ##     {"t": "act", "action": {...}}             an action for one of the client's seats
 ##     {"t": "resync"}                           the client's copy is out of step
 ##   host to client:
 ##     {"t": "welcome", "peer": n} or {"t": "refused", "reason": "version", "version": host's}
+##     {"t": "lobby", "map": circuit path, "players": [{"peer", "name"}, ...]}   who is in the
+##                                               room (the host first) and the circuit picked
+##     {"t": "seats", "seats": [...]}            the race's seats changed (a player left and a
+##                                               bot took over their car)
 ##     {"t": "start", "config": RaceConfig.to_dict(), "state": GameState.to_dict(),
 ##      "seq": actions so far, "resume": bool}   false only for a race about to start
 ##     {"t": "act", "seq": n, "action": {...}, "hash": state hash after it}
 ##     {"t": "refused_act"}                      the client's last action was not accepted
+##     {"t": "race_stopped"}                     the host left the race for the setup screen
+
+## Who is in the room changed (a player said hello or left).
+signal players_changed
+
+## Longest player name kept.
+const MAX_NAME := 20
 
 ## Delivers a message: send.call(peer, data), peer 0 for every client.
 var send: Callable
 var session: RaceSession
-## Clients that said hello with the right version.
+## Clients that said hello with the right version, in the order they came.
 var peers: Array[int] = []
+## Each client's name, by peer.
+var names := {}
+## The host player's own name, shown to the others.
+var host_name := ""
+## The circuit picked in the lobby, shown to the clients.
+var lobby_map := ""
 
 
 static func game_version() -> String:
@@ -39,14 +56,53 @@ func begin_race(p_session: RaceSession, fresh := true) -> void:
 		_send_start(peer, not fresh)
 
 
-func end_race() -> void:
+## Stops sending the race (the host left it, or a new one begins). Tells the clients when `tell`.
+func end_race(tell := false) -> void:
 	if session and session.action_accepted.is_connected(_on_accepted):
 		session.action_accepted.disconnect(_on_accepted)
+	if session and tell:
+		send.call(0, {"t": "race_stopped"})
 	session = null
 
 
 func peer_left(peer: int) -> void:
+	if not peers.has(peer):
+		return
 	peers.erase(peer)
+	names.erase(peer)
+	players_changed.emit()
+	send_lobby()
+
+
+## Everyone in the room, the host first: [{"peer", "name"}].
+func players() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [{"peer": 1, "name": host_name}]
+	for peer in peers:
+		out.append({"peer": peer, "name": names[peer]})
+	return out
+
+
+## The name of peer `peer`, or "" when not in the room.
+func name_of(peer: int) -> String:
+	return host_name if peer == 1 else str(names.get(peer, ""))
+
+
+## Tells peer `to` (0: everyone) who is in the room and which circuit is picked.
+func send_lobby(to := 0) -> void:
+	if to != 0 or not peers.is_empty():
+		send.call(to, {"t": "lobby", "map": lobby_map, "players": players()})
+
+
+## Tells the clients the race's seats changed (RaceConfig.seats).
+func send_seats() -> void:
+	if session:
+		send.call(0, {"t": "seats", "seats": session.config.to_dict()["seats"]})
+
+
+## A name to show for a player: what they sent, trimmed, or "Player n".
+static func clean_name(value: Variant, peer: int) -> String:
+	var text := str(value).strip_edges().left(MAX_NAME) if value is String else ""
+	return text if not text.is_empty() else "Player %d" % peer
 
 
 ## A message from client `from`.
@@ -58,9 +114,12 @@ func receive(from: int, data: Dictionary) -> void:
 				return
 			if not peers.has(from):
 				peers.append(from)
+			names[from] = clean_name(data.get("name"), from)
 			send.call(from, {"t": "welcome", "peer": from})
+			send_lobby()
 			if session:
 				_send_start(from, true)
+			players_changed.emit()
 		"act":
 			if peers.has(from) and not _submit_for(from, data.get("action")):
 				send.call(from, {"t": "refused_act"})

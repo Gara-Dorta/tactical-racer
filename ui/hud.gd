@@ -19,6 +19,9 @@ signal camera_requested(action: StringName)
 signal grid_closed
 
 ## How long the starting grid card stays up unless Start is pressed first.
+## Whether the finish screen offers Race again (not to a joined online player).
+var can_restart := true
+var _race_again: Button
 var grid_card_seconds := 6.0
 
 var _root: Control
@@ -94,6 +97,7 @@ func show_game() -> void:
 ## {"color", "name", "status"}, first place first.
 func show_game_over(text: String, rows: Array[Dictionary] = []) -> void:
 	_over_label.text = text
+	_race_again.visible = can_restart
 	_clear(_results)
 	for i in rows.size():
 		var row := rows[i]
@@ -436,7 +440,8 @@ func _build_game_over() -> void:
 	_results.add_theme_constant_override("v_separation", 6)
 	box.add_child(_results)
 	var buttons := UiKit.hbox(12)
-	buttons.add_child(UiKit.button("Race again", func() -> void: restart_requested.emit(), 180, &"BigButton"))
+	_race_again = UiKit.button("Race again", func() -> void: restart_requested.emit(), 180, &"BigButton")
+	buttons.add_child(_race_again)
 	buttons.add_child(UiKit.button("Back to setup", func() -> void: setup_requested.emit(), 180))
 	box.add_child(buttons)
 	_over.add_child(box)

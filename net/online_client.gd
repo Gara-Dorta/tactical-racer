@@ -11,6 +11,12 @@ signal refused(reason: String, host_version: String)
 ## A race began, or a fresh snapshot replaced the copy: show `session`, then call its start()
 ## (when `resume` is false) or resume().
 signal race_started(session: ClientSession, resume: bool)
+## Who is in the room and the circuit picked: {"map", "players": [{"peer", "name"}]}.
+signal lobby_changed(lobby: Dictionary)
+## The race's seats changed (a player left and a bot drives their car now).
+signal seats_changed
+## The host left the race for the setup screen.
+signal race_stopped
 
 ## Delivers a message to the host: send.call(data).
 var send: Callable
@@ -21,8 +27,12 @@ var session: ClientSession
 var _resyncing := false
 
 
-func hello() -> void:
-	send.call({"t": "hello", "version": OnlineHost.game_version()})
+## The last lobby the host sent (see lobby_changed).
+var lobby := {}
+
+
+func hello(player_name := "") -> void:
+	send.call({"t": "hello", "version": OnlineHost.game_version(), "name": player_name})
 
 
 ## A message from the host.
@@ -43,6 +53,22 @@ func receive(data: Dictionary) -> void:
 					or not session.receive_action(int(data.get("seq", -1)), action, int(data.get("hash", 0))):
 				_resyncing = true
 				send.call({"t": "resync"})
+		"lobby":
+			lobby = {"map": str(data.get("map", "")), "players": data.get("players", []) if data.get("players") is Array else []}
+			lobby_changed.emit(lobby)
+		"seats":
+			var seats: Variant = data.get("seats")
+			if session and seats is Array and seats.size() == session.config.seats.size() \
+					and seats.all(func(seat: Variant) -> bool: return seat is Dictionary):
+				session.config.seats.clear()
+				for i in seats.size():
+					session.config.seats.append(RaceConfig._upgrade_seat(seats[i], i))
+				session._create_controllers()
+				seats_changed.emit()
+		"race_stopped":
+			if session:
+				session = null
+				race_stopped.emit()
 		"refused_act":
 			if session:
 				session.action_refused()

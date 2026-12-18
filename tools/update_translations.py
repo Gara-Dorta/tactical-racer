@@ -3,7 +3,7 @@
 
 Godot's own POT generator only sees tr() calls and `text = "..."` assignments, so it misses
 captions passed to the UiKit helpers. This script finds:
-  - tr("...") calls,
+  - tr("...") and TranslationServer.translate("...") calls,
   - the first string argument of UiKit.button / toggle / label / paragraph / field,
   - "label": "..." entries, STEP_NAMES, WINDOW_MODE_NAMES and DEFAULT_NAMES,
   - both strings of TitleScreen._placeholder("...", "...") and tooltip_text = "..." assignments,
@@ -27,6 +27,7 @@ STRING = r'"(?:[^"\\]|\\.)*"'
 JOINED = rf'({STRING}(?:\s*\+\s*{STRING})*)'
 PATTERNS = [
     rf'\btr\(\s*{JOINED}',
+    rf'\bTranslationServer\.translate\(\s*{JOINED}',
     rf'\bUiKit\.(?:button|toggle|label|paragraph|field)\(\s*{JOINED}',
     rf'"label":\s*{JOINED}',
     rf'\b_placeholder\(\s*{JOINED}',

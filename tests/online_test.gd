@@ -47,11 +47,20 @@ func _test_hello() -> void:
 	host.receive(5, {"t": "hello", "version": "0.0.0-not-this"})
 	check(sent.size() == 1 and sent[0][1]["t"] == "refused" and host.peers.is_empty(),
 		"a client on another game version is turned away")
-	host.receive(5, {"t": "hello", "version": OnlineHost.game_version()})
-	check(sent.size() == 2 and sent[1] == [5, {"t": "welcome", "peer": 5}] and host.peers == [5],
+	host.host_name = "Hosty"
+	host.lobby_map = MAP
+	host.receive(5, {"t": "hello", "version": OnlineHost.game_version(), "name": "  Ana Banana Bonanza The Third  "})
+	check(sent.size() == 3 and sent[1] == [5, {"t": "welcome", "peer": 5}] and host.peers == [5],
 		"a client on the same version is welcomed")
+	check(host.name_of(5) == "Ana Banana Bonanza T" and host.name_of(1) == "Hosty", "names are trimmed to 20 letters")
+	check(sent[2] == [0, {"t": "lobby", "map": MAP, "players": [{"peer": 1, "name": "Hosty"}, {"peer": 5, "name": "Ana Banana Bonanza T"}]}],
+		"everyone hears who is in the room and the circuit")
 	host.receive(6, {"t": "act", "action": {"type": "roll", "player": 0}})
-	check(sent.size() == 2, "a client that never said hello is ignored")
+	check(sent.size() == 3, "a client that never said hello is ignored")
+	host.receive(7, {"t": "hello", "version": OnlineHost.game_version(), "name": 42})
+	check(host.name_of(7) == "Player 7", "a missing name becomes Player n")
+	host.peer_left(5)
+	check(host.peers == [7] and host.name_of(5) == "", "a player who leaves is forgotten")
 
 
 ## A full race with two host bots and two remote players: every client's copy matches the host

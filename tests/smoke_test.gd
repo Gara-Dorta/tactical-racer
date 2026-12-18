@@ -48,7 +48,7 @@ func _test_setup_menu(race: Race) -> void:
 	check(not race.exit_menu.enabled, "no exit menu on the setup screen")
 	check(menu.page == SetupMenu.Page.TITLE and menu.title.is_visible_in_tree(), "the menu opens on the title screen")
 	var greyed := menu.title.get_children().filter(func(c: Node) -> bool: return c is Button and c.disabled)
-	check(greyed.size() == 3, "the placeholder buttons and Load game (no save) are greyed out")
+	check(greyed.size() == 1, "only Load game (no save) is greyed out")
 	menu.go_to(SetupMenu.Page.SETTINGS)
 	check(menu.settings.is_visible_in_tree() and not menu.title.is_visible_in_tree() and not menu.local.is_visible_in_tree(),
 		"settings has its own screen")

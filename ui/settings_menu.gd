@@ -1,6 +1,7 @@
 class_name SettingsMenu
 extends VBoxContainer
-## The settings screen's content: language, display mode, resolution, music style and volumes.
+## The settings screen's content: language, display mode, resolution, music style, volumes and
+## the online games' relay address.
 ## Changes apply at once and are saved by UserSettings. The resolution can only be picked in windowed mode; in
 ## the fullscreen modes it shows the size the window has there.
 
@@ -22,6 +23,7 @@ var resolution: OptionButton
 var music_style: OptionButton
 ## A slider per Audio bus (Audio.BUSES).
 var volumes := {}
+var relay_address: LineEdit
 var _resolutions: Array[Vector2i] = []
 
 
@@ -65,6 +67,15 @@ func _ready() -> void:
 		volumes[bus] = slider
 		add_child(UiKit.field(VOLUME_NAMES[i], slider))
 
+	relay_address = LineEdit.new()
+	relay_address.placeholder_text = "203.0.113.7:8765"
+	relay_address.max_length = 40
+	relay_address.custom_minimum_size = Vector2(260, 44)
+	relay_address.text_changed.connect(func(text: String) -> void:
+		if text.strip_edges().is_empty() or not RelayLink.url_of(text).is_empty():
+			UserSettings.set_relay_address(text))
+	add_child(UiKit.field("Relay address", relay_address))
+
 	var actions := UiKit.hbox(12)
 	actions.alignment = BoxContainer.ALIGNMENT_END
 	actions.add_child(UiKit.button("Back", func() -> void: back_requested.emit(), 150))
@@ -100,6 +111,7 @@ func refresh() -> void:
 	if not resolution.disabled:
 		resolution.tooltip_text = ""
 	music_style.select(Audio.STYLES.find(UserSettings.music_style()))
+	relay_address.text = UserSettings.relay_address()
 	for bus: StringName in volumes:
 		(volumes[bus] as HSlider).set_value_no_signal(UserSettings.volume(bus))
 

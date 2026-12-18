@@ -2,7 +2,9 @@ class_name Race
 extends Node3D
 ## The main scene: puts the world, board, camera, HUD, menus, presenter and local input
 ## together, and moves between the setup screen and races. The rules live in RaceSession /
-## GameState; this file only composes and switches screens.
+## GameState; this file only composes and switches screens. Online games go through
+## OnlineGame: the host's races are sent to the other players, and a joined player's races
+## come from the host as a ClientSession.
 
 const WORLD_SCENE := preload("res://world/world.tscn")
 
@@ -17,6 +19,7 @@ var exit_menu: ExitMenu
 var presenter: RacePresenter
 var input: LocalInput
 var console: DevConsole
+var online: OnlineGame
 
 ## The setup the menu opens with. app/boot.gd passes the last race; otherwise the defaults.
 var initial_config := RaceConfig.new()
@@ -63,6 +66,21 @@ func _ready() -> void:
 	console = DevConsole.new(func() -> RaceSession: return session)
 	console.name = "DevConsole"
 	add_child(console)
+	online = OnlineGame.new()
+	online.name = "Online"
+	online.process_mode = Node.PROCESS_MODE_ALWAYS  # The connection lives on while paused.
+	add_child(online)
+	setup_menu.online_requested.connect(_connect_online)
+	setup_menu.online_left.connect(online.leave)
+	setup_menu.map_selected.connect(_on_lobby_map)
+	online.room_opened.connect(_on_room_opened)
+	online.room_joined.connect(func(_code: String) -> void: _show_wait())
+	online.lobby_changed.connect(_on_lobby_changed)
+	online.race_started.connect(_begin_client_race)
+	online.race_stopped.connect(_on_race_stopped)
+	online.seats_changed.connect(_refresh_after_seats)
+	online.player_left.connect(func(peer: int) -> void: _hand_to_bots(peer))
+	online.ended.connect(_on_online_ended)
 	hud.roll_requested.connect(input.roll)
 	hud.card_clicked.connect(input.toggle_card)
 	hud.pit_requested.connect(input.toggle_pit)
@@ -77,7 +95,8 @@ func _ready() -> void:
 	setup_menu.page_changed.connect(func(_p: SetupMenu.Page) -> void: _frame_menu_view())
 	save_dir = save_dir  # Hands it to the menus' slot lists.
 	exit_menu.can_save = func() -> bool: return session != null and not save_dir.is_empty() \
-		and session.state.phase != GameState.Phase.OVER
+		and session.state.phase != GameState.Phase.OVER and not session is ClientSession
+	exit_menu.can_restart = func() -> bool: return not online.is_client()
 	exit_menu.save_requested.connect(save_game)
 	exit_menu.restart_requested.connect(restart_race)
 	exit_menu.leave_requested.connect(request_leave)
@@ -89,6 +108,8 @@ func _ready() -> void:
 ## Starts a race. Returns the session, e.g. for tests and tools to drive.
 func start_race(config: RaceConfig) -> RaceSession:
 	_begin_session(config, {})
+	if online.is_host():
+		online.host.begin_race(session)
 	session.start()
 	return session
 
@@ -125,24 +146,53 @@ func _begin_session(config: RaceConfig, saved_state: Dictionary) -> void:
 	exit_menu.enabled = true
 	session = RaceSession.new(config, track, saved_state)
 	session.events_applied.connect(func(_events: Array[Dictionary]) -> void: _unsaved = true)
+	hud.can_restart = true
 	presenter.begin(session)
 	Audio.race_music()
 
 
+## A joined player's race from the host (or a fresh copy of it after falling out of step).
+func _begin_client_race(client_session: ClientSession, resume: bool) -> void:
+	var was_racing := session != null
+	presenter.clear()
+	_show_map(client_session.config.map_path)
+	setup_menu.visible = false
+	exit_menu.enabled = true
+	session = client_session
+	hud.can_restart = false
+	presenter.begin(session)
+	if not was_racing:
+		Audio.race_music()
+	if resume:
+		session.resume()
+	else:
+		session.start()
+
+
 ## Same drivers and settings, from the start line.
 func restart_race() -> void:
-	if session:
+	if session and not online.is_client():
 		start_race(session.config)
 
 
 ## Abandons any race and returns to the setup screen.
+## Online, the host goes back to the room's setup and a joined player to waiting for the next
+## race; a joined player who leaves a race before the end leaves the game.
 func show_setup() -> void:
 	exit_menu.enabled = false
 	presenter.clear()
 	hud.hide_game()
 	var config := session.config if session else initial_config
+	var mid_race := session != null and session.state.phase != GameState.Phase.OVER
 	session = null
-	setup_menu.open(config)
+	if online.is_host():
+		online.host.end_race(true)
+		setup_menu.open_online_setup(online.code, config, online.players())
+	elif online.is_client() and not mid_race:
+		_show_wait()
+	else:
+		online.leave()
+		setup_menu.open(config)
 	Audio.menu_music()
 	_frame_menu_view()
 
@@ -159,7 +209,7 @@ func _frame_menu_view() -> void:
 
 
 func _start_from_menu(config: RaceConfig) -> void:
-	if remembers_setups:
+	if remembers_setups and not online.is_host():
 		config.save_as_last()
 	initial_config = config
 	start_race(config)
@@ -189,7 +239,137 @@ func needs_saving() -> bool:
 
 
 func quit_game() -> void:
+	online.leave()
 	get_tree().quit()
+
+
+## Opens a room (`code` empty) or joins room `code` on the relay at `address`.
+func _connect_online(address: String, code: String, player_name: String) -> void:
+	if code.is_empty():
+		setup_menu.online_connect.show_status(tr("Opening a room on the relay…"))
+		online.host_game(address, player_name)
+	else:
+		setup_menu.online_connect.show_status(tr("Joining room %s…") % code.to_upper())
+		online.join_game(address, code, player_name)
+
+
+func _on_room_opened(code: String) -> void:
+	online.host.lobby_map = initial_config.map_path
+	setup_menu.open_online_setup(code, initial_config, online.players())
+
+
+func _show_wait() -> void:
+	setup_menu.online_wait.note.text = ""
+	setup_menu.open_wait()
+	_on_lobby_changed()
+	_frame_menu_view()
+
+
+## The host picked a circuit: the others see it too.
+func _on_lobby_map(path: String) -> void:
+	if online.is_host() and online.host.lobby_map != path:
+		online.host.lobby_map = path
+		online.host.send_lobby()
+
+
+func _on_lobby_changed() -> void:
+	if online.is_host() and setup_menu.visible and setup_menu.local.is_online():
+		setup_menu.local.set_players(online.players())
+	elif online.is_client() and session == null:
+		setup_menu.online_wait.show_lobby(online.code, online.players(), online.lobby_map(), online.client.peer)
+		if not online.lobby_map().is_empty() and MapCatalog.find(online.lobby_map()):
+			_preview_map(online.lobby_map())
+
+
+## A joined player: the host left the race before its end.
+func _on_race_stopped() -> void:
+	if session and session.state.phase != GameState.Phase.OVER:
+		exit_menu.close()
+		exit_menu.enabled = false
+		presenter.clear()
+		hud.hide_game()
+		session = null
+		_show_wait()
+		setup_menu.online_wait.note.text = tr("The host stopped the race.")
+		Audio.menu_music()
+
+
+## Hosting: bots take over the cars of player `peer` (0: every player at another computer),
+## who left the room.
+func _hand_to_bots(peer: int) -> void:
+	if session == null or session is ClientSession:
+		return
+	var changed := false
+	for i in session.config.seats.size():
+		var seat: Dictionary = session.config.seats[i]
+		if seat.get("controller") != RaceConfig.CONTROLLER_REMOTE or (peer != 0 and int(seat.get("peer", 0)) != peer):
+			continue
+		seat["controller"] = RaceConfig.CONTROLLER_BOT
+		seat.erase("peer")
+		var bot := BotController.new()
+		bot.submit = session.submit
+		bot.wait_for_view = presenter.wait_until_idle
+		session.controllers[i] = bot
+		changed = true
+		var state := session.state
+		if i == state.current and state.phase == GameState.Phase.ROLL:
+			bot.on_turn_started.call_deferred(state, i)
+		elif i == state.current and state.phase == GameState.Phase.MOVE:
+			bot.on_dice_rolled.call_deferred(state, i, state.dice)
+	if changed:
+		if online.is_host():
+			online.host.send_seats()
+		_refresh_after_seats()
+
+
+func _refresh_after_seats() -> void:
+	if session and not presenter.busy and session.state.phase != GameState.Phase.OVER:
+		presenter.refresh_view(session.is_local_human(session.state.current))
+
+
+func _on_online_ended(reason: String) -> void:
+	var text := online_reason(reason)
+	if setup_menu.visible and setup_menu.page == SetupMenu.Page.ONLINE_CONNECT:
+		setup_menu.online_connect.show_error(text)
+		return
+	if session and not session is ClientSession:
+		# The host carries on: bots drive the other players' cars.
+		_hand_to_bots(0)
+		if session.state.phase != GameState.Phase.OVER:
+			hud.set_message(text + " " + tr("Bots drive the online players' cars."))
+		return
+	exit_menu.close()
+	exit_menu.enabled = false
+	presenter.clear()
+	hud.hide_game()
+	session = null
+	setup_menu.open_title(text)
+	Audio.menu_music()
+	_frame_menu_view()
+
+
+## What to tell the player when an online game ends for `reason` (see OnlineGame.ended).
+static func online_reason(reason: String) -> String:
+	match reason:
+		"no_room":
+			return TranslationServer.translate("There is no room with that code.")
+		"room_full":
+			return TranslationServer.translate("That room is full.")
+		"server_full":
+			return TranslationServer.translate("The relay is busy. Try again later.")
+		"rate":
+			return TranslationServer.translate("Too many tries. Wait a minute and try again.")
+		"host_left":
+			return TranslationServer.translate("The host left the game.")
+		"unreachable", "bad_request":
+			return TranslationServer.translate("Could not reach the relay at that address.")
+		"timeout":
+			return TranslationServer.translate("The relay did not answer.")
+		"version":
+			return TranslationServer.translate("The host has a different version of the game. You both need the same one.")
+		"map":
+			return TranslationServer.translate("The host's circuit is not in your version of the game.")
+	return TranslationServer.translate("The connection to the relay was lost.")
 
 
 ## Closing the window goes through request_leave too (app/boot.gd turns off auto_accept_quit).

@@ -5,6 +5,9 @@ extends VBoxContainer
 ## laps and petrol. Numbered tabs jump to any step; Back and Next walk through them. Emits a
 ## finished RaceConfig; it never starts races itself.
 ##
+## The host of an online game sets it up here too (set_online): the room code to share and who
+## is in the room show on top, and the players who joined can drive cars.
+##
 ## Text: fixed captions are English message ids that the controls translate themselves (see
 ## locale/); text built from values goes through tr() and is rebuilt on a language change.
 
@@ -35,12 +38,31 @@ var _map_buttons: Array[Button] = []
 var _map_info: Label
 var _map_strip: HBoxContainer
 var _summary: Label
+var _title: Label
+## Online only: the room code with a copy button, and who is in the room.
+var _room_bar: HBoxContainer
+var _room_code: Label
+var _room_players: Label
+## The room code being shown, "" for a local game.
+var _code := ""
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 14)
 	custom_minimum_size = Vector2(552, 0)
-	add_child(UiKit.label("Local game", &"Title"))
+	_title = UiKit.label("Local game", &"Title")
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Set in _retranslate_buttons().
+	add_child(_title)
+	_room_bar = UiKit.hbox(10)
+	_room_code = UiKit.label("", &"Heading")
+	_room_code.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_room_bar.add_child(UiKit.expand(_room_code))
+	_room_bar.add_child(UiKit.button("Copy code", func() -> void: DisplayServer.clipboard_set(_code), 150))
+	add_child(_room_bar)
+	_room_players = UiKit.paragraph("")
+	add_child(_room_players)
+	_room_bar.visible = false
+	_room_players.visible = false
 	var tabs := UiKit.hbox(8)
 	for s: Step in STEP_NAMES:
 		var tab := UiKit.toggle("", show_step.bind(s))
@@ -82,6 +104,40 @@ func load_config(config: RaceConfig) -> void:
 	drivers.load_seats(config)
 	_refresh_map()
 	_retranslate()
+
+
+## Sets up the online game in room `code` (this computer hosts it).
+func set_online(code: String) -> void:
+	_code = code
+	_room_bar.visible = true
+	_room_players.visible = true
+	drivers.online = true  # The players come with set_players().
+	_retranslate_buttons()
+
+
+## Back to setting up a local game.
+func set_offline() -> void:
+	_code = ""
+	_room_bar.visible = false
+	_room_players.visible = false
+	drivers.set_offline()
+	_retranslate_buttons()
+
+
+func is_online() -> bool:
+	return not _code.is_empty()
+
+
+## Online: everyone in the room, the host (this computer) first: [{"peer", "name"}].
+func set_players(players: Array) -> void:
+	_room_code.text = tr("Room code: %s") % _code
+	var names := players.map(func(p: Dictionary) -> String: return str(p["name"]))
+	if players.size() <= 1:
+		_room_players.text = tr("Share the code with your friends: they choose Join online game and type it in.")
+	else:
+		_room_players.text = tr("In the room: %s.") % ", ".join(names.slice(0, 1).map(func(n: String) -> String: return tr("%s (host)") % n) + names.slice(1))
+	drivers.set_online_players(players.slice(1))
+	_refresh_summary()
 
 
 ## The race described by the current values.
@@ -149,9 +205,12 @@ func _retranslate() -> void:
 
 ## The tab, Back and Next captions, which depend on the step.
 func _retranslate_buttons() -> void:
+	_title.text = tr("Online game") if is_online() else tr("Local game")
+	if is_online():
+		_room_code.text = tr("Room code: %s") % _code
 	for s: Step in STEP_NAMES:
 		_tabs[s].text = "%d  %s" % [s + 1, tr(STEP_NAMES[s])]
-	_back_button.text = tr("Title screen") if step == Step.CIRCUIT else tr("Back")
+	_back_button.text = (tr("Close room") if is_online() else tr("Title screen")) if step == Step.CIRCUIT else tr("Back")
 	next_button.text = tr("Start race") if step == Step.OPTIONS \
 		else tr("Next: %s") % tr(STEP_NAMES[step + 1 as Step])
 
@@ -225,7 +284,12 @@ func _refresh_summary() -> void:
 		return  # Not loaded yet.
 	var names := []
 	for seat in drivers.racing_seats():
-		names.append(tr(seat["name"]) + (" " + tr("(bot)") if seat["controller"] == RaceConfig.CONTROLLER_BOT else ""))
+		var suffix := ""
+		if seat["controller"] == RaceConfig.CONTROLLER_BOT:
+			suffix = " " + tr("(bot)")
+		elif seat["controller"] == RaceConfig.CONTROLLER_REMOTE:
+			suffix = " " + tr("(online)")
+		names.append(tr(seat["name"]) + suffix)
 	_summary.text = tr("%s, %d laps.") % [tr(maps[map_index].name), laps.get_selected_id()] + "\n" + ", ".join(names) + "."
 
 

@@ -6,7 +6,8 @@ extends SceneTree
 ##   ... -- map:mirage_mesa board props     (another map; images get the map name as a prefix)
 ##   ... -- lang:es setup circuit           (another language; images get it as a prefix)
 ## Views: setup (title screen), settings, credits, circuit, drivers, options (the local game steps),
-##   picker (the drivers step with a colour picker open), grid
+##   picker (the drivers step with a colour picker open), online_connect, online_setup (the
+##   host's drivers step with two players in the room), online_wait (a joined player's screen), grid
 ## (the starting grid card), board, tooltip (the HUD with a help tooltip showing),
 ## markers (close-up of the move markers), cards (a hand with a card marked) and card_draw
 ## (a bonus card being revealed), piles (close-up of the deck and discard pile on the board), console, exit,
@@ -14,7 +15,8 @@ extends SceneTree
 ## Images go to res://screenshots/ (ignored by git).
 
 const OUT_DIR := "res://screenshots"
-const ALL_VIEWS := ["setup", "settings", "credits", "circuit", "drivers", "picker", "options", "grid", "board", "tooltip", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
+const ALL_VIEWS := ["setup", "settings", "credits", "circuit", "drivers", "picker", "options",
+	"online_connect", "online_setup", "online_wait", "grid", "board", "tooltip", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
 const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
 
@@ -65,6 +67,7 @@ func _run() -> void:
 			await _frames(10)
 			await _save("picker")
 			race.setup_menu.local.drivers._close_picker()
+	await _online_pages(views)
 	await _play_scripted_race(views.has("grid"))
 	if views.has("board"):
 		await _frames(40)
@@ -243,3 +246,29 @@ func _save(view: String) -> void:
 	var path := "%s/%s%s.png" % [OUT_DIR, _prefix, view]
 	root.get_viewport().get_texture().get_image().save_png(path)
 	print("  " + path)
+
+
+## The online pages, staged without a relay: made-up players in room K7QM.
+func _online_pages(views: Array) -> void:
+	var menu := race.setup_menu
+	var players := [{"peer": 1, "name": "Gara"}, {"peer": 2, "name": "Ana"}, {"peer": 3, "name": "Bea"}]
+	if views.has("online_connect"):
+		menu.open_connect(false)
+		menu.online_connect.address.text = "203.0.113.7:8765"
+		menu.online_connect.player_name.text = "Ana"
+		menu.online_connect.code.text = "K7QM"
+		await _frames(20)
+		await _save("online_connect")
+	if views.has("online_setup"):
+		menu.open_online_setup("K7QM", RaceConfig.local_hot_seat(2), players)
+		menu.go_to(SetupMenu.Page.DRIVERS)
+		await _frames(30)
+		await _save("online_setup")
+	if views.has("online_wait"):
+		menu.local.set_offline()
+		menu.online_wait.show_lobby("K7QM", players, "res://maps/cliffside.json", 2)
+		menu.open_wait()
+		await _frames(20)
+		await _save("online_wait")
+	menu.local.set_offline()
+	menu.go_to(SetupMenu.Page.TITLE)

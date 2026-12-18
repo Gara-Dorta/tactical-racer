@@ -82,6 +82,25 @@ static func set_volume(bus: StringName, value: float) -> void:
 	Audio.apply_volumes()
 
 
+## The online relay's address as the player typed it ("ip:port"), or "" before the first
+## online game.
+static func relay_address() -> String:
+	return str(_load().get_value("online", "relay_address", ""))
+
+
+static func set_relay_address(address: String) -> void:
+	_save("online", "relay_address", address.strip_edges())
+
+
+## The name this player last joined an online game under.
+static func online_name() -> String:
+	return str(_load().get_value("online", "name", ""))
+
+
+static func set_online_name(player_name: String) -> void:
+	_save("online", "name", player_name.strip_edges())
+
+
 ## The resolutions that fit on the screen the window is on (always at least the smallest).
 static func available_resolutions() -> Array[Vector2i]:
 	var screen := DisplayServer.screen_get_size(DisplayServer.window_get_current_screen())

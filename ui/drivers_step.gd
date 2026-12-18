@@ -1,7 +1,9 @@
 class_name DriversStep
 extends VBoxContainer
-## The drivers step of a local game: how many drivers, and for each a livery, a name and who
-## drives the car. A default name shows in the current language until the player types one.
+## The drivers step of a local or online game: how many drivers, and for each a livery, a name
+## and who drives the car. A default name shows in the current language until the player types
+## one. Online, a car can also be driven by a player who joined the room (a remote seat); each
+## player who joins gets a car straight away (see set_online_players).
 
 signal changed
 
@@ -11,6 +13,10 @@ const CONTROLLERS := [
 	{"id": RaceConfig.CONTROLLER_BOT, "label": "Bot"},
 ]
 
+## Setting up an online game: the players in the room can drive.
+var online := false
+## The players who joined the room (not the host): [{"peer", "name"}].
+var online_players: Array = []
 ## How many drivers race: the first `count` of `seats`.
 var count := MIN_DRIVERS
 ## Always MAX_SEATS entries, so a driver keeps their setup when the count goes down and up.
@@ -52,7 +58,66 @@ func load_seats(config: RaceConfig) -> void:
 	seats.clear()
 	for i in RaceConfig.MAX_SEATS:
 		seats.append(config.seats[i].duplicate() if i < config.seats.size() else RaceConfig.default_seat(i))
+	_drop_missing_players()
 	set_count(clampi(config.seats.size(), MIN_DRIVERS, RaceConfig.MAX_SEATS))
+
+
+## Online: the players in the room changed. A car whose player left goes to a bot; a player
+## not driving yet takes the first car driven at this computer (other than the first), or a
+## new car while there is room.
+func set_online_players(players: Array) -> void:
+	online = true
+	online_players = players
+	_drop_missing_players()
+	for player: Dictionary in players:
+		var peer := int(player["peer"])
+		if range(count).any(func(i: int) -> bool: return _peer_of(seats[i]) == peer):
+			continue
+		var free := -1
+		for i in range(1, count):
+			if seats[i]["controller"] == RaceConfig.CONTROLLER_LOCAL_HUMAN:
+				free = i
+				break
+		if free < 0 and count < RaceConfig.MAX_SEATS:
+			free = count
+			count += 1
+		if free >= 0:
+			seats[free]["controller"] = RaceConfig.CONTROLLER_REMOTE
+			seats[free]["peer"] = peer
+			seats[free]["name"] = str(player["name"])
+	set_count(count)
+
+
+## Back to a local game: cars driven online are driven at this computer again.
+func set_offline() -> void:
+	online = false
+	online_players = []
+	_drop_missing_players()
+	if is_node_ready() and not seats.is_empty():
+		set_count(count)
+
+
+## Remote seats whose player is not in the room any more: a bot online, a human here offline.
+func _drop_missing_players() -> void:
+	var present := online_players.map(func(p: Dictionary) -> int: return int(p["peer"]))
+	for seat in seats:
+		if seat["controller"] == RaceConfig.CONTROLLER_REMOTE and not present.has(_peer_of(seat)):
+			seat["controller"] = RaceConfig.CONTROLLER_BOT if online else RaceConfig.CONTROLLER_LOCAL_HUMAN
+			seat.erase("peer")
+
+
+static func _peer_of(seat: Dictionary) -> int:
+	return int(seat.get("peer", 0)) if seat["controller"] == RaceConfig.CONTROLLER_REMOTE else 0
+
+
+## Who can drive a car: [{"id", "label", "peer"}], a human here, a bot, then online players.
+func _controllers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c in CONTROLLERS:
+		out.append({"id": c["id"], "label": tr(c["label"]), "peer": 0})
+	for player: Dictionary in online_players:
+		out.append({"id": RaceConfig.CONTROLLER_REMOTE, "label": tr("Online: %s") % player["name"], "peer": int(player["peer"])})
+	return out
 
 
 ## The racing seats, with blank names replaced by the defaults.
@@ -169,11 +234,17 @@ func _seat_row(index: int) -> HBoxContainer:
 		changed.emit())
 	row.add_child(name_edit)
 	var controller := UiKit.option(210)
-	for c in CONTROLLERS:
+	controller.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Translated in _controllers().
+	var choices := _controllers()
+	for c in choices:
 		controller.add_item(c["label"])
-	controller.select(maxi(0, CONTROLLERS.map(func(c: Dictionary) -> String: return c["id"]).find(seat["controller"])))
+	controller.select(maxi(0, choices.find_custom(func(c: Dictionary) -> bool:
+		return c["id"] == seat["controller"] and c["peer"] == _peer_of(seat))))
 	controller.item_selected.connect(func(i: int) -> void:
-		seat["controller"] = CONTROLLERS[i]["id"]
+		seat["controller"] = choices[i]["id"]
+		seat.erase("peer")
+		if choices[i]["peer"] != 0:
+			seat["peer"] = choices[i]["peer"]
 		changed.emit())
 	row.add_child(controller)
 	return row
