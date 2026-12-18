@@ -104,9 +104,19 @@ docker compose down               # stops it
 
 It listens on TCP port 8765 (change the left side of `ports` in `compose.yaml` for another). On
 a home server, forward that port on the router to that machine; players then enter the router's
-public IP and the port, e.g. `203.0.113.7:8765`. The connection is plain WebSocket (`ws://`),
-not encrypted: it carries room codes, driver names and moves, nothing private. Without Docker:
-`pip install websockets` and `python3 server/server.py --port 8765`.
+public IP and the port, e.g. `203.0.113.7:8765`. Without Docker: `pip install websockets` and
+`python3 server/server.py --port 8765 --data <folder>` (needs `openssl`).
+
+The connection is encrypted (`wss://`). With no domain name there is no certificate from an
+authority, so on its first start the server makes a self-signed one (`cert.pem` and `key.pem`,
+kept in the compose file's `data` volume) and sends it to each game that connects. A game
+trusts the certificate it gets on its first connection to an address, keeps it in
+`known_servers.cfg` in the user data folder, and from then on accepts only that one, checking
+the name `tactical-racer-server` rather than the address (`ServerLink`). Players never see this
+unless the certificate changes: the game then refuses the server and offers Forget server. So
+keep the `data` volume: `docker compose down -v`, or setting the server up again elsewhere
+without copying `cert.pem` and `key.pem`, gives it a new certificate that every player must
+forget the old one for.
 
 ### Testing
 

@@ -15,6 +15,8 @@ var player_name: LineEdit
 var code: LineEdit
 var status: Label
 var connect_button: Button
+## Shown only when the server at the address is not the one known there (see ServerLink).
+var forget_button: Button
 
 var _title: Label
 var _code_field: Control
@@ -40,6 +42,10 @@ func _ready() -> void:
 	add_child(_code_field)
 	status = UiKit.paragraph("", &"Small")
 	add_child(status)
+	forget_button = UiKit.button("Forget server", _forget, 200)
+	forget_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	forget_button.visible = false
+	add_child(forget_button)
 	var actions := UiKit.hbox(12)
 	actions.add_child(UiKit.button("Back", func() -> void: back_requested.emit(), 150))
 	actions.add_child(UiKit.spacer())
@@ -60,6 +66,7 @@ func open(p_hosting: bool) -> void:
 	code.text = ""
 	set_busy(false)
 	status.text = ""
+	forget_button.visible = false
 
 
 ## True when everything needed to connect is filled in (a valid address, and a code to join).
@@ -69,12 +76,21 @@ func ready_to_connect() -> bool:
 
 func show_status(text: String) -> void:
 	status.text = text
+	forget_button.visible = false
 	set_busy(true)
 
 
-func show_error(text: String) -> void:
+## Shows why connecting failed; `can_forget` offers to forget the server (it changed).
+func show_error(text: String, can_forget := false) -> void:
 	status.text = text
+	forget_button.visible = can_forget
 	set_busy(false)
+
+
+func _forget() -> void:
+	ServerLink.forget_server(address.text)
+	forget_button.visible = false
+	status.text = tr("Forgotten. Connect again to trust the server as it is now.")
 
 
 func set_busy(busy: bool) -> void:

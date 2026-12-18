@@ -9,9 +9,10 @@ python3 -m unittest server/test_server.py
 $GODOT --headless --path . --script res://tests/online_test.gd
 
 PORT=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-python3 server/server.py --host 127.0.0.1 --port "$PORT" &
+DATA=$(mktemp -d)  # A fresh certificate for the test server.
+python3 server/server.py --host 127.0.0.1 --port "$PORT" --data "$DATA" &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null' EXIT
+trap 'kill $SERVER 2>/dev/null; rm -rf "$DATA"' EXIT
 sleep 1
 $GODOT --headless --path . --script res://tests/server_test.gd -- "127.0.0.1:$PORT"
 $GODOT --headless --path . --script res://tests/online_play_test.gd -- "127.0.0.1:$PORT"

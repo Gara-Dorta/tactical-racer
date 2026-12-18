@@ -15,7 +15,9 @@ game, Restart race, Back to setup and Quit game.
 Online games go through a small server that passes the game between the players (see
 [DEVELOPMENT.md](DEVELOPMENT.md#online-play) to run one). Everyone needs the same version of
 the game and the server's address, `IP:port`, which the game asks for the first time and then
-remembers (it can be changed in Settings).
+remembers (it can be changed in Settings). The connection is encrypted. If the game says the
+server is not the one it connected to before, it refuses it: if you know its owner set it up
+again, choose Forget server and connect again.
 
 - The host chooses Create online game and gets a four-letter room code to send to their friends.
   They set up the race as for a local game; each player who joins gets a car, and in the drivers

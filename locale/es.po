@@ -186,7 +186,11 @@ msgstr "Le anfitrione tiene otra versión del juego. Necesitan la misma."
 msgid "The host's circuit is not in your version of the game."
 msgstr "El circuito de le anfitrione no está en tu versión del juego."
 
-#: race/race.gd:380
+#: race/race.gd:381
+msgid "This is not the server you connected to before at this address, so the game did not trust it. If its owner set it up again, choose Forget server and connect again."
+msgstr "Este no es el servidor al que te conectaste antes en esta dirección, así que el juego no se fió de él. Si quien lo tiene lo volvió a montar, elige Olvidar servidor y conéctate otra vez."
+
+#: race/race.gd:382
 msgid "The connection to the server was lost."
 msgstr "Se perdió la conexión con el servidor."
 
@@ -342,7 +346,7 @@ msgstr "© 2026 Gara Dorta. El código está bajo la GNU GPL v3 y los recursos c
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr "Los créditos de la música y los efectos de sonido están junto al código fuente del juego:"
 
-#: ui/credits_screen.gd:36 ui/local_game_setup.gd:213 ui/online_connect.gd:44 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81
+#: ui/credits_screen.gd:36 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81
 msgid "Back"
 msgstr "Atrás"
 
@@ -734,43 +738,51 @@ msgstr "%s, %d vueltas."
 msgid "Click the map to look there; R follows the cars again"
 msgstr "Haz clic en el mapa para mirar allí; R vuelve a seguir a los coches"
 
-#: ui/online_connect.gd:29
+#: ui/online_connect.gd:31
 msgid "The server passes the game between the players. Ask whoever runs it for its address."
 msgstr "El servidor pasa la partida entre les pilotes. Pídele la dirección a quien lo tenga montado."
 
-#: ui/online_connect.gd:31 ui/settings_menu.gd:77
+#: ui/online_connect.gd:33 ui/settings_menu.gd:77
 msgid "Server address"
 msgstr "Dirección del servidor"
 
-#: ui/online_connect.gd:33
+#: ui/online_connect.gd:35
 msgid "Your name"
 msgstr "Tu nombre"
 
-#: ui/online_connect.gd:39
+#: ui/online_connect.gd:41
 msgid "Room code"
 msgstr "Código de sala"
 
-#: ui/online_connect.gd:55 ui/title_screen.gd:27
+#: ui/online_connect.gd:45
+msgid "Forget server"
+msgstr "Olvidar servidor"
+
+#: ui/online_connect.gd:61 ui/title_screen.gd:27
 msgid "Create online game"
 msgstr "Crear partida en línea"
 
-#: ui/online_connect.gd:55 ui/title_screen.gd:28
+#: ui/online_connect.gd:61 ui/title_screen.gd:28
 msgid "Join online game"
 msgstr "Unirse a partida en línea"
 
-#: ui/online_connect.gd:56
+#: ui/online_connect.gd:62
 msgid "Open room"
 msgstr "Abrir sala"
 
-#: ui/online_connect.gd:56
+#: ui/online_connect.gd:62
 msgid "Join"
 msgstr "Unirse"
 
-#: ui/online_connect.gd:89
+#: ui/online_connect.gd:93
+msgid "Forgotten. Connect again to trust the server as it is now."
+msgstr "Olvidado. Conéctate otra vez para fiarte del servidor tal como está ahora."
+
+#: ui/online_connect.gd:105
 msgid "Type the server's address as IP:port, for example 203.0.113.7:8765."
 msgstr "Escribe la dirección del servidor como IP:puerto, por ejemplo 203.0.113.7:8765."
 
-#: ui/online_connect.gd:92
+#: ui/online_connect.gd:108
 msgid "Type the room code the host gave you."
 msgstr "Escribe el código de sala que te dio le anfitrione."
 

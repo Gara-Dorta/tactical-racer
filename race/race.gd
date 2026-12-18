@@ -338,7 +338,7 @@ func _refresh_after_seats() -> void:
 func _on_online_ended(reason: String) -> void:
 	var text := online_reason(reason)
 	if setup_menu.visible and setup_menu.page == SetupMenu.Page.ONLINE_CONNECT:
-		setup_menu.online_connect.show_error(text)
+		setup_menu.online_connect.show_error(text, reason == "changed")
 		return
 	if session and not session is ClientSession:
 		# The host carries on: bots drive the other players' cars.
@@ -377,6 +377,8 @@ static func online_reason(reason: String) -> String:
 			return TranslationServer.translate("The host has a different version of the game. You both need the same one.")
 		"map":
 			return TranslationServer.translate("The host's circuit is not in your version of the game.")
+		"changed":
+			return TranslationServer.translate("This is not the server you connected to before at this address, so the game did not trust it. If its owner set it up again, choose Forget server and connect again.")
 	return TranslationServer.translate("The connection to the server was lost.")
 
 

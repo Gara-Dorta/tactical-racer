@@ -5,3 +5,5 @@ Instructions.md
 /screenshots/
 /build/
 __pycache__/
+/data/
+/server/data/

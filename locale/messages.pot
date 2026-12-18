@@ -185,7 +185,11 @@ msgstr ""
 msgid "The host's circuit is not in your version of the game."
 msgstr ""
 
-#: race/race.gd:380
+#: race/race.gd:381
+msgid "This is not the server you connected to before at this address, so the game did not trust it. If its owner set it up again, choose Forget server and connect again."
+msgstr ""
+
+#: race/race.gd:382
 msgid "The connection to the server was lost."
 msgstr ""
 
@@ -341,7 +345,7 @@ msgstr ""
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr ""
 
-#: ui/credits_screen.gd:36 ui/local_game_setup.gd:213 ui/online_connect.gd:44 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81
+#: ui/credits_screen.gd:36 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81
 msgid "Back"
 msgstr ""
 
@@ -733,43 +737,51 @@ msgstr ""
 msgid "Click the map to look there; R follows the cars again"
 msgstr ""
 
-#: ui/online_connect.gd:29
+#: ui/online_connect.gd:31
 msgid "The server passes the game between the players. Ask whoever runs it for its address."
 msgstr ""
 
-#: ui/online_connect.gd:31 ui/settings_menu.gd:77
+#: ui/online_connect.gd:33 ui/settings_menu.gd:77
 msgid "Server address"
 msgstr ""
 
-#: ui/online_connect.gd:33
+#: ui/online_connect.gd:35
 msgid "Your name"
 msgstr ""
 
-#: ui/online_connect.gd:39
+#: ui/online_connect.gd:41
 msgid "Room code"
 msgstr ""
 
-#: ui/online_connect.gd:55 ui/title_screen.gd:27
+#: ui/online_connect.gd:45
+msgid "Forget server"
+msgstr ""
+
+#: ui/online_connect.gd:61 ui/title_screen.gd:27
 msgid "Create online game"
 msgstr ""
 
-#: ui/online_connect.gd:55 ui/title_screen.gd:28
+#: ui/online_connect.gd:61 ui/title_screen.gd:28
 msgid "Join online game"
 msgstr ""
 
-#: ui/online_connect.gd:56
+#: ui/online_connect.gd:62
 msgid "Open room"
 msgstr ""
 
-#: ui/online_connect.gd:56
+#: ui/online_connect.gd:62
 msgid "Join"
 msgstr ""
 
-#: ui/online_connect.gd:89
+#: ui/online_connect.gd:93
+msgid "Forgotten. Connect again to trust the server as it is now."
+msgstr ""
+
+#: ui/online_connect.gd:105
 msgid "Type the server's address as IP:port, for example 203.0.113.7:8765."
 msgstr ""
 
-#: ui/online_connect.gd:92
+#: ui/online_connect.gd:108
 msgid "Type the room code the host gave you."
 msgstr ""
 

@@ -2,6 +2,8 @@
 #   docker compose up -d --build
 # then forward the port (TCP, 8765 unless you change it below) on the router to this machine.
 # Players enter the router's public IP and that port in the game.
+# The server's certificate is kept in the "data" volume: keep it, or players' games will not
+# recognise the server any more (they would have to choose Forget server).
 name: tactical-racer
 services:
   server:
@@ -10,6 +12,8 @@ services:
     restart: unless-stopped
     ports:
       - "8765:8765"
+    volumes:
+      - data:/data
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -19,3 +23,6 @@ services:
     logging:
       driver: json-file
       options: {max-size: "1m", max-file: "3"}
+
+volumes:
+  data:

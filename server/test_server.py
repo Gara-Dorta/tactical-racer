@@ -4,6 +4,8 @@ import asyncio
 import importlib.util
 import json
 import os
+import ssl
+import tempfile
 import unittest
 
 from websockets.asyncio.client import connect
@@ -17,20 +19,30 @@ _spec.loader.exec_module(server)
 
 class ServerTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        self.data = tempfile.TemporaryDirectory()
         ready = asyncio.get_running_loop().create_future()
-        self.task = asyncio.create_task(server.run("127.0.0.1", 0, ready))
+        self.task = asyncio.create_task(server.run("127.0.0.1", 0, self.data.name, ready))
         listening = await ready
-        self.url = "ws://127.0.0.1:%d" % listening.sockets[0].getsockname()[1]
+        self.url = "wss://127.0.0.1:%d" % listening.sockets[0].getsockname()[1]
+        # Trusts the server's own certificate, under its name, as the game does after first use.
+        self.tls = ssl.create_default_context(cafile=os.path.join(self.data.name, "cert.pem"))
         self.open = []
 
     async def asyncTearDown(self):
         for ws in self.open:
             await ws.close()
         self.task.cancel()
+        self.data.cleanup()
+
+    async def connect(self):
+        ws = await connect(self.url, ssl=self.tls, server_hostname=server.CERT_NAME)
+        self.open.append(ws)
+        return ws
 
     async def client(self, first):
-        ws = await connect(self.url)
-        self.open.append(ws)
+        ws = await self.connect()
+        cert = await self.recv(ws)
+        self.assertEqual(cert["op"], "cert")
         await ws.send(json.dumps(first))
         return ws, await self.recv(ws)
 
@@ -61,6 +73,14 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.recv(host), {"op": "peer_left", "peer": 3})
         await host.close()
         self.assertEqual(await self.recv(guest), {"op": "closed", "reason": "host_left"})
+
+    async def test_certificate(self):
+        ws = await self.connect()
+        cert = await self.recv(ws)
+        with open(os.path.join(self.data.name, "cert.pem"), encoding="ascii") as f:
+            self.assertEqual(cert, {"op": "cert", "pem": f.read()})
+        with self.assertRaises(ssl.SSLCertVerificationError):
+            await connect(self.url)  # Not a certificate any authority signed.
 
     async def test_wrong_code(self):
         _, reply = await self.client({"op": "join", "room": "ZZZZ"})

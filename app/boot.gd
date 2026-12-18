@@ -18,4 +18,6 @@ func _ready() -> void:
 	race.initial_config = RaceConfig.load_last()
 	race.remembers_setups = true
 	race.save_dir = SavedGame.DIR
+	# The online servers' certificates, trusted on first connection (see ServerLink).
+	ServerLink.known_servers_path = "user://known_servers.cfg"
 	add_child(race)
