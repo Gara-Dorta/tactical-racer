@@ -37,6 +37,7 @@ When run from the Godot flatpak, the saves and settings are in
 flatpak run org.godotengine.Godot --headless --path . --import   # once, after adding scripts
 flatpak run org.godotengine.Godot --headless --path . --script res://tests/run_tests.gd
 flatpak run org.godotengine.Godot --headless --path . --script res://tests/smoke_test.gd
+tools/test_online.sh                # online play: the relay and the game's online tests
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd [-- board car props]
 flatpak run org.godotengine.Godot --path . --script res://tools/screenshots.gd -- map:mirage_mesa board props
 flatpak run org.godotengine.Godot --path . --script res://tools/animation_showcase.gd [-- shots] [-- sound]
@@ -64,7 +65,7 @@ clear of the road. It draws a top view with a grid in map units, piece numbers a
 `screenshots/<map>_layout.svg`. After changing a piece, `--solve A B` recomputes straights A and
 B (two that do not run parallel) so the lap closes again, and saves the map.
 
-The screenshot tool renders fixed views (title screen, the three setup steps, board, bonus cards, a card being drawn, exit menu, orbit, car, one per prop) to
+The screenshot tool renders fixed views (title screen, the three setup steps, the online pages, board, bonus cards, a card being drawn, exit menu, orbit, car, one per prop) to
 `screenshots/`, with fixed dice so images compare between runs. It needs a display. `map:<name>`
 renders another map, with the map name as a prefix on the images.
 
@@ -74,6 +75,51 @@ reversing, the pit lane and pit crew, card play, draw and reshuffle, results). C
 replay; a caption on top names it and says what to watch for. Each starts from the same staged
 scene, fed straight to the presenter, so the rules never see it. `-- shots` plays them all and
 saves a picture of each to `screenshots/showcase_*.png`. It needs a display.
+
+## Online play
+
+The host's computer runs the race (`RaceSession`, the only one that rolls dice). It sends each
+joined player a snapshot of the race (`GameState.to_dict()` and the setup) when it starts, then
+every action it accepts, dice values included. Each joined player's `ClientSession` applies
+those actions to its copy, so it gets the same events and the presenter shows them as in a local
+race. A hash of the state comes with each action; a copy that differs asks for a fresh snapshot.
+A joined player's own actions go to the host, which checks the seat is theirs and it is their
+turn before submitting them. The messages are listed in `net/online_host.gd`.
+
+Messages travel through the relay, `server/relay/relay.py`: rooms with four-letter codes, the
+host as peer 1, the others 2, 3… It only forwards messages (the protocol is at the top of the
+file), stores nothing and logs no names or game data. It limits connections per address, rooms,
+message size and rate, and wrong room codes per minute.
+
+### Running the relay
+
+On the server, with Docker:
+
+```sh
+cd server/relay
+docker compose up -d --build      # starts it, and again after every reboot
+docker compose logs -f            # rooms opening and closing
+docker compose down               # stops it
+```
+
+It listens on TCP port 8765 (change the left side of `ports` in `compose.yaml` for another). On
+a home server, forward that port on the router to the server; players then enter the router's
+public IP and the port, e.g. `203.0.113.7:8765`. The connection is plain WebSocket (`ws://`),
+not encrypted: it carries room codes, driver names and moves, nothing private. Without Docker:
+`pip install websockets` and `python3 server/relay/relay.py --port 8765`.
+
+### Testing
+
+```sh
+tools/test_online.sh   # the relay's tests, then the game's online tests through a local relay
+```
+
+It runs `server/relay/test_relay.py` (the relay alone), `tests/online_test.gd` (a host and two
+clients without a network, checking every copy matches the host), `tests/relay_test.gd` (a race
+through a relay) and `tests/online_play_test.gd` (two race scenes in one process: menus, a turn
+played from the joined screen, leaving and rejoining). To try it by hand, run the relay and
+start the game twice: one creates a game, the other joins with the code. Use `127.0.0.1:8765`
+as the address on one computer.
 
 ## Building a distributable
 
@@ -117,11 +163,15 @@ More info > Run anyway.
   save/load) with its `PlayerState`s and the console's `Cheats`, `RaceConfig` (map, fuel, seats),
   `SavedGame` (the save slots) and `RaceSession` (the authority: applies
   actions, rolls the dice, logs actions, broadcasts events, tells seats when to act).
-- `players/`: seat controllers. `LocalHumanController` (mouse and keys) and `BotController`
+- `net/`: online play (see Online play below). `RelayLink` (the connection to the relay),
+  `OnlineHost` and `OnlineClient` (the messages, either side), `OnlineGame` (the node the race
+  scene and menus use). `game/ClientSession` is a joined player's copy of the host's race.
+- `server/relay/`: the relay server (Python), with its Docker files. Not part of the game.
+- `players/`: seat controllers. `LocalHumanController` (mouse and keys), `RemoteSeatController`
+  (a seat played at another computer online) and `BotController`
   (weighs squares gained against petrol left and, with a pit lane, skids; plays its
   best card whenever it can; pits by choice near the entry once its tyres are 60% worn (three skids, two on a short circuit); waits for the screen
-  to catch up before acting); online peers will subclass `PlayerController` and submit the same
-  actions.
+  to catch up before acting).
 - `race/`: the race scene. `race.gd` composes everything, `RacePresenter` plays events back as
   animations, `LocalInput` turns mouse and keys into actions for the local player, `ConsoleCommands` turns
   console lines into cheats (the console itself is `ui/DevConsole`).

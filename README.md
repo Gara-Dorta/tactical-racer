@@ -1,7 +1,8 @@
 # <img src="icon.svg" width="56" align="center" alt="Tactical Racer icon"> Tactical Racer
 
 A turn-based, board-game style racing game in 3D. Roll the dice, pick a square, and make your petrol
-last: up to 8 drivers, human or bot, race on a circuit laid out like a board game.
+last: up to 8 drivers, human or bot, race on a circuit laid out like a board game, at one
+computer or online with friends.
 
 Made by Gara Dorta. Based on Gustavo Dorta Dorta's racing board game.
 

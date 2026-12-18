@@ -7,9 +7,25 @@ adapts them (lanes, a shared bonus card deck), so where they differ this page de
 
 The game opens on a title screen. Create local game sets a race up in three steps: the circuit
 (shown in full beside the menu), the drivers (name, colour, human or bot), then laps and
-starting petrol. It remembers the last setup. Create online game, Join online game and Create
-new circuit are greyed out for now. Esc or the Menu button pauses with Resume, Save game,
-Restart race, Back to setup and Quit game.
+starting petrol. It remembers the last setup. Esc or the Menu button pauses with Resume, Save
+game, Restart race, Back to setup and Quit game.
+
+## Playing online
+
+Online games go through a relay, a small server that passes the game between the players (see
+[DEVELOPMENT.md](DEVELOPMENT.md#online-play) to run one). Everyone needs the same version of
+the game and the relay's address, `IP:port`, which the game asks for the first time and then
+remembers (it can be changed in Settings).
+
+- The host chooses Create online game and gets a four-letter room code to send to their friends.
+  They set up the race as for a local game; each player who joins gets a car, and in the drivers
+  step any car can be given to a player in the room, a human at the host's computer or a bot.
+- The others choose Join online game, type the code and wait for the host to start the race.
+  On your turn you play as in a local game; the rest of the time you watch the others.
+- Only the host can restart or save the race, and use the cheat console (all but forced dice,
+  which the others would not see). A saved online race loads as a local one.
+- A player who leaves mid-race hands their car to a bot; joining again with the code gives it
+  back. If the host leaves, the game ends for everyone.
 
 ## Saving
 
@@ -105,7 +121,7 @@ Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player i
 
 ## Settings
 
-Settings on the title screen has the language (the first time, it follows the system language), the display mode (windowed, borderless or exclusive
+Settings on the title screen has the relay address for online games, the language (the first time, it follows the system language), the display mode (windowed, borderless or exclusive
 fullscreen), the window resolution, the music style (synthwave, funk, jazz, rock or chiptune) and
 the overall, music and effects volumes. Each style has a tune for the menus and a playlist that
 plays through races, one song after another; the next race carries on with the next song. The
