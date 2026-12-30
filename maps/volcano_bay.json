@@ -2,8 +2,8 @@
  "name": "Volcano Bay",
  "theme": "volcanic",
  "start": {"x": 0, "z": 0, "heading": 95},
- "card_piles": {"x": -4.1, "z": 1.9, "rot": -75},
- "pit": {"from": 75, "spaces": "EPPPPX", "side": "left"},
+ "card_piles": {"x": -4.0, "z": 1.8, "rot": -70},
+ "pit": {"from": 75, "spaces": "EPPPPXX", "side": "left"},
  "pieces": [
   {"curve": 160, "radius": 0.94, "spaces": "RB", "lanes": "21"},
   {"straight": 2.51, "spaces": "YYR", "lanes": "221"},

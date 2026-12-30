@@ -5,7 +5,7 @@
  "laps": 3,
  "start": {"x": 0, "z": 0, "heading": -90},
  "card_piles": {"x": 3.8, "z": -3.8, "rot": 0},
- "pit": {"from": 46, "spaces": "EPPPPX", "side": "right"},
+ "pit": {"from": 45, "spaces": "EEPPPPXX", "side": "right"},
  "pieces": [
   {"straight": 0.9, "spaces": "R", "lanes": "2"},
   {"curve": 25, "radius": 2.41, "spaces": "Y", "lanes": "2"},
@@ -36,7 +36,7 @@
  ],
  "props": [
   {"type": "grandstand", "x": 4.5, "z": 2.0, "length": 5, "rot": -90},
-  {"type": "camel_marshal", "x": 3.4, "z": -1.3, "rot": -90},
+  {"type": "camel_marshal", "x": 3.9, "z": -1.3, "rot": -90},
   {"type": "giant_dice", "x": -9.9, "z": 0.0, "rot": -15},
   {"type": "garage", "x": -3.6, "z": 9.4, "length": 3, "rot": 180},
   {"type": "fuel_can", "x": -1.0, "z": 8.8, "rot": 20},
