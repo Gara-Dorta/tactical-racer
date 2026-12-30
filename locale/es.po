@@ -894,7 +894,11 @@ msgstr "¿Borrar la carrera guardada en la ranura %d? No se puede deshacer."
 msgid "Slot %d: empty"
 msgstr "Ranura %d: vacía"
 
-#: ui/save_slots.gd:202
+#: ui/save_slots.gd:200
+msgid "Slot %d: saved by another version of the game"
+msgstr "Ranura %d: guardada con otra versión del juego"
+
+#: ui/save_slots.gd:204
 msgid "Slot %d: %s, lap %d of %d, %s"
 msgstr "Ranura %d: %s, vuelta %d de %d, %s"
 

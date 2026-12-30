@@ -893,7 +893,11 @@ msgstr ""
 msgid "Slot %d: empty"
 msgstr ""
 
-#: ui/save_slots.gd:202
+#: ui/save_slots.gd:200
+msgid "Slot %d: saved by another version of the game"
+msgstr ""
+
+#: ui/save_slots.gd:204
 msgid "Slot %d: %s, lap %d of %d, %s"
 msgstr ""
 

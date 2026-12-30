@@ -410,13 +410,23 @@ func _test_save_load(race: Race) -> void:
 	check(int(file_data.get("version", 0)) == SavedGame.VERSION
 		and file_data.get("game_version") == SavedGame.game_version() and SavedGame.game_version() != "",
 		"a save records its format and the game's version")
-	var newer_path := race.save_dir.path_join("newer_save.json")
-	file_data["version"] = SavedGame.VERSION + 1
-	var newer := FileAccess.open(newer_path, FileAccess.WRITE)
-	newer.store_string(JSON.stringify(file_data))
-	newer.close()
-	check(SavedGame.read(newer_path).is_empty(), "a save from a newer format is refused")
-	DirAccess.remove_absolute(newer_path)
+	# Saves in another format, in the first slot: listed, to delete but not to load.
+	var other_path := SavedGame.slot_path(race.save_dir, 0)
+	for version in [SavedGame.VERSION - 1, SavedGame.VERSION + 1]:
+		file_data["version"] = version
+		var other := FileAccess.open(other_path, FileAccess.WRITE)
+		other.store_string(JSON.stringify(file_data))
+		other.close()
+		check(SavedGame.read(other_path).is_empty(), "a save in format %d is refused" % version)
+		slots.refresh()
+		slots.select(0)
+		check(slots.buttons[0].text.contains("another version") and slots.load_button.disabled
+			and not slots.delete_button.disabled, "its slot says so, and it can only be deleted")
+	SavedGame.delete(other_path)
+	slots.refresh()
+	slots.select(2)
+	check(not slots.load_button.disabled, "a save in this format can be loaded")
+	slots.select(-1)
 	check(race.presenter.cars.size() == 3 and race.exit_menu.enabled, "with its cars on the board")
 	for i in 3:
 		var p := loaded.state.players[i]

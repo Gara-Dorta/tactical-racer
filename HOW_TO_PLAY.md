@@ -38,7 +38,8 @@ to setup or Quit game on a race that changed since it was last saved offers to s
 so does closing the window. Saves and settings are kept in
 `~/.local/share/godot/app_userdata/Tactical Racer/` on Linux and
 `%APPDATA%\Godot\app_userdata\Tactical Racer\` on Windows. The game version is shown under the
-title screen menu.
+title screen menu. A save from a version with other rules or circuits cannot be loaded, only deleted
+or saved over; its slot says so.
 
 ## The board
 

@@ -184,7 +184,7 @@ func _update_actions() -> void:
 		save_button.disabled = selected < 0
 		return
 	var has_save := selected >= 0 and SavedGame.exists(SavedGame.slot_path(dir, selected))
-	load_button.disabled = not has_save
+	load_button.disabled = not has_save or not SavedGame.is_current(SavedGame.slot_path(dir, selected))
 	delete_button.disabled = not has_save
 
 
@@ -196,6 +196,8 @@ func refresh() -> void:
 		var info := SavedGame.summary(path)
 		if info.is_empty():
 			b.text = tr("Slot %d: empty") % (slot + 1)
+		elif not SavedGame.is_current(path):
+			b.text = tr("Slot %d: saved by another version of the game") % (slot + 1)
 		else:
 			var when := Time.get_datetime_string_from_unix_time(
 				int(info.get("saved_at", 0)) + _utc_offset_seconds(), true).substr(0, 16)

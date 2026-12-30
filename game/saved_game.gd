@@ -6,9 +6,11 @@ extends RefCounted
 ## Where the game keeps its slots (app/boot.gd); tools and tests use their own folder or none.
 const DIR := "user://"
 const SLOTS := 4
-## The save file format. Raise it when a change would stop older builds reading new saves;
-## a save from a newer format than this build knows is refused (see read).
-const VERSION := 1
+## The save file format: a save in any other is refused (see read). Raise it when a race saved
+## before a change could not carry on properly after it, or the other way round: new rules or
+## saved fields, or a circuit whose spaces move (a save holds distances, not the circuit).
+## 2: roll-offs, the finishing round, lapped cars, and Volcano Bay and Mirage Mesa redrawn.
+const VERSION := 2
 
 
 ## The file of slot `slot` (0 to SLOTS - 1) in folder `dir`; "" when `dir` is "" (no saving).
@@ -18,6 +20,11 @@ static func slot_path(dir: String, slot: int) -> String:
 
 static func exists(path: String) -> bool:
 	return not path.is_empty() and FileAccess.file_exists(path)
+
+
+## Whether the save at `path` is in this build's format, so that it may be loaded.
+static func is_current(path: String) -> bool:
+	return int(_load(path).get("version", 0)) == VERSION
 
 
 ## Deletes the save at `path`, if there is one.
@@ -61,7 +68,7 @@ static func write(path: String, session: RaceSession) -> bool:
 
 
 ## Reads a save: {"config": RaceConfig, "state": Dictionary for GameState.from_dict}, or {}
-## when there is none or it cannot be read.
+## when there is none, it is in another format or it cannot be read.
 static func read(path: String) -> Dictionary:
 	if not exists(path):
 		return {}
@@ -69,8 +76,8 @@ static func read(path: String) -> Dictionary:
 	if not data.has("state") or not data.has("seats"):
 		push_warning("SavedGame: %s is not a saved game" % path)
 		return {}
-	if int(data.get("version", 0)) > VERSION:
-		push_warning("SavedGame: %s was saved by a newer version of the game (%s)"
+	if int(data.get("version", 0)) != VERSION:
+		push_warning("SavedGame: %s is in the save format of another version of the game (%s)"
 			% [path, data.get("game_version", "?")])
 		return {}
 	var config := RaceConfig.from_dict(data)

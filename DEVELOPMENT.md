@@ -19,8 +19,8 @@ When run from the Godot flatpak, the saves and settings are in
 
 - Saves: the slots are `saved_game_1.json` to `saved_game_4.json` in the user data folder, and
   the settings `settings.cfg`. Each save records its format (`version`, `SavedGame.VERSION`) and
-  the game version that wrote it (`game_version`); a save in a newer format than the game knows
-  is refused. The game version is `application/config/version` in `project.godot`, shown under the title screen menu.
+  the game version that wrote it (`game_version`); a save in any other format, older or newer,
+  is refused, so raise `VERSION` when rules, saved fields or a circuit's spaces change. The game version is `application/config/version` in `project.godot`, shown under the title screen menu.
 - Pit lane: a circuit has one when its map has a `pit` entry (see `maps/*.json` under Layout).
 - Short circuits: `"short": true` in a map scales its races down: `Track.SHORT_RULES` instead of
   `Track.FULL_RULES` sets the petrol choices, the top starting power and the skids that owe a
