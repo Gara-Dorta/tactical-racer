@@ -317,9 +317,14 @@ func _show(event: Dictionary) -> void:
 		"player_finished":
 			var done: int = event["player"]
 			board.audience_cheer(1.35, 2.5)
-			await _say(tr("%s finishes in place %d!") % [session.driver_name(done), event["place"]], 0.9)
+			var text := tr("%s finishes a lap or more down") % session.driver_name(done) if event.has("lapped") \
+				else tr("%s finishes in place %d!") % [session.driver_name(done), event["place"]]
+			await _say(text, 0.9)
 			_verge[done] = -1
 			_place_at_rest(done)
+		"player_lapped":
+			await _say(tr("%s is lapped and finishes the next time over the line")
+				% session.driver_name(event["player"]), 1.2)
 		"deck_reshuffled":
 			hud.set_message(tr("The deck is empty: shuffling the discard pile"))
 			await board.card_piles.animate_reshuffle(event["count"])
@@ -344,7 +349,8 @@ func _show(event: Dictionary) -> void:
 			var spaces := board.track.size()
 			if floori(float(event["to"]) / spaces) > floori(float(event["from"]) / spaces):
 				board.audience_cheer()
-				_lap_sound(event["to"])
+				if not session.state.players[event["player"]].finished:
+					_lap_sound(event["to"])
 			Audio.play(&"engine_short" if absi(event["to"] - event["from"]) <= 2 else &"engine_rev")
 			await _animate_move(event["player"], event["from"], event["to"], event["costs"], event.get("pit", []))
 		"player_stranded":
@@ -366,8 +372,10 @@ func show_results(winner: int, order: Array) -> void:
 	var state := session.state
 	var rows: Array[Dictionary] = []
 	for p: int in order:
-		rows.append({"color": state.players[p].color, "name": session.driver_name(p),
-			"status": tr("finished") if state.players[p].finished else tr("out of petrol")})
+		var status := tr("out of petrol")
+		if state.players[p].finished:
+			status = tr("lapped") if state.is_lapped(p) else tr("finished")
+		rows.append({"color": state.players[p].color, "name": session.driver_name(p), "status": status})
 	hud.show_game_over(tr("Nobody made it home. Everyone is out of petrol!") if winner < 0
 		else tr("%s wins the %s!") % [session.driver_name(winner), tr(session.track.name)], rows)
 

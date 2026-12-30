@@ -146,6 +146,8 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 			status = tr("in the pits") + " · " + status
 		elif state.pit_owed(i):
 			status = tr("tyres worn") + " · " + status
+		if state.is_lapped(i) and not other.stranded:
+			status = tr("lapped") + " · " + status
 		if not other.finished and not other.stranded and other.skids > 0:
 			status += " · " + (tr("skids: %d/%d") % [other.skids, state.track.skids_per_pit()] if state.track.has_pit()
 				else tr("skids: %d") % other.skids)

@@ -80,3 +80,4 @@ static func _unstrand(state: GameState, player: int) -> void:
 	if p.stranded and state.can_go_on(player):
 		p.stranded = false
 		state.retirees.erase(player)
+		state._update_places()

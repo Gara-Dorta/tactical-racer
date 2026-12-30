@@ -43,7 +43,9 @@ extends RefCounted
 ##   {"type": "rolled_off", "player": p, "rolls": [{"player", "values": [1..6, ...]}, ...]}
 ##       (everyone has rolled: p goes first, and the rolls are in the order they go; a car has as
 ##       many values as times it rolled, and moves the last one)
-##   {"type": "player_finished", "player": p, "place": 1..}
+##   {"type": "player_finished", "player": p, "place": 1..}   (with "lapped": true for a lapped car.
+##       The place can still change: see Finishing)
+##   {"type": "player_lapped", "player": p}   (the first car has finished with p a lap or more down)
 ##   {"type": "player_stranded", "player": p}  (retired: cannot afford the next space)
 ##   {"type": "race_over", "winner": p, "results": [players, first place first]}
 ##       winner -1: nobody finished.
@@ -64,7 +66,7 @@ extends RefCounted
 ## Space capacity: each space holds as many cars as it has lanes (1 to 3); the 2- and 3-lane
 ## spaces are the overtaking spaces. A full space can neither be entered nor passed, so a move
 ## stops before it; with no move left the turn passes. Cars off track, finished or out of petrol
-## do not count.
+## do not count. This holds past the finish line too, so traffic can keep a car from finishing.
 ##
 ## A move is made of parts: the dice, plus the driver's power on the first turn of a lap from
 ## lap 2 (added automatically), plus a bonus card. The dice and power pay the running maximum
@@ -78,6 +80,12 @@ extends RefCounted
 ## (new tyres: skids back to 0), then drives out. Pit spaces cost nothing and block nobody; a car
 ## in the pit lane ranks behind a car that has reached the space before the entry, and crosses
 ## the finish line only when it is out.
+##
+## Finishing: in the round in which the first car finishes, the cars still to move have their turn,
+## and those that finish too are placed by how far they got, so one of them can still win. In later
+## rounds cars are placed in the order they cross the line. A car that would still have to cross the
+## line twice when the first one finishes is lapped: it finishes the next time it crosses the line
+## (finish_line()), behind every car that was not lapped.
 ##
 ## Bonus cards: every third six a player rolls gives them the top card of the deck. Spins:
 ## every third 1, after moving, the car goes back by the top card of the spin deck. Both decks
@@ -148,7 +156,9 @@ var draw_pile: Array[int] = []
 var discard_pile: Array[int] = []
 var spin_pile: Array[int] = []
 var spin_discard: Array[int] = []
-## Players who finished, in order, and who retired, in order.
+## The round in which the first car finished, 0 before.
+var final_round: int = 0
+## Players who finished, best placed first, and who retired, in order.
 var finishers: Array[int] = []
 var retirees: Array[int] = []
 ## Counts arrivals, for PlayerState.arrived.
@@ -183,6 +193,7 @@ func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_see
 	roll_off.clear()
 	roll_off_waiting.clear()
 	turn_lap = 1
+	final_round = 0
 	finishers.clear()
 	retirees.clear()
 	_arrivals = 0
@@ -245,6 +256,17 @@ func grid_back() -> int:
 ## Squares to cover from the start line to finish.
 func race_length() -> int:
 	return track.size() * laps
+
+
+## The progress at which `player` finishes: the race length, or less for a lapped car.
+func finish_line(player: int) -> int:
+	var at := players[player].finish_at
+	return at if at > 0 else race_length()
+
+
+## True when `player` was a lap or more down when the first car finished.
+func is_lapped(player: int) -> bool:
+	return finish_line(player) < race_length()
 
 
 @warning_ignore("integer_division")
@@ -333,13 +355,18 @@ func can_select_pit() -> bool:
 ## when the very next square is past the finish line, which a move with a card cannot cross.
 func can_play_card() -> bool:
 	var p := current_player()
-	return can_choose() and not p.cards.is_empty() and not p.off_track \
-		and (p.progress + 1 < race_length() or on_pit(current, p.progress + 1))
+	return can_choose() and not p.cards.is_empty() and not p.off_track and _card_has_room()
+
+
+## False when the current player's very next square is past their finish line.
+func _card_has_room() -> bool:
+	var next := current_player().progress + 1
+	return next < finish_line(current) or on_pit(current, next)
 
 
 ## True when the current move has a card and would otherwise reach the finish line.
 func card_stops_at_line() -> bool:
-	return phase == Phase.MOVE and card_bonus > 0 and current_player().progress + roll >= race_length()
+	return phase == Phase.MOVE and card_bonus > 0 and current_player().progress + roll >= finish_line(current)
 
 
 ## Progress where `player`'s pit lane begins: the visit they are on, or the next entry ahead.
@@ -480,11 +507,8 @@ func move_options() -> Array[Dictionary]:
 		if walk["pit"][s - 1]:
 			if not p.pit_served and at > box:
 				break  # no driving past your own pit box
-		elif at >= race_length():
-			if card_bonus > 0:
-				break  # a card cannot take a car over the finish line
-		elif is_full(at, current):
-			break
+		elif is_full(at, current) or (card_bonus > 0 and at >= finish_line(current)):
+			break  # a card cannot take a car over the finish line
 		var costs := _costs_within(walk, s)
 		var pit: Array[bool] = []
 		pit.assign(walk["pit"].slice(0, s))
@@ -845,19 +869,59 @@ func _clear_turn() -> void:
 	spin_due = false
 
 
-## Marks `player` finished if they have covered the race length. Ends the race when nobody is
-## left racing. Returns true when they finished.
+## Marks `player` finished if they have reached their finish line, and places them. The first to
+## finish settles who is lapped. Ends the race when nobody is left racing. Returns true when they finished.
 func _check_finish(player: int, events: Array[Dictionary]) -> bool:
 	var p := players[player]
-	if p.finished or p.in_pit or p.progress < race_length():
+	if p.finished or p.in_pit or p.progress < finish_line(player):
 		return false
 	p.finished = true
 	p.off_track = false
-	finishers.append(player)
-	p.place = finishers.size()
-	events.append({"type": "player_finished", "player": player, "place": p.place})
+	var first := finishers.is_empty()
+	if first:
+		final_round = round_number
+	var at := 0
+	while at < finishers.size() and not _finishes_ahead(player, finishers[at]):
+		at += 1
+	finishers.insert(at, player)
+	_update_places()
+	var event := {"type": "player_finished", "player": player, "place": p.place}
+	if is_lapped(player):
+		event["lapped"] = true
+	events.append(event)
+	if first:
+		_mark_lapped(events)
 	_end_if_nobody_racing(events)
 	return true
+
+
+## True when `player`, finishing now, is placed ahead of `other`, who already has: with more laps
+## done, or further on in the round in which the first car finished.
+func _finishes_ahead(player: int, other: int) -> bool:
+	if finish_line(player) != finish_line(other):
+		return finish_line(player) > finish_line(other)
+	return round_number == final_round and players[player].progress > players[other].progress
+
+
+## The first car has finished: those still a lap or more down finish the next time they cross
+## the line.
+func _mark_lapped(events: Array[Dictionary]) -> void:
+	for i in players.size():
+		var p := players[i]
+		if p.finished:
+			continue
+		var next_line := (floori(float(p.progress) / track.size()) + 1) * track.size()
+		p.finish_at = clampi(next_line, track.size(), race_length())  # the start is no finish
+		if is_lapped(i) and p.is_racing():
+			events.append({"type": "player_lapped", "player": i})
+
+
+## Places the cars that have finished. A lapped one is behind the cars still racing that were not
+## lapped, so its place can change until the race is over.
+func _update_places() -> void:
+	var order_now := standings()
+	for i in finishers:
+		players[i].place = order_now.find(i) + 1
 
 
 ## Ends the race when every car has finished or retired.
@@ -871,11 +935,17 @@ func _end_if_nobody_racing(events: Array[Dictionary]) -> bool:
 	return true
 
 
-## The order now: finishers first to last, then the cars still racing, leader first, then
-## retirees, the last to retire first. Once the race is over these are the results.
+## The order now: finishers first to last, then the cars still racing, leader first; the lapped
+## cars after the others, in the same way; then retirees, the last to retire first. Once the race
+## is over these are the results.
 func standings() -> Array[int]:
-	var out := finishers.duplicate()
-	out.append_array(ranking())
+	var going := finishers.duplicate()
+	going.append_array(ranking())
+	var out := going.duplicate()
+	out.sort_custom(func(a: int, b: int) -> bool:
+		if finish_line(a) != finish_line(b):
+			return finish_line(a) > finish_line(b)
+		return going.find(a) < going.find(b))
 	for i in range(retirees.size() - 1, -1, -1):
 		out.append(retirees[i])
 	return out
@@ -911,6 +981,7 @@ func _advance_to_next_player(events: Array[Dictionary]) -> void:
 		if not p.off_track and not can_go_on(current):
 			p.stranded = true
 			retirees.append(current)
+			_update_places()
 			events.append({"type": "player_stranded", "player": current})
 			if _end_if_nobody_racing(events):
 				return
@@ -933,6 +1004,8 @@ func _back_on_track(events: Array[Dictionary]) -> void:
 	power_bonus = int(p.held.get("power", 0))
 	card_bonus = int(p.held.get("card", 0))
 	p.held = {}
+	if not _card_has_room():
+		card_bonus = 0  # lapped since, right before its finish line: only the dice can cross it
 	phase = Phase.MOVE
 	events.append({"type": "back_on_track", "player": current, "value": roll, "dice": dice})
 	_check_blocked(events)
@@ -941,7 +1014,7 @@ func _back_on_track(events: Array[Dictionary]) -> void:
 ## Top-level fields saved as they are, under their own names: ints and bools, and int arrays.
 const _SAVED := ["current", "turn_index", "laps", "dice", "power_bonus", "card_bonus",
 	"selected_card", "spin_due", "turn_lap", "order", "roll_off", "roll_off_waiting", "draw_pile",
-	"discard_pile", "spin_pile", "spin_discard", "finishers", "retirees"]
+	"discard_pile", "spin_pile", "spin_discard", "final_round", "finishers", "retirees"]
 
 
 ## The whole state as plain data (JSON-safe), for saving or sending to another machine.

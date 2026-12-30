@@ -64,8 +64,20 @@ a skid. A car moves only as far as its petrol pays for and retires when it canno
 square. From lap 2, on the first turn of each lap, a driver's starting power is added to the
 roll automatically; lap 1 has no power, and is a little longer as it starts behind the line. Every third 1 rolled spins the car back by a card from a spin deck (eight
 3s, seven 2s, seven 1s, three 0s; it lies on the board beside the bonus cards). After every six a check die is rolled: on a 1 the car goes off
-track, misses the turn and moves the six on its next one. The race runs until every car has
-finished or retired.
+track, misses the turn and moves the six on its next one.
+
+## Finishing
+
+The first car over the finish line has not won yet: the cars still to move in that round have their
+turn, and those that cross the line too are placed by how far they got (level, the first there is
+ahead). So go as far as you can; the squares after the line cost petrol as usual, and a full space
+there stops you as anywhere else, even right after the line, where it keeps you from finishing. From the next
+round on cars are placed in the order they cross the line, however far they go. A car that goes off
+track in that round moves in the next one, too late to win.
+
+A car that would still have to cross the line twice when the first one finishes is lapped. It races
+on, but finishes the next time it crosses the line, behind every car that was not lapped. The race
+runs until every car has finished or run out of petrol.
 
 Cliffside Circuit and Mirage Mesa are short circuits, marked "(short)" when you pick one. A race
 there is scaled down to match: 135 cl of petrol by default (150 easy, 115 hard), starting power

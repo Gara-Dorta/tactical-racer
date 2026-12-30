@@ -3,7 +3,7 @@ extends RefCounted
 ## One driver in a GameState.
 
 ## Saved as they are (ints and bools); the other fields are converted by hand in to_dict().
-const PLAIN := ["power", "progress", "fuel", "stranded", "finished", "place", "sixes", "ones",
+const PLAIN := ["power", "progress", "fuel", "stranded", "finished", "place", "finish_at", "sixes", "ones",
 	"skids", "off_track", "arrived", "precedence", "caught_up", "next_roll", "next_card", "last_turn_lap", "pit_box", "in_pit", "pit_start",
 	"pit_served", "pit_wanted"]
 
@@ -19,9 +19,11 @@ var progress: int = 0
 var fuel: int = 0
 ## Out of petrol: cannot afford the next square, so out of the race.
 var stranded: bool = false
-## Crossed the line after the last lap; place 1 won.
+## Crossed the line after the last lap (or lapped, the next time); place 1 won, once the race is over.
 var finished: bool = false
 var place: int = 0
+## The progress at which they finish, set when the first car does; 0 is the race length.
+var finish_at: int = 0
 ## Sixes and ones rolled so far, skids made, and the bonus cards held (their values).
 var sixes: int = 0
 var ones: int = 0

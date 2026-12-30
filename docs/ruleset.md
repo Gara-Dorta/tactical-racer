@@ -264,6 +264,14 @@ The video game follows this reference with these changes:
   in the pits goes behind without a roll (§8), and a car that spins back level goes behind too.
 - **Race-power cards** must be spent before the last move: a move with a card cannot cross the
   finish line at the end of the race, so it stops on the space before it at most.
+- **Finishing round.** When the first car finishes, the cars still to move in that round have their
+  turn, and the cars that finish in it are placed by distance, so the furthest one wins (level, the
+  first there). In later rounds cars are placed in the order they cross the line (§1). The spaces
+  after the line cost fuel as usual, and full ones block as usual, so traffic right
+  after the line can keep a car from finishing. A car that goes off track in that round moves in the next one.
+- **Lapped cars.** A car that would still have to cross the finish line twice when the first car
+  finishes ends its race the next time it crosses it, ranked behind every car that was not lapped
+  (more laps done first, then as above) and ahead of those that retired.
 - **Up to 8 players.**
 - **Power** is added to the roll automatically on the first turn of each lap from lap 2 (no
   choice); the extra spaces pay the normal fuel cost.

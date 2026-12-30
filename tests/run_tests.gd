@@ -16,6 +16,8 @@ func _initialize() -> void:
 	_test_illegal_actions()
 	_test_fuel_limits_moves()
 	_test_finish()
+	_test_finishing_round()
+	_test_lapped_cars()
 	_test_laps_override()
 	_test_stranded()
 	_test_save_and_load()
@@ -246,6 +248,116 @@ func _test_finish() -> void:
 	check(g.phase == GameState.Phase.OVER and g.players[1].place == 2, "the race ends when the last car finishes")
 	check(events.back() == {"type": "race_over", "winner": 0, "results": [0, 1]}, "race_over gives the results")
 	check(_roll(g, 1).is_empty(), "nothing is accepted after the race")
+
+
+## A race on 10 squares a lap, the cars on these squares of it and to move in that order.
+func _finish_game(squares: Array, laps := 1, colors := "YYYYYYYYYY") -> GameState:
+	var g := _game(_ring(colors, "3333333333", laps), 100, squares.size())
+	for i in squares.size():
+		g.players[i].progress = squares[i]
+	_give_turn(g, 0)
+	g.order.assign(range(squares.size()))
+	return g
+
+
+func _test_finishing_round() -> void:
+	var g := _finish_game([8, 7, 6, 5], 1, "YBYYYYYYYR")
+	_roll(g, 4)
+	_move(g, 4)  # squares 9 R, 0 Y, 1 B, 2 Y: 1 + 1 + 2 + 2
+	check(g.players[0].fuel == 94, "the squares after the finish line cost petrol")
+	check(g.phase != GameState.Phase.OVER and g.winner == 0, "the first over the line leads")
+	_roll(g, 5)
+	_move(g, 5)
+	check(g.finishers == [0, 1], "level with it is behind it")
+	_roll(g, 6)
+	var events := _move(g, 6)
+	check(g.finishers == [0, 1, 2], "level again")
+	check(events.has({"type": "player_finished", "player": 2, "place": 3}), "in third place")
+	g.players[3].progress = 8
+	_roll(g, 5)
+	events = _move(g, 5)
+	check(g.winner == 3 and g.players[3].place == 1 and g.players[0].place == 2, "further on in that round wins")
+	check(events.back()["results"] == [3, 0, 1, 2], "and the others move down a place")
+	# Full spaces past the line block as anywhere, also the first one.
+	var traffic := _game(_ring("YYYYYYYYYY", "1111111111", 3), 100, 2)
+	traffic.players[0].progress = 28
+	traffic.players[1].progress = 13
+	_give_turn(traffic, 0)
+	_roll(traffic, 6)
+	check(traffic.legal_steps() == [1, 2, 3, 4], "a full space past the finish line stops a car before it")
+	traffic.players[1].progress = 10
+	check(traffic.legal_steps() == [1], "right after the line it keeps the car from finishing")
+	_move(traffic, 1)
+	_give_turn(traffic, 0)
+	check(_of_type(_roll(traffic, 6), "player_blocked").size() == 1 and not traffic.players[0].finished,
+		"which loses the turn when it is right before the line")
+	# In the next round it is too late, also for a car that went off track in this one.
+	var late := _finish_game([9, 8, 7])
+	_roll(late, 1)
+	_move(late, 1)
+	_roll(late, 2)
+	_move(late, 2)
+	_roll(late, 6, 1)
+	check(late.phase == GameState.Phase.MOVE and late.round_number == late.final_round + 1, "a car off track moves its six a round later")
+	var loaded := GameState.from_dict(late.track, JSON.parse_string(JSON.stringify(late.to_dict())))
+	check(loaded.to_dict() == late.to_dict(), "the finishing round is saved")
+	_move(late, 6)
+	check(late.phase == GameState.Phase.OVER and late.finishers == [0, 1, 2], "the furthest car, but a round late: last")
+
+
+func _test_lapped_cars() -> void:
+	# Three laps of 10: the first car finishes with one on its last lap, two a lap down, one two down.
+	var g := _finish_game([29, 21, 17, 18, 8], 3)
+	_roll(g, 1)
+	var events := _move(g, 1)
+	check(_of_type(events, "player_lapped").map(func(e: Dictionary) -> int: return e["player"]) == [2, 3, 4],
+		"cars with the line to cross twice are lapped")
+	check(not g.is_lapped(1) and g.finish_line(2) == 20 and g.finish_line(4) == 10, "they finish the next time over the line")
+	_roll(g, 1)
+	_move(g, 1)
+	g.players[2].cards.assign([7])
+	g.apply_action({"type": "select_card", "player": 2, "card": 0})
+	_roll(g, 1)
+	check(g.legal_steps() == [1, 2], "a card does not take a lapped car over its line either")
+	_move(g, 2)
+	_roll(g, 1)
+	_move(g, 1)
+	_roll(g, 3)
+	events = _move(g, 3)
+	check(_of_type(events, "player_finished") == [{"type": "player_finished", "player": 4, "place": 5, "lapped": true}],
+		"a lapped car over the line is behind those still racing")
+	check(g.standings() == [0, 1, 2, 3, 4], "also in the standings")
+	var loaded := GameState.from_dict(g.track, JSON.parse_string(JSON.stringify(g.to_dict())))
+	check(loaded.to_dict() == g.to_dict() and loaded.is_lapped(2), "lapped cars are saved")
+	_give_turn(g, 3)  # instead of the roll-off of the cars level on 19
+	g.order.assign([3, 2, 1])
+	_roll(g, 1)
+	_move(g, 1)
+	check(g.players[3].finished and g.players[3].place == 3, "lapped cars race each other")
+	_roll(g, 5)
+	_move(g, 5)
+	check(g.finishers == [0, 3, 2, 4], "in the order they cross the line after the finishing round")
+	g.players[1].fuel = 0
+	g.players[1].progress = 27
+	_roll(g, 3)
+	events = _move(g, 3)
+	check(events.back()["results"] == [0, 1, 3, 2, 4] and g.players[4].place == 5, "a car not lapped goes ahead of them all")
+	# A car off track with a card in its held move, right before the line where it now finishes.
+	var held := _finish_game([29, 19], 3)
+	held.players[1].off_track = true
+	held.players[1].held = {"dice": 6, "power": 0, "card": 8}
+	_roll(held, 1)
+	_move(held, 1)
+	check(held.current == 1 and held.roll == 6 and held.legal_steps().size() == 6, "it still moves its dice")
+	# Out of petrol is last, behind the lapped cars, whose places move up.
+	var dry := _finish_game([29, 25, 19], 3, "YYYYYYRYYY")
+	dry.players[1].fuel = 0
+	dry.order.assign([0, 2, 1])
+	_roll(dry, 1)
+	_move(dry, 1)
+	_roll(dry, 1)
+	events = _move(dry, 1)
+	check(events.back()["results"] == [0, 2, 1] and dry.players[2].place == 2, "retired cars are last")
 
 
 func _test_laps_override() -> void:
@@ -1061,7 +1173,7 @@ func _test_bot_choices() -> void:
 	with_cards.players[0].cards.assign([7, 10, 8])
 	check(BotController.choose_card(with_cards) == 1, "the bot plays its best card")
 	check(BotController.choose_steps(_bot_game(3, 5)) == 2, "short of petrol it stops before the blue square")
-	check(BotController.choose_steps(_bot_game(100, 6, 2, 1)) == 4, "it takes the move that finishes the race")
+	check(BotController.choose_steps(_bot_game(100, 6, 2, 1)) == 6, "it finishes the race as far on as it can")
 	# 2 cl left, roll 2 from square 3: Y costs 0, then R costs 1 and leaves 1 cl for the Y after it.
 	var g := _bot_game(2, 2, 3)
 	var choice := BotController.choose_steps(g)

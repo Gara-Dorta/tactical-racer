@@ -2,7 +2,7 @@ class_name BotController
 extends PlayerController
 ## A simple computer driver. It rolls, then picks how far to go by weighing squares gained
 ## against petrol spent, given how much petrol it has left for the rest of the race:
-## - a move that finishes the race always wins;
+## - when it can finish the race it goes as far as it can, since the furthest car may win;
 ## - it never makes a move that leaves it unable to afford the next square (stranded);
 ## - with plenty of petrol it goes as far as it can, when short it avoids pricey squares;
 ## - it plays its best bonus card as soon as it has one (a card adds options and makes the
@@ -56,7 +56,7 @@ static func wants_pit(state: GameState) -> bool:
 	if not state.can_select_pit() or p.pit_wanted or p.skids < skids_to_pit(state):
 		return false
 	var entry := state.pit_start_of(state.current)
-	return entry - p.progress <= PIT_REACH and entry + state.track.pit_length() < state.race_length()
+	return entry - p.progress <= PIT_REACH and entry + state.track.pit_length() < state.finish_line(state.current)
 
 
 ## The card the current player should play with this roll (index in hand), -1 for none.
@@ -65,7 +65,7 @@ static func choose_card(state: GameState) -> int:
 		return -1
 	var p := state.current_player()
 	var reach := GameState.DICE_SIDES + (p.power if state.power_ready() else 0)
-	if p.progress + reach >= state.race_length():
+	if p.progress + reach >= state.finish_line(state.current):
 		return -1  # it may finish without one
 	var cards := p.cards
 	return cards.find(cards.max())
@@ -81,10 +81,9 @@ func on_dice_rolled(state: GameState, player: int, _value: int) -> void:
 static func choose_steps(state: GameState) -> int:
 	var options := state.move_options()
 	var p := state.current_player()
-	var remaining := state.race_length() - p.progress
-	for option in options:
-		if option["steps"] >= remaining:
-			return option["steps"]
+	var remaining := state.finish_line(state.current) - p.progress
+	if options.back()["steps"] >= remaining:
+		return options.back()["steps"]
 	# Petrol per square still to cover; a small budget makes each cl weigh more.
 	var budget := float(p.fuel) / remaining
 	var cl_weight := clampf(0.6 / maxf(budget, 0.05), 0.2, 4.0)
