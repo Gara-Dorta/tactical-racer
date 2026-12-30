@@ -195,11 +195,11 @@ func _test_roll_off(race: Race) -> void:
 	var session := race.start_race(RaceConfig.local_hot_seat(2))
 	var state := session.state
 	await _settle(race)
-	session.forced_dice = [5, 5, 3, 3, 2, 4]
+	session.forced_dice = [4, 4, 3, 3, 2, 4]
 	for i in 2:
 		race.input.roll()
 		await _settle(race)
-		race.input.move(5)
+		race.input.move(4)  # both onto square 3, which has two lanes
 		await _settle(race)
 	var first := state.current
 	check(state.phase == GameState.Phase.ROLL_OFF and not race.hud._roll_button.disabled, "level cars: the first driver may roll")
@@ -222,7 +222,7 @@ func _test_roll_off(race: Race) -> void:
 	check(state.current != first and state.phase == GameState.Phase.MOVE and state.dice == 4 and state.card_bonus == 7,
 		"the winner picks a square with no other roll, card included")
 	check(race.hud.hand.cards.get_child_count() == 0 and race.hud.hand.fly_layer.get_child_count() == 0, "the card left the hand")
-	race.input.move(1)
+	race.input.move(2)  # past square 4, which has one lane, so the other car can move
 	await _settle(race)
 	check(state.current == first and state.phase == GameState.Phase.MOVE and state.dice == 2, "then the other car moves its own roll")
 

@@ -269,9 +269,10 @@ The video game follows this reference with these changes:
   choice); the extra spaces pay the normal fuel cost.
 - **Circuits.** The game ships two full-length circuits (Volcano Bay, the default: 80 spaces, 3
   laps, based on circuit F; Glacier Gap: 69 spaces, 4 laps, based on circuit D) and two short
-  ones (Cliffside Circuit: 41 spaces; Mirage Mesa: 48; 3 laps each), all four with a pit lane.
-  The full-length ones have three red spaces fewer than circuits F and D (yellow instead), so that
-  230 cl still lasts with the longer first lap.
+  ones (Cliffside Circuit: 41 spaces; Mirage Mesa: 50; 3 laps each), all four with a pit lane.
+  Volcano Bay and Mirage Mesa follow the layouts of two of the hand-drawn boards. Glacier Gap has
+  three red spaces fewer than circuit D (yellow instead), so that 230 cl still lasts with the
+  longer first lap.
 - **Short circuits** are scaled down to their length: petrol 150, 135 (default) or 115 cl
   instead of 260, 230 or 200; the fastest qualifier gets power 15 instead of 25; and 3 skids
   instead of 5 owe a pit stop. Driving flat out uses about as much more than the default petrol

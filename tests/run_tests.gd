@@ -106,16 +106,17 @@ func _test_map_loads() -> void:
 		and files.has("volcano_bay.json"), "the maps are present")
 	check(RaceConfig.new().map_path == "res://maps/volcano_bay.json", "Volcano Bay is the default circuit")
 	# The full-length circuits follow the ruleset: 50-80 squares, the colours of one of its
-	# circuits (yellow, red, blue) but for three reds made yellow, to pay for the longer first lap,
-	# a pit lane, and mostly no overtaking.
-	for full in [["glacier_gap", "Glacier Gap", "D", [37, 26, 6]], ["volcano_bay", "Volcano Bay", "F", [37, 33, 10]]]:
+	# circuits (yellow, red, blue), a pit lane, and overtaking on some squares only. Volcano Bay is
+	# circuit F as drawn on its board; Glacier Gap has three of circuit D's reds made yellow, to pay
+	# for the longer first lap.
+	for full in [["glacier_gap", "Glacier Gap", "D, less three reds", [37, 26, 6], 35],
+			["volcano_bay", "Volcano Bay", "F", [34, 36, 10], 35]]:
 		var track := Track.load_json("res://maps/%s.json" % full[0])
 		check(track.size() >= 50 and track.size() <= 80 and track.laps == Track.ruleset_laps(track.size()),
 			"%s has a ruleset length and lap count" % full[1])
 		check([track.colors.count(Track.SquareColor.YELLOW), track.colors.count(Track.SquareColor.RED),
-			track.colors.count(Track.SquareColor.BLUE)] == full[3], "%s has circuit %s's colours, less three reds" % [full[1], full[2]])
-		check(track.has_pit() and track.lanes.count(1) > track.size() / 2,
-			"%s: a pit lane, and mostly no overtaking" % full[1])
+			track.colors.count(Track.SquareColor.BLUE)] == full[3], "%s has the colours of circuit %s" % [full[1], full[2]])
+		check(track.has_pit() and track.lanes.count(1) >= full[4], "%s: a pit lane, and squares without overtaking" % full[1])
 	# The short circuits are marked so, with a pit lane too; the full-length ones are not.
 	for short in [["cliffside", true], ["mirage_mesa", true], ["glacier_gap", false], ["volcano_bay", false]]:
 		var track := Track.load_json("res://maps/%s.json" % short[0])
@@ -128,7 +129,6 @@ func _test_map_loads() -> void:
 		if track == null:
 			continue
 		check(track.validate() == "", "%s is a closed loop: %s" % [file, track.validate()])
-		check(track.colors[0] == Track.SquareColor.YELLOW, "%s starts on a yellow space" % file)
 		check(track.lanes.all(func(n: int) -> bool: return n >= 1 and n <= 3), "%s: every space fits 1 to 3 cars" % file)
 		for back in range(1, ceili(float(RaceConfig.MAX_SEATS) / GameState.GRID_ROW) + 1):
 			check(track.lanes_at(-back) >= GameState.GRID_ROW, "%s: the starting grid fits two cars %d before the line" % [file, back])
