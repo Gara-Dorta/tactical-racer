@@ -18,7 +18,7 @@ const OUT_DIR := "res://screenshots"
 const ALL_VIEWS := ["setup", "settings", "credits", "circuit", "drivers", "picker", "options",
 	"online_connect", "online_setup", "online_wait", "grid", "board", "tooltip", "markers", "cards", "card_draw", "piles", "console", "exit", "orbit", "spin", "results", "car", "props"]
 ## The same dice every time, so images are comparable between runs.
-const DICE := [4, 2, 5, 5, 3, 6, 1, 4]
+const DICE := [4, 2, 4, 5, 3, 6, 1, 4]
 
 var race: Race
 var _prefix := ""

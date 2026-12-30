@@ -25,6 +25,9 @@ func _initialize() -> void:
 	_test_reshuffle()
 	_test_cheats()
 	_test_turn_order()
+	_test_starting_grid()
+	_test_roll_off()
+	_test_cards_and_the_finish()
 	_test_power()
 	_test_overtaking_cost()
 	_test_skids()
@@ -36,6 +39,7 @@ func _initialize() -> void:
 	_test_session_rolls_the_dice()
 	_test_grid_draw()
 	await _test_session_notifies_controllers()
+	await _test_session_uses_the_roll_off()
 	_test_bot_choices()
 	_test_translations()
 	print("%d checks, %d failed" % [_checks, _failures])
@@ -56,14 +60,25 @@ func _small_track(laps := 3, lanes := "3333") -> Track:
 	return track
 
 
+## A race on `track` with every car already on square 0, level (_test_starting_grid tests the grid).
 func _game(track: Track, fuel := 10, count := 2, laps := 0) -> GameState:
 	var roster := []
 	for i in count:
 		roster.append({"name": "P%d" % i, "color": Color.WHITE})
 	var g := GameState.new()
 	g.setup(track, roster, fuel, laps)
+	_put_all(g, 0)
 	g.start()
 	return g
+
+
+func _put_all(g: GameState, progress: int) -> void:
+	for p in g.players:
+		p.progress = progress
+
+
+func _of_type(events: Array[Dictionary], type: String) -> Array[Dictionary]:
+	return events.filter(func(e: Dictionary) -> bool: return e["type"] == type)
 
 
 ## Rolls `value`; a six also needs the off-track check roll (2 by default: stays on track).
@@ -91,13 +106,14 @@ func _test_map_loads() -> void:
 		and files.has("volcano_bay.json"), "the maps are present")
 	check(RaceConfig.new().map_path == "res://maps/volcano_bay.json", "Volcano Bay is the default circuit")
 	# The full-length circuits follow the ruleset: 50-80 squares, the colours of one of its
-	# circuits (yellow, red, blue), a pit lane, and mostly no overtaking.
-	for full in [["glacier_gap", "Glacier Gap", "D", [34, 29, 6]], ["volcano_bay", "Volcano Bay", "F", [34, 36, 10]]]:
+	# circuits (yellow, red, blue) but for three reds made yellow, to pay for the longer first lap,
+	# a pit lane, and mostly no overtaking.
+	for full in [["glacier_gap", "Glacier Gap", "D", [37, 26, 6]], ["volcano_bay", "Volcano Bay", "F", [37, 33, 10]]]:
 		var track := Track.load_json("res://maps/%s.json" % full[0])
 		check(track.size() >= 50 and track.size() <= 80 and track.laps == Track.ruleset_laps(track.size()),
 			"%s has a ruleset length and lap count" % full[1])
 		check([track.colors.count(Track.SquareColor.YELLOW), track.colors.count(Track.SquareColor.RED),
-			track.colors.count(Track.SquareColor.BLUE)] == full[3], "%s has circuit %s's colours" % [full[1], full[2]])
+			track.colors.count(Track.SquareColor.BLUE)] == full[3], "%s has circuit %s's colours, less three reds" % [full[1], full[2]])
 		check(track.has_pit() and track.lanes.count(1) > track.size() / 2,
 			"%s: a pit lane, and mostly no overtaking" % full[1])
 	# The short circuits are marked so, with a pit lane too; the full-length ones are not.
@@ -114,6 +130,8 @@ func _test_map_loads() -> void:
 		check(track.validate() == "", "%s is a closed loop: %s" % [file, track.validate()])
 		check(track.colors[0] == Track.SquareColor.YELLOW, "%s starts on a yellow space" % file)
 		check(track.lanes.all(func(n: int) -> bool: return n >= 1 and n <= 3), "%s: every space fits 1 to 3 cars" % file)
+		for back in range(1, ceili(float(RaceConfig.MAX_SEATS) / GameState.GRID_ROW) + 1):
+			check(track.lanes_at(-back) >= GameState.GRID_ROW, "%s: the starting grid fits two cars %d before the line" % [file, back])
 		check(track.pieces.any(func(p: Dictionary) -> bool: return p["kind"] == "curve" and absf(p["angle"]) not in [PI * 0.5, PI]),
 			"%s has curves of other angles than 90 and 180 degrees" % file)
 		check(BoardTheme.named(track.theme).id == track.theme, "%s uses a known theme" % file)
@@ -170,11 +188,6 @@ func _test_capacity() -> void:
 	events = _roll(b, 4)
 	check(events.has({"type": "player_blocked", "player": 0}), "no move at all: blocked")
 	check(b.current == 1 and b.phase == GameState.Phase.ROLL and b.roll == 0, "and the turn passes")
-	# The starting grid holds everyone.
-	var grid := _game(_small_track(3, "1111"), 50, 4)
-	check(grid.cars_on(0) == 0, "cars on the grid do not fill the start space")
-	_roll(grid, 4)
-	check(grid.legal_steps() == [1, 2, 3, 4], "so nobody is blocked by the grid")
 
 
 func _test_move_spends_fuel() -> void:
@@ -191,6 +204,7 @@ func _test_move_spends_fuel() -> void:
 func _test_events() -> void:
 	var g := GameState.new()
 	g.setup(_small_track(), [{"name": "A", "color": Color.RED}, {"name": "B", "color": Color.BLUE}], 10)
+	_put_all(g, 0)
 	check(g.start() == [{"type": "turn_started", "player": 0}], "start announces player 0")
 	check(_roll(g, 2) == [{"type": "dice_rolled", "player": 0, "value": 2}], "roll event")
 	check(_move(g, 2) == [
@@ -226,7 +240,7 @@ func _test_finish() -> void:
 	check(g.winner == 0 and g.players[0].finished and g.players[0].place == 1, "a full lap of a 1-lap race wins")
 	check(events.has({"type": "player_finished", "player": 0, "place": 1}), "player_finished event")
 	check(g.phase == GameState.Phase.ROLL and g.current == 1, "the others race on")
-	check(g.cars_on(4) == 0, "a finished car takes no room")
+	check(g.cars_on(4, 1) == 0, "a finished car takes no room")
 	_roll(g, 4)
 	events = _move(g, 4)
 	check(g.phase == GameState.Phase.OVER and g.players[1].place == 2, "the race ends when the last car finishes")
@@ -388,7 +402,8 @@ func _test_cheats() -> void:
 	check(g.players[1].progress == 2 and g.players[1].fuel == 10, "a car moves without using petrol")
 	check(events == [{"type": "car_shifted", "player": 1, "from": 0, "to": 2}], "car_shifted event")
 	g.apply_cheat({"type": "shift_car", "player": 1, "squares": -5})
-	check(g.players[1].progress == 0, "not back past the start")
+	check(g.players[1].progress == -1, "not back past the starting grid")
+	g.players[1].progress = 0
 	g.apply_cheat({"type": "set_fuel", "player": 0, "fuel": 3})
 	g.apply_cheat({"type": "set_counter", "player": 0, "counter": "sixes", "value": 2})
 	check(g.players[0].fuel == 3 and g.players[0].sixes == 2, "petrol and sixes can be set")
@@ -429,22 +444,171 @@ func _test_turn_order() -> void:
 	_play(g, 3)
 	_play(g, 2)
 	check(g.order == [1, 2, 0] and g.current == 1, "the next round starts with the leader")
-	_play(g, 1)  # 1 to 4
-	_play(g, 2)  # 2 to 4: level, arrived second
-	_play(g, 3)  # 0 to 4: level, arrived last
-	check(g.order == [1, 2, 0], "level cars go in the order they got there")
 	var powered := GameState.new()
 	powered.setup(_ring("YYYYYYYYYY", "3333333333"), [{"name": "A", "color": Color.WHITE, "power": 2},
 		{"name": "B", "color": Color.WHITE, "power": 5}], 100)
 	powered.start()
-	check(powered.players[1].progress == 5 and powered.players[0].progress == 2, "cars start on their power's square")
-	check(powered.current == 1, "the furthest car goes first")
+	check(powered.players[1].progress == -1 and powered.players[0].progress == -1, "cars start behind the line")
+	check(powered.current == 1, "level on the grid, the most power goes first")
+
+
+func _test_starting_grid() -> void:
+	var roster := []
+	for i in 5:
+		roster.append({"name": "P%d" % i, "color": Color.WHITE, "power": 20 + i})
+	var g := GameState.new()
+	g.setup(_ring("YYYYYYYYYY", "3333333322"), roster, 100)
+	var events := g.start()
+	check(events[0]["type"] == "grid_formed", "the grid is announced")
+	check(g.players.map(func(p: PlayerState) -> int: return p.progress) == [-3, -2, -2, -1, -1],
+		"two cars a square behind the line, most power in front")
+	check(g.order == [4, 3, 2, 1, 0], "the front of the grid goes first")
+	check(g.is_full(-1) and g.lap_of(0) == 1 and g.grid_back() == -3, "cars on the grid take up room, on lap 1")
+	check(not g.power_ready(), "no power on the first turn")
+	# Crossing the start line is not a new lap: no power until lap 2.
+	_play(g, 3)
+	check(g.players[4].progress == 2 and g.lap_of(4) == 1, "over the line, still lap 1")
+	g.players[4].progress = 9
+	_give_turn(g, 4)
+	g.turn_lap = g.lap_of(4)
+	check(not g.power_ready(), "nor at the end of lap 1")
+	# Spins stop at the back of the grid.
+	var s := _game(_ring("YYYYYYYYYY", "3333333333"), 100, 1)
+	s.players[0].progress = -1
+	s.players[0].ones = 2
+	s.spin_pile.assign([3])
+	events = _play(s, 1)
+	check(_of_type(events, "spun")[0]["to"] == -1, "a spin goes back over the line, but not past the grid")
+
+
+func _test_roll_off() -> void:
+	# 0 and 1 end level on square 4, and 2 behind: then each driver rolls, 0 (there first) first.
+	var level := func(count: int) -> GameState:
+		var g := _game(_ring("YYYYYYYYYY", "3333333333"), 100, count)
+		_play(g, 4)
+		_play(g, 4)
+		return g
+	var g: GameState = level.call(3)
+	check(g.phase == GameState.Phase.ROLL, "catching a car up does not roll off yet")
+	var events := _play(g, 1)
+	check(_of_type(events, "roll_off_started") == [{"type": "roll_off_started", "players": [0, 1]}]
+		and events.back() == {"type": "roll_off_turn", "player": 0, "again": false}, "it waits for the first driver to roll")
+	check(g.phase == GameState.Phase.ROLL_OFF and g.current == 0 and g.is_rolling(), "in a phase of its own")
+	check(_move(g, 1).is_empty() and g.apply_action({"type": "roll", "player": 1, "value": 3}).is_empty(), "nobody else rolls")
+	events = _roll(g, 2)
+	check(events == [{"type": "roll_off_rolled", "player": 0, "value": 2}, {"type": "roll_off_turn", "player": 1, "again": false}],
+		"then the other driver rolls")
+	var copy := GameState.from_dict(g.track, JSON.parse_string(JSON.stringify(g.to_dict())))
+	check(copy.to_dict() == g.to_dict() and copy.phase == GameState.Phase.ROLL_OFF and copy.players[0].off_rolls == [2],
+		"a roll-off is saved half-way")
+	events = _roll(g, 5)
+	check(_of_type(events, "rolled_off") == [{"type": "rolled_off", "player": 1,
+		"rolls": [{"player": 1, "values": [5]}, {"player": 0, "values": [2]}]}], "the highest wins")
+	check(g.current == 1 and g.phase == GameState.Phase.ROLL and g.order == [1, 0, 2], "and goes first")
+	check(not g.can_choose(), "with nothing left to choose")
+	events = _roll(g, 3)
+	check(events[0] == {"type": "dice_rolled", "player": 1, "value": 5, "rolled_off": true} and g.dice == 5,
+		"it moves the roll it made, not another")
+	_move(g, 5)
+	check(g.current == 0 and g.phase == GameState.Phase.ROLL, "then the other car, with no new roll-off")
+	_roll(g, 6)
+	check(g.dice == 2 and g.players[0].sixes == 0, "with its own roll")
+	_move(g, 2)
+	check(not _roll(g, 3)[0].has("rolled_off") and g.dice == 3, "the others roll as usual")
+	# Ties roll again, and the last roll is the one moved. Only that one counts as a six or a one.
+	var tie: GameState = level.call(2)
+	_roll(tie, 6)
+	events = _roll(tie, 6)
+	check(events.back() == {"type": "roll_off_turn", "player": 0, "again": true}, "a tie rolls again")
+	_roll(tie, 1)
+	events = _roll(tie, 6)
+	check(_of_type(events, "rolled_off")[0]["rolls"] == [{"player": 1, "values": [6, 6]}, {"player": 0, "values": [6, 1]}],
+		"until one is higher")
+	check(tie.players[1].sixes == 0 and _roll(tie, 6, 0).is_empty(), "a six counts when moved, and needs its check then")
+	_roll(tie, 6)
+	check(tie.players[1].sixes == 1 and tie.dice == 6, "and counts once")
+	_move(tie, 6)
+	_roll(tie, 2)
+	check(tie.players[0].ones == 1 and tie.players[0].sixes == 0, "the tied six does not count")
+	# Three, two of which tie: only those roll again, for the places they tied for.
+	var three := _game(_ring("YYYYYYYYYY", "3333333333"), 100, 3)
+	for i in 3:
+		_play(three, 4)
+	_roll(three, 3)
+	_roll(three, 5)
+	events = _roll(three, 3)
+	check(three.current == 0 and three.roll_off_waiting == [0, 2], "only those who tied roll again")
+	_roll(three, 1)
+	_roll(three, 6)
+	check(three.order == [1, 2, 0] and three.players[1].next_roll == 5, "behind the one who beat both")
+	# A card is marked before that driver's roll, and played with it when they move.
+	var cards: GameState = level.call(2)
+	cards.players[0].cards.assign([7])
+	cards.apply_action({"type": "select_card", "player": 0, "card": 0})
+	_roll(cards, 4)
+	check(cards.selected_card == -1, "the other driver's hand is untouched")
+	_roll(cards, 1)
+	check(cards.current == 0 and cards.selected_card == 0, "the card is still marked when the turn comes")
+	check(cards.apply_action({"type": "select_card", "player": 0, "card": -1}).is_empty(), "and cannot be changed knowing the roll")
+	_roll(cards, 1)
+	check(cards.roll == 11 and cards.players[0].cards.is_empty(), "it is played with that roll")
+	# The console's skip in a roll-off ends that driver's turn, and calls the roll-off off.
+	var skip: GameState = level.call(3)
+	_play(skip, 1)
+	_roll(skip, 2)
+	skip.apply_cheat({"type": "skip_turn"})
+	check(skip.phase == GameState.Phase.ROLL and skip.current == 0 and skip.can_choose(), "a skip gives the turn to the other car")
+	_play(skip, 3)
+	check(skip.current == 2, "and the round goes on")
+	# No roll-off against a car a lap ahead, or off track, or when the car spins back.
+	var lapped := _game(_ring("YYYYYYYYYY", "3333333333"), 100, 2)
+	lapped.players[1].progress = 14
+	_play(lapped, 4)
+	check(not lapped.players[0].caught_up, "not with a car on another lap")
+	var off_track := _game(_ring("YYYYYYYYYY", "3333333333"), 100, 2)
+	off_track.players[1].progress = 4
+	off_track.players[1].off_track = true
+	_play(off_track, 4)
+	check(not off_track.players[0].caught_up, "not with a car off track")
+	var spun := _game(_ring("YYYYYYYYYY", "3333333333"), 100, 2)
+	spun.players[0].ones = 2
+	spun.players[1].progress = 1
+	spun.spin_pile.assign([1])
+	_play(spun, 1)
+	check(not spun.players[0].caught_up, "not when the car spins off that square")
+
+
+func _test_cards_and_the_finish() -> void:
+	# One lap of 10 squares, from square 5: 5 to go.
+	var g := _game(_ring("YYYYYYYYYY", "3333333333", 1), 100, 1)
+	var p := g.players[0]
+	p.progress = 5
+	p.cards.assign([7])
+	g.apply_action({"type": "select_card", "player": 0, "card": 0})
+	_roll(g, 5)
+	check(g.legal_steps() == [1, 2, 3, 4] and g.card_stops_at_line(), "a move with a card stops before the finish line")
+	check(_move(g, 5).is_empty(), "and cannot cross it, even with the dice's squares")
+	_move(g, 4)
+	check(not p.finished and p.progress == 9, "it waits before the line")
+	p.cards.assign([8])
+	check(not g.can_play_card() and g.apply_action({"type": "select_card", "player": 0, "card": 0}).is_empty(),
+		"no card can be played right before the line")
+	check(BotController.choose_card(g) == -1, "nor does a bot try")
+	_play(g, 1)
+	check(p.finished, "a plain roll finishes")
+	var bot := _game(_ring("YYYYYYYYYYYYYYYYYYYY", "33333333333333333333", 1), 100, 1)
+	bot.players[0].cards.assign([7])
+	bot.players[0].progress = 13
+	check(BotController.choose_card(bot) == 0, "a bot plays its card when the dice cannot finish")
+	bot.players[0].progress = 14
+	check(BotController.choose_card(bot) == -1, "and keeps it when they can")
 
 
 func _test_power() -> void:
 	var track := _ring("YYYYYYYYYY", "3333333333")
 	var g := GameState.new()
 	g.setup(track, [{"name": "A", "color": Color.WHITE, "power": 4}], 100)
+	_put_all(g, 4)
 	g.start()
 	check(not g.power_ready(), "no power on lap 1")
 	check(g.apply_action({"type": "select_power", "player": 0, "on": true}).is_empty(), "and there is no action to choose it")
@@ -694,7 +858,7 @@ func _test_pit_lane() -> void:
 		while race.phase != GameState.Phase.OVER and actions < 4000:
 			actions += 1
 			var happened: Array[Dictionary] = []
-			if race.phase == GameState.Phase.ROLL:
+			if race.is_rolling():
 				happened = _roll(race, rng.randi_range(1, 6), rng.randi_range(1, 6))
 			else:
 				happened = _move(race, BotController.choose_steps(race))
@@ -729,7 +893,7 @@ func _test_ruleset_defaults() -> void:
 	check(RaceConfig.local_hot_seat(8).seats.size() == 8, "eight seats with default names")
 
 
-## A 50-square loop (one blue square), long enough for cars starting on squares 24 and 25.
+## A 50-square loop (one blue square).
 func _session_track() -> Track:
 	var track := Track.ring("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYBYYYYYYYYYYYYYYYYYYYY", "", 12.0)
 	track.laps = 3
@@ -758,8 +922,8 @@ func _test_console_commands() -> void:
 	var start_me := session.state.players[me].progress
 	var start_other := session.state.players[other].progress
 	console.run("move 3", session)
-	console.run("move -1 p%d" % (other + 1), session)
 	console.run("move 2 p%d" % (other + 1), session)
+	console.run("move -1 p%d" % (other + 1), session)
 	check(session.state.players[me].progress == start_me + 3 and session.state.players[other].progress == start_other + 1,
 		"move me and others")
 	console.run("fuel 50", session)
@@ -831,13 +995,33 @@ func _test_grid_draw() -> void:
 	var session := RaceSession.new(RaceConfig.local_hot_seat(3), _session_track())
 	var state := session.state
 	for p in state.players:
-		check(p.progress == p.power and p.power >= 23 and p.qualifying_ms > 0, "each car starts on its power's square")
+		check(p.progress == (-1 if p.power >= 24 else -2) and p.power >= 23 and p.qualifying_ms > 0,
+			"the cars line up behind the line, two a square")
 	var events := state.start()
 	check(events[0]["type"] == "grid_formed" and events[0]["grid"][0]["power"] == 25, "the grid is announced, pole first")
 	check(state.current == events[0]["grid"][0]["player"], "pole position rolls first")
 	check(Hud.format_time(64250) == "1:04.250" and Hud.format_time(59005) == "0:59.005", "lap times read m:ss.mmm")
 	var copy := GameState.from_dict(state.track, JSON.parse_string(JSON.stringify(state.to_dict())))
 	check(copy.starting_grid() == state.starting_grid(), "the grid is saved with the state")
+
+
+## The session uses a roll-off's roll by itself, without spending another die on it.
+func _test_session_uses_the_roll_off() -> void:
+	var session := RaceSession.new(RaceConfig.local_hot_seat(2), _session_track())
+	session.start()
+	session.forced_dice = [4, 4, 2, 5, 3]
+	for i in 2:
+		session.submit({"type": "roll", "player": session.state.current})
+		session.submit({"type": "move", "player": session.state.current, "steps": 4})
+	check(session.state.phase == GameState.Phase.ROLL_OFF, "level cars roll off")
+	var second := session.state.roll_off[1]
+	await process_frame
+	check(session.state.phase == GameState.Phase.ROLL_OFF and session.forced_dice == [2, 5, 3], "waiting for each driver")
+	session.submit({"type": "roll", "player": session.state.current})
+	session.submit({"type": "roll", "player": session.state.current})
+	await process_frame
+	check(session.state.current == second and session.state.phase == GameState.Phase.MOVE and session.state.dice == 5
+		and session.forced_dice == [3], "then the winner is straight on to moving that roll")
 
 
 ## Records what a controller is told.

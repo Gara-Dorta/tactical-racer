@@ -22,6 +22,7 @@
       <li>In English and Spanish</li>
     </ul>
     <p>Based on Gustavo Dorta Dorta's racing board game.</p>
+    <p>Collaborators: Roberto Padrón Velazques, Miguel Placencia Arteaga and Santi Izquierdo Herrera.</p>
   </description>
 
   <launchable type="desktop-id">io.github.Gara_Dorta.tactical-racer.desktop</launchable>

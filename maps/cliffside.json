@@ -19,7 +19,7 @@
   {"curve": -60, "radius": 1.6, "spaces": "BR", "lanes": "12"},
   {"straight": 6.47969, "spaces": "YYRYYB", "lanes": "333322"},
   {"curve": 135, "radius": 1.6, "spaces": "RBBR", "lanes": "2112"},
-  {"straight": 6.82426, "spaces": "YYYBYYR", "lanes": "3332333"},
+  {"straight": 6.82426, "spaces": "YYYBYYR", "lanes": "3332322"},
   {"curve": 45, "radius": 2.5, "spaces": "YR", "lanes": "22"}
  ],
  "props": [

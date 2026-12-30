@@ -152,7 +152,7 @@ func _drive(s: ClientSession) -> void:
 	if s.pending or state.phase == GameState.Phase.OVER or not s.is_local_human(state.current):
 		return
 	var me := state.current
-	if state.phase == GameState.Phase.ROLL:
+	if state.is_rolling():
 		var card := BotController.choose_card(state)
 		if card >= 0 and state.selected_card != card and not state.current_player().off_track:
 			s.submit({"type": "select_card", "player": me, "card": card})

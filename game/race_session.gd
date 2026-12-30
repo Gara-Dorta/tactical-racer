@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## There is no practice lap: the session draws each driver's qualifying time at random. The
 ## fastest gets the circuit's Track.top_power() as starting power, the next one less, and so
-## on; a car starts the race on the square matching its power (see GameState).
+## on; the cars line up on the starting grid in that order (see GameState).
 ##
 ## It is the authority. Seats only ask: {"type": "roll", "player": p} is answered by the
 ## session rolling the dice itself (and, after a six, the off-track check roll), so an online
@@ -102,8 +102,9 @@ func resume() -> void:
 		return
 	var player := state.current
 	events_applied.emit([{"type": "turn_started", "player": player}] as Array[Dictionary])
-	if state.phase == GameState.Phase.ROLL:
+	if state.is_rolling():
 		controllers[player].on_turn_started.call_deferred(state, player)
+		_use_roll_off_roll.call_deferred(player)
 	else:
 		controllers[player].on_dice_rolled.call_deferred(state, player, state.dice)
 
@@ -112,7 +113,9 @@ func resume() -> void:
 func submit(action: Dictionary) -> bool:
 	var accepted := action.duplicate()
 	if accepted.get("type") == "roll":
-		accepted["value"] = _next_dice()
+		# In its turn after a roll-off a car already has its roll.
+		var rolled_off := state.current_player().next_roll
+		accepted["value"] = rolled_off if rolled_off > 0 else _next_dice()
 		accepted.erase("check")
 		if accepted["value"] == GameState.DICE_SIDES:
 			accepted["check"] = _next_dice()
@@ -174,10 +177,24 @@ func _broadcast(events: Array[Dictionary]) -> void:
 	# Deferred, so a controller that answers straight away does not nest inside this call.
 	for event in events:
 		match event["type"]:
-			"turn_started":
+			"turn_started", "roll_off_turn":
 				controllers[event["player"]].on_turn_started.call_deferred(state, event["player"])
+				_use_roll_off_roll.call_deferred(event["player"])
 			"dice_rolled", "back_on_track":
 				controllers[event["player"]].on_dice_rolled.call_deferred(state, event["player"], event["value"])
+
+
+## When it is `player`'s turn with the roll they made in a roll-off, there is nothing left to
+## decide before moving: uses it for them, once the screen has caught up.
+func _use_roll_off_roll(player: int) -> void:
+	var due := func() -> bool:
+		return state.current == player and state.phase == GameState.Phase.ROLL and state.players[player].next_roll > 0
+	if not due.call():
+		return
+	if controllers[player].wait_for_view.is_valid():
+		await controllers[player].wait_for_view.call()
+	if due.call():
+		submit({"type": "roll", "player": player})
 
 
 ## The controller for `seat` (a RaceConfig seat). Remote seats wait for their peer's actions,

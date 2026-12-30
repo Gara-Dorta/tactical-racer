@@ -28,14 +28,14 @@ func can_act() -> bool:
 
 
 func roll() -> void:
-	if can_act() and presenter.session.state.phase == GameState.Phase.ROLL:
+	if can_act() and presenter.session.state.can_choose():
 		presenter.session.submit({"type": "roll", "player": presenter.session.state.current})
 
 
 ## Marks card `index` of the current hand to play with the roll, or unmarks it if it already is.
 func toggle_card(index: int) -> void:
 	var state := presenter.session.state if presenter.session else null
-	if can_act() and state.phase == GameState.Phase.ROLL:
+	if can_act() and state.can_choose():
 		presenter.session.submit({"type": "select_card", "player": state.current,
 			"card": -1 if state.selected_card == index else index})
 
@@ -43,7 +43,7 @@ func toggle_card(index: int) -> void:
 ## Chooses to stop at the next pit entry, or not.
 func toggle_pit() -> void:
 	var state := presenter.session.state if presenter.session else null
-	if can_act() and state.phase == GameState.Phase.ROLL:
+	if can_act() and state.can_choose():
 		presenter.session.submit({"type": "select_pit", "player": state.current,
 			"on": not state.current_player().pit_wanted})
 

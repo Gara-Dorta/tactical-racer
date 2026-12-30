@@ -47,6 +47,11 @@ func submit(action: Dictionary) -> bool:
 	return true
 
 
+## The host does this (see RaceSession).
+func _use_roll_off_roll(_player: int) -> void:
+	pass
+
+
 ## The host refused the last action sent: the seat may try again.
 func action_refused() -> void:
 	pending = false

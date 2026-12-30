@@ -24,6 +24,7 @@ const DEMOS := [
 	["Overtake: spin", "A pirouette while it keeps rolling forward", "_demo_trick_spin"],
 	["Overtake: wheelie", "Front wheels up, then a bouncy landing", "_demo_wheelie"],
 	["Spin (spin card)", "A card hops from the spin deck to its discard pile, then the car fishtails forward, overcorrects into a spin that carries it on, and slides back three squares still spinning", "_demo_spin_card"],
+	["Roll-off", "Level cars: each driver rolls, the number pops up over their car, and the highest goes first", "_demo_roll_off"],
 	["Off-track check: safe", "After a six a second, smaller die is tossed beside the first and turns green: \"Safe\"", "_demo_check_safe"],
 	["Off track", "The check die lands on 1, turns red and shakes; the car loses control, skids off into the grass (\"Crash!\") and slowly backs up onto the verge", "_demo_off_track"],
 	["Back on track", "\"Back on track!\" over the car; the die hops in place, showing the held six", "_demo_back_on_track"],
@@ -186,6 +187,13 @@ func _overtake_demo(trick: int) -> void:
 	race.rig.follow(cars[1], true)
 	cars[1].next_trick = trick
 	await _present([{"type": "car_moved", "player": 1, "from": BASE - 1, "to": BASE + 3, "costs": [1, 1, 1, 1]}])
+
+
+func _demo_roll_off() -> void:
+	_put(1, BASE)
+	await _present([{"type": "roll_off_started", "players": [0, 1]},
+		{"type": "roll_off_rolled", "player": 0, "value": 2}, {"type": "roll_off_rolled", "player": 1, "value": 5},
+		{"type": "rolled_off", "player": 1, "rolls": [{"player": 1, "values": [5]}, {"player": 0, "values": [2]}]}])
 
 
 func _demo_spin_card() -> void:

@@ -5,7 +5,7 @@ extends RefCounted
 ## refused (bad values, race over):
 ##   {"type": "give_card", "player": p, "value": 7..10, or 0 for the top of the deck}
 ##       Takes that card from the deck, else the discard pile, else makes a new one.
-##   {"type": "shift_car", "player": p, "squares": n}   n < 0 goes back (not past the start)
+##   {"type": "shift_car", "player": p, "squares": n}   n < 0 goes back (not past the grid)
 ##   {"type": "set_fuel", "player": p, "fuel": n}
 ##   {"type": "set_counter", "player": p, "counter": one of COUNTERS, "value": n}
 ##   {"type": "skip_turn"}   the current player's turn ends where it stands
@@ -32,7 +32,7 @@ static func apply(state: GameState, cheat: Dictionary) -> Array[Dictionary]:
 			if p.finished:
 				return events
 			var from := p.progress
-			p.progress = maxi(p.progress + int(cheat.get("squares", 0)), 0)
+			p.progress = maxi(p.progress + int(cheat.get("squares", 0)), state.grid_back())
 			if p.progress == from:
 				return events
 			state._arrive(player)

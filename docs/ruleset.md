@@ -254,14 +254,24 @@ Both decks are shuffled and placed on the circuit board before the race.
 The video game follows this reference with these changes:
 
 - **No practice lap.** Each car's qualifying time is drawn at random (within 8 seconds either
-  side of one second per space). The fastest time gets power 25, the next 24, and so on; power
-  then sets the lap-1 start space and the turn order exactly as in §7 and §9.
+  side of one second per space). The fastest time gets power 25, the next 24, and so on.
+- **Starting grid.** The cars start behind the start line, two per space, the fastest in front
+  (instead of on the space matching their power, §7 and §9). Lap 1 has no power boost and is
+  longer by those few spaces.
+- **Catching up.** When a car catches another and stays on its space, all the cars level there
+  roll the die when their turn comes (ties roll again) and the highest goes first. That roll is the
+  one each car moves, not an extra one; only the roll it moves counts as a 6 or a 1. A car off track or
+  in the pits goes behind without a roll (§8), and a car that spins back level goes behind too.
+- **Race-power cards** must be spent before the last move: a move with a card cannot cross the
+  finish line at the end of the race, so it stops on the space before it at most.
 - **Up to 8 players.**
 - **Power** is added to the roll automatically on the first turn of each lap from lap 2 (no
   choice); the extra spaces pay the normal fuel cost.
 - **Circuits.** The game ships two full-length circuits (Volcano Bay, the default: 80 spaces, 3
-  laps, colours as circuit F; Glacier Gap: 69 spaces, 4 laps, colours as circuit D) and two short
+  laps, based on circuit F; Glacier Gap: 69 spaces, 4 laps, based on circuit D) and two short
   ones (Cliffside Circuit: 41 spaces; Mirage Mesa: 48; 3 laps each), all four with a pit lane.
+  The full-length ones have three red spaces fewer than circuits F and D (yellow instead), so that
+  230 cl still lasts with the longer first lap.
 - **Short circuits** are scaled down to their length: petrol 150, 135 (default) or 115 cl
   instead of 260, 230 or 200; the fastest qualifier gets power 15 instead of 25; and 3 skids
   instead of 5 owe a pit stop. Driving flat out uses about as much more than the default petrol

@@ -8,7 +8,7 @@ adapts them (lanes, a shared bonus card deck), so where they differ this page de
 The game opens on a title screen. Create local game sets a race up in three steps: the circuit
 (shown in full beside the menu), the drivers (name, colour, human or bot), then laps and
 starting petrol. It remembers the last setup. Esc or the Menu button pauses with Resume, Save
-game, Restart race, Back to setup and Quit game.
+game, Restart race, Settings, Back to setup and Quit game.
 
 ## Playing online
 
@@ -53,13 +53,16 @@ off track is moved off the road so it blocks nobody.
 The rules follow [`docs/ruleset.md`](docs/ruleset.md): up to 8 drivers with 230 cl of petrol
 each, and by default the lap count closest to 250 spaces. There is no practice lap: each driver
 gets a random qualifying time near the circuit's benchmark (one second a space), shown on a
-starting grid card. The fastest gets starting power 25, the next 24, and so on, and each car
-starts on the space matching its power. Each round the race leader moves first
-(level cars in the order they got there). A move pays the most expensive colour entered so far
+starting grid card. The fastest gets starting power 25, the next 24, and so on, and the cars line
+up in that order behind the start line, two to a square. Each round the race leader moves first.
+When a car catches others up and stays on their square, they roll off when their
+turn comes: each driver presses Roll in turn (marking a card or a pit stop first, as for any roll;
+ties roll again), the highest goes first, and each car moves the number it rolled, with no other
+roll. A car off track goes behind without this. A move pays the most expensive colour entered so far
 on every square; passing a car on a red or blue square doubles it, and a move of 6 cl or more is
 a skid. A car moves only as far as its petrol pays for and retires when it cannot afford the next
 square. From lap 2, on the first turn of each lap, a driver's starting power is added to the
-roll automatically. Every third 1 rolled spins the car back by a card from a spin deck (eight
+roll automatically; lap 1 has no power, and is a little longer as it starts behind the line. Every third 1 rolled spins the car back by a card from a spin deck (eight
 3s, seven 2s, seven 1s, three 0s; it lies on the board beside the bonus cards). After every six a check die is rolled: on a 1 the car goes off
 track, misses the turn and moves the six on its next one. The race runs until every car has
 finished or retired.
@@ -88,10 +91,11 @@ Bonus cards: every third six a driver rolls (the 3rd, 6th, 9th, ... with no limi
 card of a shared deck of 29 (eight 10s and seven each of 9, 8 and 7). The card goes to the
 driver's hand at the bottom of the screen. Before rolling, click a card to mark it (click again
 to unmark); the roll then adds its value to the dice, and the card's squares (after the dice's)
-cost only their own colour instead of the usual carry-over rule. Played cards go on the discard pile,
+cost only their own colour instead of the usual carry-over rule. A move with a card cannot cross
+the finish line at the end of the race: it stops before it, so spend your cards before your last move. Played cards go on the discard pile,
 which is shuffled back into the deck when the deck runs out. The deck and discard pile are stacks
 of cards on a felt mat in the infield; the dice meter beside the hand counts sixes towards the next card. Bots
-play their best card as soon as they have one.
+play their best card as soon as they have one, unless the roll alone could finish the race.
 
 ## Controls
 
@@ -123,8 +127,8 @@ Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player i
 
 ## Settings
 
-Settings on the title screen has the server address for online games, the language (the first time, it follows the system language), the display mode (windowed, borderless or exclusive
+Settings, on the title screen and in the pause menu, has the server address for online games, the language (the first time, it follows the system language), the display mode (windowed, borderless or exclusive
 fullscreen), the window resolution, the music style (synthwave, funk, jazz, rock or chiptune) and
 the overall, music and effects volumes. Each style has a tune for the menus and a playlist that
 plays through races, one song after another; the next race carries on with the next song. The
-music is muffled while the game is paused.
+music is muffled while the game is paused, except in its Settings.

@@ -31,6 +31,7 @@ CLOSE_DISTANCE = 0.02     # Track.CLOSE_DISTANCE
 PIT_OFFSET = 1.3          # Track.PIT_OFFSET: pit lane centre from the road's, in map units
 PIT_HALF = 0.325          # half the pit lane (BoardView.PIT_WIDTH / 2 / TILE)
 PIT_BOXES = 4             # Track.PIT_BOXES
+GRID_SPACES = 4           # the starting grid: 8 cars, two a space, on the last spaces of the lap
 SPACE_RANGE = (0.75, 1.3)  # space lengths that look right, in map units
 # Props that stand on the plateau, and how far their centre must stay from the road's centre.
 CLEARANCE = {"grandstand": 1.4, "garage": 1.2, "giant_dice": 1.6, "lighthouse": 1.6, "silbo_whistler": 2.4}
@@ -172,6 +173,9 @@ def report(data):
     print(f"  {total} spaces a lap; the road ends {miss:.3f} from its start, having turned {turn:.1f}°"
           + ("" if closes else "  <- NOT A CLOSED LOOP (use --solve)"))
     problems += not closes
+    if "1" in "".join(p["lanes"] for p in data["pieces"])[-GRID_SPACES:]:
+        print(f"  the last {GRID_SPACES} spaces are the starting grid: they need 2 or 3 lanes")
+        problems += 1
     pit = data.get("pit")
     if pit:
         problem = pit_problem(data)

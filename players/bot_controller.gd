@@ -5,8 +5,8 @@ extends PlayerController
 ## - a move that finishes the race always wins;
 ## - it never makes a move that leaves it unable to afford the next square (stranded);
 ## - with plenty of petrol it goes as far as it can, when short it avoids pricey squares;
-## - it plays its best bonus card as soon as it has one (a card only adds options and makes
-##   the move cheaper);
+## - it plays its best bonus card as soon as it has one (a card adds options and makes the
+##   move cheaper), unless the roll alone could finish the race, as a card cannot;
 ## - on a circuit with a pit lane each skid counts against a move, and once its tyres are
 ##   PIT_WEAR worn it pits by choice when the entry is near, unless that would end after the finish.
 
@@ -28,7 +28,7 @@ func is_bot() -> bool:
 
 func on_turn_started(state: GameState, player: int) -> void:
 	await _think()
-	if not _still_my_turn(state, player, GameState.Phase.ROLL):
+	if not _still_to_roll(state, player):
 		return
 	var choices: Array[Dictionary] = []
 	var card := choose_card(state)
@@ -39,7 +39,7 @@ func on_turn_started(state: GameState, player: int) -> void:
 	for choice in choices:
 		submit.call(choice)
 		await _think()
-		if not _still_my_turn(state, player, GameState.Phase.ROLL):
+		if not _still_to_roll(state, player):
 			return
 	submit.call({"type": "roll", "player": player})
 
@@ -61,9 +61,13 @@ static func wants_pit(state: GameState) -> bool:
 
 ## The card the current player should play with this roll (index in hand), -1 for none.
 static func choose_card(state: GameState) -> int:
-	var cards := state.current_player().cards
-	if cards.is_empty():
+	if not state.can_play_card():
 		return -1
+	var p := state.current_player()
+	var reach := GameState.DICE_SIDES + (p.power if state.power_ready() else 0)
+	if p.progress + reach >= state.race_length():
+		return -1  # it may finish without one
+	var cards := p.cards
 	return cards.find(cards.max())
 
 
@@ -111,3 +115,9 @@ func _think() -> void:
 ## False if the race moved on while thinking (abandoned, restarted, or not our turn any more).
 func _still_my_turn(state: GameState, player: int, phase: GameState.Phase) -> bool:
 	return submit.is_valid() and state.current == player and state.phase == phase
+
+
+## The same while it is this bot's to roll, unless it only has the roll it made in a roll-off left
+## to move, which the session uses by itself.
+func _still_to_roll(state: GameState, player: int) -> bool:
+	return submit.is_valid() and state.current == player and state.can_choose()

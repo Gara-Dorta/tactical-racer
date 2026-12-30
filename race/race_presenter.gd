@@ -11,9 +11,8 @@ signal focus_changed(car: CarView)
 ## TRICK_ZOOM for a drive with overtaking tricks), or back out (0).
 signal close_up(zoom: float)
 
-## Starting grid: cars per row, and how far through the first space each row stands.
-const GRID_COLUMNS := 3
-const GRID_ROWS_T := [0.8, 0.45, 0.1]
+## In _at: a car not shown anywhere yet.
+const UNPLACED := -1000000
 ## Points a car drives through along a slip road to or from the pit lane.
 const SLIP_POINTS := 4
 ## The sound an event starts with: [effect, pitch jitter] (0 for a jingle at its own pitch). Sounds
@@ -67,7 +66,7 @@ func begin(p_session: RaceSession) -> void:
 	var seats := session.config.seats.size()
 	var players := session.state.players
 	_at.resize(seats)
-	_at.fill(0)
+	_at.fill(UNPLACED)
 	_lane.resize(seats)
 	_lane.fill(0)
 	_verge.resize(seats)
@@ -77,12 +76,14 @@ func begin(p_session: RaceSession) -> void:
 		# All false at the start; a restored race (RaceSession.resume) can be anywhere.
 		_verge[i] = 1 if p.off_track else (-1 if p.finished or p.stranded else 0)
 		_in_pit[i] = p.in_pit
-	# Cars sharing a space take its lanes in the order they got there.
+	# Cars sharing a space take its lanes in the order they got there (on the grid, by power).
 	var by_arrival := range(seats)
-	by_arrival.sort_custom(func(a: int, b: int) -> bool: return players[a].arrived < players[b].arrived)
+	by_arrival.sort_custom(func(a: int, b: int) -> bool:
+		if players[a].arrived != players[b].arrived:
+			return players[a].arrived < players[b].arrived
+		return players[a].power > players[b].power if players[a].power != players[b].power else a < b)
 	for i: int in by_arrival:
-		if players[i].progress > 0:
-			_arrive(i, players[i].progress)
+		_arrive(i, players[i].progress)
 	for i in seats:
 		var livery := RaceConfig.livery_of(session.config.seats[i])
 		var car := CarView.new()
@@ -133,18 +134,14 @@ func present(events: Array[Dictionary]) -> void:
 		_play()
 
 
-## Where a car stands on a space: in the lane it took there, or on the starting grid (rows of
-## three, the second straddling the line) before its first move.
+## Where a car stands on a space: in the lane it took there, behind its mark on the starting grid.
 func car_spot(player: int, progress: int) -> Vector3:
 	if _in_pit[player]:
 		# Two cars can share a box: one a little ahead of the other.
 		return board.pit_position(progress, 0.62 if player % 2 == 0 else 0.38)
-	if progress == 0:
-		@warning_ignore("integer_division")
-		var row := mini(player / GRID_COLUMNS, GRID_ROWS_T.size() - 1)
-		return board.lane_position(0, player % GRID_COLUMNS, GRID_COLUMNS, GRID_ROWS_T[row])
 	var lanes := session.track.lanes_at(progress)
-	return board.lane_position(progress, mini(_lane[player], lanes - 1), lanes)
+	var lane := mini(_lane[player], lanes - 1)
+	return board.grid_position(progress, lane) if progress < 0 else board.lane_position(progress, lane, lanes)
 
 
 ## Where `player`'s car stands between events, from the view state: on its verge, or at its
@@ -166,7 +163,7 @@ func _cars_shown_on(progress: int, ignore: int) -> Array[int]:
 	var size := session.track.size()
 	var out: Array[int] = []
 	for i in _at.size():
-		if i != ignore and _at[i] > 0 and _verge[i] == 0 and not _in_pit[i] \
+		if i != ignore and _at[i] != UNPLACED and _verge[i] == 0 and not _in_pit[i] \
 				and posmod(_at[i], size) == posmod(progress, size):
 			out.append(i)
 	return out
@@ -252,7 +249,10 @@ func _show(event: Dictionary) -> void:
 			hud.show_bonus(event["value"])
 			await get_tree().create_timer(0.5, false).timeout
 		"dice_rolled":
-			await hud.animate_roll(event["value"])
+			if event.get("rolled_off", false):
+				await hud.use_roll(event["value"])
+			else:
+				await hud.animate_roll(event["value"])
 		"card_played":
 			var drop := board.card_piles.screen_spot(board.card_piles.discard_drop_point())
 			await hud.animate_play_card(event["card"], event["value"], drop["center"], drop["scale"])
@@ -301,6 +301,19 @@ func _show(event: Dictionary) -> void:
 			hud.set_message(tr("%s spins and goes back %d squares") % [session.driver_name(spinner), event["card"]])
 			await board.card_piles.draw_spin(event["card"])
 			await _animate_spin(spinner, event["from"], event["to"])
+		"roll_off_started":
+			await _say(tr("Level cars roll off: the highest goes first"), 1.0)
+		"roll_off_turn":
+			refresh_view(false)
+			if event["again"]:
+				await _say(tr("A tie: %s rolls again") % session.driver_name(event["player"]), 0.8)
+		"roll_off_rolled":
+			await hud.animate_roll(event["value"])
+			cars[event["player"]].say(str(event["value"]), Palette.SUN)
+			await get_tree().create_timer(0.8, false).timeout
+		"rolled_off":
+			await _say(tr("%s goes first and moves the %d")
+				% [session.driver_name(event["player"]), event["rolls"][0]["values"].back()], 1.2)
 		"player_finished":
 			var done: int = event["player"]
 			board.audience_cheer(1.35, 2.5)
@@ -371,7 +384,7 @@ func _start_lights() -> void:
 ## last (finishing has its own, in player_finished).
 func _lap_sound(to: int) -> void:
 	var lap := floori(float(to) / session.track.size())  # laps done
-	if lap >= session.state.laps:
+	if lap < 1 or lap >= session.state.laps:  # leaving the grid is not a lap done
 		return
 	Audio.play(&"final_lap" if lap == session.state.laps - 1 else &"lap_complete", 0.0, 0.0)
 
@@ -461,8 +474,6 @@ func _spin_ahead(player: int, from: int, spaces: int) -> Vector3:
 ## Where `player`'s car can pass over the space after `progress` without driving through the
 ## cars on it: its own lane if that is free, else the nearest free one.
 func _clear_spot(player: int, progress: int) -> Vector3:
-	if progress <= 0:
-		return car_spot(player, progress)
 	if _in_pit[player]:
 		return board.pit_position(progress)
 	var lanes := session.track.lanes_at(progress)

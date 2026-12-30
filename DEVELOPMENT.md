@@ -231,7 +231,7 @@ to use instead: the `.pck` attached to a GitHub release and the repo at its tag.
   `CardFx` draw the cards and the effects; `DieView`, the 3D die that tumbles and can be clicked to roll), the menus and `UiKit` (shared widget builders), styled by
   `theme.tres`. `SetupMenu` switches between `TitleScreen`, `SettingsMenu`, the load slots and
   `LocalGameSetup` (circuit, `DriversStep`, race options); `ExitMenu` is the pause menu, with the
-  save slots and the save-before-leaving prompt. `SaveSlots` is the slot list (saving or loading)
+  save slots, the settings and the save-before-leaving prompt. `SaveSlots` is the slot list (saving or loading)
   and `ConfirmPopup` the pop-up that asks before overwriting or deleting a save; the save files
   themselves are `game/SavedGame` (setup plus `GameState.to_dict()`, as JSON). `world/`: sky, ambient light and sun, recoloured per theme.
 - `locale/`: translations (gettext). `messages.pot` is the template of every English string,
@@ -254,12 +254,14 @@ to use instead: the `.pck` attached to a GitHub release and the repo at its tag.
 - `maps/*.json`: circuits: name, theme, laps, the start point and heading, then the road as
   pieces in order, `{"straight": length}` or `{"curve": degrees, "radius": r}` (positive turns
   right), each with `"spaces"` (one letter per space: Y, R, B) and `"lanes"` (1 to 3 per space).
+  The last four spaces are the starting grid (two cars each), so they need at least 2 lanes
+  (exactly 2 looks best); the board paints a line in front of each starting position.
   Lengths are in map units (one is `BoardView.TILE`, a space is about one long); the last piece
   must end where the first begins. An optional `"pit": {"from": space, "spaces": "EEPPPPXX",
   "side": "left"}` puts a pit lane beside road spaces from.. (E entry, P box, X exit), and
   `"short": true` marks a short circuit. Plus props
   and where the card piles go,
   the format a map builder will write. Volcano Bay (volcanic beach, the default: 80 squares, 3
-  laps, colours as the ruleset's circuit F) and Glacier Gap (alpine: 69 squares, 4 laps, as
-  circuit D) are full-length circuits; Cliffside Circuit (island: 41 squares) and Mirage Mesa
+  laps, colours as the ruleset's circuit F with three reds made yellow) and Glacier Gap (alpine: 69 squares, 4 laps, as
+  circuit D, likewise) are full-length circuits; Cliffside Circuit (island: 41 squares) and Mirage Mesa
   (desert: 48 squares), 3 laps each, are short ones. All four have a pit lane.

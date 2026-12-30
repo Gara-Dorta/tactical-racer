@@ -6,6 +6,8 @@ computer or online with friends.
 
 Made by Gara Dorta. Based on Gustavo Dorta Dorta's racing board game.
 
+Collaborators: Roberto Padrón Velazques, Miguel Placencia Arteaga and Santi Izquierdo Herrera.
+
 <p align="center"><img src="docs/images/screenshot.png" width="60%" alt="A race on Volcano Bay: the purple car's move choices are lit up on the track"></p>
 
 The game is in English and Spanish. The rules, controls and settings are in

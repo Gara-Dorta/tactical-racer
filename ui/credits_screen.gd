@@ -1,13 +1,15 @@
 class_name CreditsScreen
 extends VBoxContainer
-## The credits screen's content: who made the game, whose board game it is based on, the licences
+## The credits screen's content: who made the game, whose board game it is based on, the collaborators, the licences
 ## and a link to the source code.
 
 signal back_requested
 
 const SOURCE_URL := "https://github.com/Gara-Dorta/tactical-racer"
 
-## The people credited: each role (translated) above a name (never translated).
+const COLLABORATORS: Array[String] = ["Roberto Padrón Velazques", "Miguel Placencia Arteaga", "Santi Izquierdo Herrera"]
+
+## The people credited: each role (translated) above its names (never translated).
 var names: Array[Label] = []
 ## Opens the game's source code, where the music and sound credits are too.
 var source_link: LinkButton
@@ -17,8 +19,9 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 14)
 	custom_minimum_size = Vector2(460, 0)
 	add_child(UiKit.label("Credits", &"Title", true))
-	_credit(UiKit.label("Created by", &"Small", true), "Gara Dorta")
-	_credit(UiKit.label("Based on the racing board game by", &"Small", true), "Gustavo Dorta Dorta")
+	_credit(UiKit.label("Created by", &"Small", true), ["Gara Dorta"])
+	_credit(UiKit.label("Based on the racing board game by", &"Small", true), ["Gustavo Dorta Dorta"])
+	_credit(UiKit.label("Collaborators", &"Small", true), COLLABORATORS)
 	var gap := Control.new()  # Sets the people apart from the licence and source lines.
 	gap.custom_minimum_size.y = 12
 	add_child(gap)
@@ -37,11 +40,12 @@ func _ready() -> void:
 	add_child(actions)
 
 
-func _credit(role: Label, person: String) -> void:
+func _credit(role: Label, people: Array[String]) -> void:
 	var block := UiKit.vbox(2)
 	block.add_child(role)
-	var name_label := UiKit.label(person, &"Heading", true)
-	name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	names.append(name_label)
-	block.add_child(name_label)
+	for person in people:
+		var name_label := UiKit.label(person, &"Heading", true)
+		name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		names.append(name_label)
+		block.add_child(name_label)
 	add_child(block)

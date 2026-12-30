@@ -3,8 +3,8 @@ extends CanvasLayer
 ## The in-race menu, opened with Esc (or the HUD's Menu button). It pauses the game while open.
 ## Emits what the player chose; the race decides what that means.
 ##
-## It has three views: the menu itself, the save slots (SaveSlots: they stay open after a save,
-## showing it worked) and, when quitting or going back to setup from a race that is not saved,
+## It has four views: the menu itself, the settings (SettingsMenu, as on the title screen), the
+## save slots (SaveSlots: they stay open after a save, showing it worked) and, when quitting or going back to setup from a race that is not saved,
 ## a prompt offering to save it first (ask_before_leaving).
 
 signal save_requested(slot: int)
@@ -13,8 +13,10 @@ signal restart_requested
 signal leave_requested(how: Leave)
 ## Leave for real: chosen in the prompt, or after saving from it.
 signal leave_confirmed(how: Leave)
+## The language changed in the settings: text already on screen needs writing again.
+signal language_changed
 
-enum View { MENU, SLOTS, LEAVE_PROMPT }
+enum View { MENU, SLOTS, LEAVE_PROMPT, SETTINGS }
 ## Ways to leave a race.
 enum Leave { SETUP, QUIT }
 
@@ -29,6 +31,8 @@ var can_restart: Callable
 var restart_button: Button
 ## The save slots, shown in place of the menu after Save game.
 var slots: SaveSlots
+## The settings, shown in place of the menu after Settings.
+var settings: SettingsMenu
 var view: View = View.MENU
 
 ## How the player is leaving, while the prompt (or the slots opened from it) is up.
@@ -61,6 +65,7 @@ func _ready() -> void:
 	_main.add_child(save_button)
 	restart_button = UiKit.button("Restart race", func() -> void: _choose(restart_requested))
 	_main.add_child(restart_button)
+	_main.add_child(UiKit.button("Settings", _open_settings))
 	_main.add_child(UiKit.button("Back to setup", leave_requested.emit.bind(Leave.SETUP)))
 	_main.add_child(UiKit.button("Quit game", leave_requested.emit.bind(Leave.QUIT)))
 	_main.add_child(UiKit.label("Esc to resume", &"Small", true))
@@ -70,6 +75,10 @@ func _ready() -> void:
 	slots.back_requested.connect(_show.bind(View.MENU))
 	slots.leave_requested.connect(_leave)
 	panel.add_child(slots)
+
+	settings = SettingsMenu.new()
+	settings.back_requested.connect(_show.bind(View.MENU))
+	panel.add_child(settings)
 
 	_leave_prompt = UiKit.vbox(12)
 	_leave_prompt.custom_minimum_size = Vector2(360, 0)
@@ -120,7 +129,9 @@ func close() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
-		if visible:
+		if visible and view == View.SETTINGS:
+			_show(View.MENU)
+		elif visible:
 			close()
 		else:
 			open()
@@ -134,8 +145,22 @@ func _open_slots(from_prompt: bool) -> void:
 	_show(View.SLOTS)
 
 
+func _open_settings() -> void:
+	settings.refresh()
+	_show(View.SETTINGS)
+	Audio.muffle(false)  # To hear the music and volumes being picked.
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and visible:
+		language_changed.emit()
+
+
 func _show(to: View) -> void:
+	if view == View.SETTINGS and to != View.SETTINGS and visible:
+		Audio.muffle(true)
 	view = to
+	settings.visible = to == View.SETTINGS
 	_main.visible = to == View.MENU
 	slots.visible = to == View.SLOTS
 	_leave_prompt.visible = to == View.LEAVE_PROMPT

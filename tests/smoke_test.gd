@@ -30,6 +30,8 @@ func _run() -> void:
 	await process_frame
 	await _test_setup_menu(race)
 	await _test_racing(race)
+	await _test_message_fits(race)
+	await _test_roll_off(race)
 	await _test_cards(race)
 	await _test_console(race)
 	await _test_exit_menu(race)
@@ -57,8 +59,9 @@ func _test_setup_menu(race: Race) -> void:
 		"settings offers display modes and resolutions")
 	menu.go_to(SetupMenu.Page.CREDITS)
 	check(menu.credits.is_visible_in_tree() and not menu.title.is_visible_in_tree(), "credits has its own screen")
-	check(menu.credits.names.map(func(l: Label) -> String: return l.text) == ["Gara Dorta", "Gustavo Dorta Dorta"],
-		"the credits name the author and the board game's inventor")
+	check(menu.credits.names.map(func(l: Label) -> String: return l.text) == ["Gara Dorta", "Gustavo Dorta Dorta",
+			"Roberto Padrón Velazques", "Miguel Placencia Arteaga", "Santi Izquierdo Herrera"],
+		"the credits name the author, the board game's inventor and the collaborators")
 	check(menu.credits.source_link.uri == CreditsScreen.SOURCE_URL, "the credits link to the source code")
 	menu.go_to(SetupMenu.Page.TITLE)
 	menu.open(RaceConfig.local_hot_seat(2))
@@ -134,6 +137,9 @@ func _test_racing(race: Race) -> void:
 		if session.state.phase == GameState.Phase.OVER:
 			break
 		await _settle(race)
+		while session.state.phase == GameState.Phase.ROLL_OFF:
+			race.input.roll()
+			await _settle(race)
 		var player := session.state.current
 		if session.state.phase == GameState.Phase.ROLL:  # not when back on track with a held roll
 			race.input.roll()
@@ -151,6 +157,74 @@ func _test_racing(race: Race) -> void:
 	var spots := race.presenter.cars.map(func(c: CarView) -> Vector3: return c.position.snapped(Vector3.ONE * 0.05))
 	for i in spots.size():
 		check(spots.count(spots[i]) == 1, "car %d has a spot of its own" % i)
+
+
+## Every message fits between the dice and camera panels, on the screen, with its text whole.
+func _test_message_fits(race: Race) -> void:
+	var hud := race.hud
+	hud._check_box.visible = true  # The dice panel at its widest.
+	hud.show_bonus(35)
+	await process_frame
+	await process_frame
+	var spanish: Translation = load("res://locale/es.po")
+	var texts: Array[String] = ["Ok"]
+	for id in spanish.get_message_list():
+		if (id.contains("%s") or id.contains("(Space)") or id.contains("square")) and id.length() < 140:
+			for text: String in [id, spanish.get_message(id)]:
+				texts.append(text.replace("%s", "Ayoze Amortiguador"))
+	var bad: Array[String] = []
+	var wrapped := 0
+	for text in texts:
+		hud.set_message(text)
+		await process_frame
+		var bar := hud._message_bar.get_global_rect()
+		wrapped += 1 if hud._message.get_line_count() > 1 else 0
+		if bar.intersects(hud._dice_panel.get_global_rect()) or bar.intersects(hud._camera_panel.get_global_rect()) \
+				or not hud._root.get_global_rect().encloses(bar) or bar.intersects(hud.hand.get_global_rect()) \
+				or not bar.encloses(hud._message.get_global_rect()) \
+				or hud._message.get_visible_line_count() < hud._message.get_line_count():
+			bad.append(text)
+	check(texts.size() > 60 and wrapped > 0 and bad.is_empty(), "every message fits between the bottom panels: %s" % [bad])
+	hud._check_box.visible = false
+	hud.show_bonus(0)
+
+
+## Two cars level: each driver presses Roll, again after a tie, and the winner is then straight on
+## to picking a square, with the card they marked.
+func _test_roll_off(race: Race) -> void:
+	var session := race.start_race(RaceConfig.local_hot_seat(2))
+	var state := session.state
+	await _settle(race)
+	session.forced_dice = [5, 5, 3, 3, 2, 4]
+	for i in 2:
+		race.input.roll()
+		await _settle(race)
+		race.input.move(5)
+		await _settle(race)
+	var first := state.current
+	check(state.phase == GameState.Phase.ROLL_OFF and not race.hud._roll_button.disabled, "level cars: the first driver may roll")
+	race.input.roll()
+	await _settle(race)
+	check(state.current != first and state.phase == GameState.Phase.ROLL_OFF and not race.hud._roll_button.disabled,
+		"then it waits for the other driver to roll")
+	session.cheat({"type": "give_card", "player": state.current, "value": 7})
+	await _settle(race)
+	race.hud.card_clicked.emit(0)
+	await _settle(race)
+	race.input.roll()
+	await _settle(race)
+	check(state.current == first and state.phase == GameState.Phase.ROLL_OFF, "a tie: the first driver rolls again")
+	race.input.roll()
+	await _settle(race)
+	check(state.selected_card == 0 and race.hud.hand.cards.get_child_count() == 1, "the other driver's card is still marked")
+	race.input.roll()
+	await _settle(race)
+	check(state.current != first and state.phase == GameState.Phase.MOVE and state.dice == 4 and state.card_bonus == 7,
+		"the winner picks a square with no other roll, card included")
+	check(race.hud.hand.cards.get_child_count() == 0 and race.hud.hand.fly_layer.get_child_count() == 0, "the card left the hand")
+	race.input.move(1)
+	await _settle(race)
+	check(state.current == first and state.phase == GameState.Phase.MOVE and state.dice == 2, "then the other car moves its own roll")
 
 
 ## Three sixes in a row win a card, which flies into the hand; clicking it marks it, and the
@@ -237,6 +311,24 @@ func _test_exit_menu(race: Race) -> void:
 	race.input.roll()
 	race.exit_menu.open()
 	check(paused and race.exit_menu.visible, "the exit menu pauses the game")
+	race.exit_menu._open_settings()
+	check(race.exit_menu.settings.is_visible_in_tree() and paused, "the settings open in the pause menu, still paused")
+	race.exit_menu.close()
+	await _settle(race)
+	race.exit_menu.open()
+	race.exit_menu._open_settings()
+	TranslationServer.set_locale("es")
+	await process_frame
+	check(race.hud._turn_label.text.begins_with("Turno de"), "changing the language there changes the HUD")
+	TranslationServer.set_locale("en")
+	await process_frame
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	Input.parse_input_event(esc)
+	await process_frame
+	await process_frame
+	check(race.exit_menu.visible and race.exit_menu.view == ExitMenu.View.MENU and paused, "Esc goes back to the pause menu")
 	race.exit_menu.close()
 	check(not paused, "resume unpauses")
 	await _settle(race)
@@ -244,7 +336,7 @@ func _test_exit_menu(race: Race) -> void:
 	race.exit_menu.open()
 	race.exit_menu._choose(race.exit_menu.restart_requested)
 	check(race.session != old_session and race.session.state.players.all(
-		func(p: PlayerState) -> bool: return p.progress == p.power), "restart puts everyone back on the grid")
+		func(p: PlayerState) -> bool: return p.progress == -1), "restart puts everyone back on the grid")
 	check(not paused, "restart unpauses")
 	race.input.roll()
 	await _settle(race)
@@ -450,7 +542,7 @@ func _test_bot_race(race: Race) -> void:
 		seat["controller"] = RaceConfig.CONTROLLER_BOT
 	var session := race.start_race(config)
 	# Rolls that make no move (blocked, off track) and moves with no roll (back on track).
-	var counts := {"player_blocked": 0, "went_off_track": 0, "back_on_track": 0}
+	var counts := {"player_blocked": 0, "went_off_track": 0, "back_on_track": 0, "roll_off_rolled": 0}
 	session.events_applied.connect(func(events: Array[Dictionary]) -> void:
 		for e in events:
 			if counts.has(e["type"]):
@@ -463,7 +555,7 @@ func _test_bot_race(race: Race) -> void:
 	check(session.state.winner >= 0, "a bot wins (nobody strands themselves)")
 	var rolls := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "roll").size()
 	var moves := session.action_log.filter(func(a: Dictionary) -> bool: return a["type"] == "move").size()
-	check(rolls + counts["back_on_track"] == moves + counts["player_blocked"] + counts["went_off_track"],
+	check(rolls + counts["back_on_track"] == moves + counts["roll_off_rolled"] + counts["player_blocked"] + counts["went_off_track"],
 		"every bot roll is followed by a move, unless blocked or off track")
 	check(session.state.players.all(func(p: PlayerState) -> bool: return p.finished or p.stranded),
 		"the race ends once every car has finished or is out of petrol")

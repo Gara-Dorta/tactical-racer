@@ -18,6 +18,9 @@ signal camera_requested(action: StringName)
 ## The starting grid card was closed (Start button or its time ran out).
 signal grid_closed
 
+## Space between the message and the panels on either side.
+const MESSAGE_MARGIN := 14.0
+
 ## How long the starting grid card stays up unless Start is pressed first.
 ## Whether the finish screen offers Race again (not to a joined online player).
 var can_restart := true
@@ -37,6 +40,11 @@ var _roll_button: Button
 var _pit_button: Button
 var _die: DieView
 var _message: Label
+## The message's dark bar, and the empty space kept for it under the hand.
+var _message_bar: PanelContainer
+var _message_slot: Control
+var _dice_panel: PanelContainer
+var _camera_panel: PanelContainer
 var _over: PanelContainer
 var _over_label: Label
 var _results: GridContainer
@@ -145,35 +153,43 @@ func refresh(session: RaceSession, can_act: bool) -> void:
 			status += " · " + tr("cards: %d") % other.cards.size()
 		var driver := session.driver_name(i) + (" " + tr("(bot)") if session.is_bot(i) else "")
 		_standings.add_child(_player_row(other.color, driver, status, i == state.current))
-	_set_can_roll(can_act and state.phase == GameState.Phase.ROLL)
+	_set_can_roll(can_act and state.can_choose())
+	if state.phase == GameState.Phase.ROLL and p.next_roll > 0:
+		_die.show_value(p.next_roll)
 	_pit_button.visible = state.can_select_pit()
 	_pit_button.disabled = not can_act
 	_pit_button.button_pressed = p.pit_wanted
-	hand.show_hand(state.current, p.cards, state.selected_card if state.phase == GameState.Phase.ROLL else -1,
-		can_act and state.phase == GameState.Phase.ROLL, p.sixes, p.ones)
+	hand.show_hand(state.current, p.cards, state.selected_card if state.is_rolling() else -1,
+		can_act and state.can_play_card(), p.sixes, p.ones)
 	show_bonus(state.power_bonus + state.card_bonus)
 	if state.phase == GameState.Phase.MOVE:
 		_die.show_value(state.dice)
-	elif state.phase == GameState.Phase.ROLL:
+	elif state.is_rolling():
 		hide_check()
 	_turn_message = _turn_text(state, human, current_name)
-	_message.text = _turn_message
+	_write_message(_turn_message)
 
 
 ## What the current player is to do now.
 func _turn_text(state: GameState, human: bool, current_name: String) -> String:
 	var p := state.current_player()
-	if state.phase == GameState.Phase.ROLL:
+	if state.is_rolling():
 		if not human:
 			return tr("%s is thinking…") % current_name
+		if p.next_roll > 0:
+			return ""  # About to be moved by itself.
 		if state.selected_card >= 0:
 			return tr("Card +%d ready: roll the dice  (Space)") % p.cards[state.selected_card]
+		if state.phase == GameState.Phase.ROLL_OFF:
+			return tr("Roll-off: roll  (Space). The highest goes first, and you move this roll")
 		if p.in_pit:
 			return tr("In the pit lane: roll to drive on  (Space)")
 		if state.pit_owed(state.current):
 			return tr("Worn tyres: you will turn into the pits at the next entry. Roll  (Space)")
 		if state.power_ready():
 			return tr("First turn of the lap: your power (+%d) adds to the roll. Roll  (Space)") % p.power
+		if not p.cards.is_empty() and not state.can_play_card():
+			return tr("Roll the dice  (Space). A card cannot take you over the finish line")
 		if not p.cards.is_empty():
 			return tr("Roll the dice  (Space), or click a card to add it first")
 		return tr("Roll the dice  (Space)")
@@ -191,6 +207,8 @@ func _turn_text(state: GameState, human: bool, current_name: String) -> String:
 	elif state.card_bonus > 0:
 		text = tr("%d + card %d = %d: click a lit square. The card's squares cost only their own colour") \
 			% [state.dice, state.card_bonus, state.roll]
+	if state.card_stops_at_line():
+		text += "  " + tr("(a card cannot take you over the finish line)")
 	var affordable := state.affordable_steps()
 	if affordable < state.roll:
 		text += "  " + tr("(petrol for %d at most)") % affordable
@@ -202,12 +220,12 @@ func set_fuel_capacity(capacity: int) -> void:
 
 
 func set_message(text: String) -> void:
-	_message.text = text
+	_write_message(text)
 
 
 ## Puts back the message of the last refresh() (after a move preview).
 func restore_message() -> void:
-	_message.text = _turn_message
+	_write_message(_turn_message)
 
 
 func show_selected_card(index: int) -> void:
@@ -240,6 +258,13 @@ func animate_roll(value: int) -> void:
 	show_bonus(0)
 	hide_check()
 	await _die.roll(value)
+
+
+## Takes the roll the car made in a roll-off: the die, already showing it, hops.
+func use_roll(value: int) -> void:
+	_set_can_roll(false)
+	hand.lock()
+	await show_held_roll(value, 0)
 
 
 ## The off-track check after a six: a second die is tossed beside the first and lands on
@@ -357,6 +382,8 @@ func _build_dice_panel() -> void:
 	_roll_button = UiKit.button("Roll 1d6", func() -> void: roll_requested.emit(), 150, &"BigButton")
 	row.add_child(_roll_button)
 	panel.add_child(row)
+	_dice_panel = panel
+	panel.resized.connect(_fit_message)
 	_game_widgets.append(panel)
 
 
@@ -370,13 +397,56 @@ func _build_message() -> void:
 	_root.add_child(column)
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24)
 	column.add_child(hand)
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"DarkPanel"
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_message = UiKit.label("", &"Message")
-	panel.add_child(_message)
-	column.add_child(panel)
+	_message_slot = Control.new()
+	_message_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_message_slot)
+	_message_bar = PanelContainer.new()
+	_message_bar.theme_type_variation = &"DarkPanel"
+	_message = UiKit.label("", &"Message", true)
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message_bar.add_child(_message)
+	_message_slot.add_child(_message_bar)
+	_message_slot.item_rect_changed.connect(_place_message)
 	_game_widgets.append(column)
+
+
+func _write_message(text: String) -> void:
+	_message.text = text
+	_fit_message()
+
+
+## Keeps the message between the dice and camera panels: as wide as its text, or wrapped onto
+## more lines when there is no room for it on one.
+func _fit_message() -> void:
+	if not _camera_panel:
+		return  # still being built
+	var font := _message.get_theme_font("font")
+	var font_size := _message.get_theme_font_size("font_size")
+	var padding := _message_bar.get_theme_stylebox("panel").get_minimum_size()
+	var gap := _message_gap()
+	var room := gap.y - gap.x - padding.x
+	var width := minf(ceilf(font.get_string_size(_message.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x) + 2.0, room)
+	_message.custom_minimum_size.x = width
+	_message.size.x = width  # so that the label knows how many lines it takes
+	var lines := _message.get_line_count()
+	var height := lines * _message.get_line_height() + (lines - 1) * _message.get_theme_constant("line_spacing")
+	_message_bar.size = Vector2(width, height) + padding
+	_message_slot.custom_minimum_size.y = _message_bar.size.y
+	_place_message()
+
+
+## In the middle of the screen, or as near it as the panels leave room.
+func _place_message() -> void:
+	if not _camera_panel:
+		return
+	var gap := _message_gap()
+	var x := clampf((_root.size.x - _message_bar.size.x) * 0.5, gap.x, maxf(gap.x, gap.y - _message_bar.size.x))
+	_message_bar.global_position = Vector2(x, _message_slot.global_position.y)
+
+
+## Where the free space between the bottom panels begins and ends (x, y), across the screen.
+func _message_gap() -> Vector2:
+	return Vector2(_dice_panel.get_rect().end.x + MESSAGE_MARGIN, _camera_panel.position.x - MESSAGE_MARGIN)
 
 
 func _build_camera_panel() -> void:
@@ -395,8 +465,13 @@ func _build_camera_panel() -> void:
 	box.add_child(row)
 	var hint := UiKit.label("Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit", &"Small")
 	hint.add_theme_font_size_override("font_size", 13)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # Under the buttons, no wider: the message needs the room.
+	hint.custom_minimum_size.x = row.get_combined_minimum_size().x
 	box.add_child(hint)
 	panel.add_child(box)
+	_camera_panel = panel
+	panel.item_rect_changed.connect(_fit_message)
+	_root.resized.connect(_fit_message)
 	_game_widgets.append(panel)
 
 
@@ -503,7 +578,7 @@ func _build_grid_card() -> void:
 	var box := UiKit.vbox(14)
 	box.custom_minimum_size = Vector2(460, 0)
 	box.add_child(UiKit.label("Starting grid", &"Title"))
-	box.add_child(UiKit.paragraph("Qualifying sets the power: the fastest starts on square 25 with power 25, the next on 24, and so on."))
+	box.add_child(UiKit.paragraph("The fastest in qualifying starts at the front and gets the most power. Power adds to the first roll of each lap, from lap 2."))
 	_grid_rows = GridContainer.new()
 	_grid_rows.columns = 4
 	_grid_rows.add_theme_constant_override("h_separation", 18)

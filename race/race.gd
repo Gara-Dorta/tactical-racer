@@ -100,6 +100,7 @@ func _ready() -> void:
 	exit_menu.save_requested.connect(save_game)
 	exit_menu.restart_requested.connect(restart_race)
 	exit_menu.leave_requested.connect(request_leave)
+	exit_menu.language_changed.connect(_rewrite_hud)
 	exit_menu.leave_confirmed.connect(leave)
 	setup_menu.open(initial_config)
 	Audio.menu_music()
@@ -172,6 +173,13 @@ func _begin_client_race(client_session: ClientSession, resume: bool) -> void:
 		session.resume()
 	else:
 		session.start()
+
+
+## Writes the HUD's text again in the language just picked. During an animation it is left alone:
+## the HUD is refreshed when that ends.
+func _rewrite_hud() -> void:
+	if session and not presenter.busy:
+		presenter.refresh_view(session.state.phase != GameState.Phase.OVER and session.is_local_human(session.state.current))
 
 
 ## Same drivers and settings, from the start line.
@@ -320,7 +328,7 @@ func _hand_to_bots(peer: int) -> void:
 		session.controllers[i] = bot
 		changed = true
 		var state := session.state
-		if i == state.current and state.phase == GameState.Phase.ROLL:
+		if i == state.current and state.is_rolling():
 			bot.on_turn_started.call_deferred(state, i)
 		elif i == state.current and state.phase == GameState.Phase.MOVE:
 			bot.on_dice_rolled.call_deferred(state, i, state.dice)

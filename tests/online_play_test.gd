@@ -86,7 +86,7 @@ func _play(host: Race, guest: Race, address: String) -> void:
 	check(guest.session.is_local_human(ana_seat), "the player drives their own car")
 
 	# The player's turn, played from their screen.
-	check(await _wait(func() -> bool: return guest.input.can_act() and guest.session.state.phase == GameState.Phase.ROLL, 60.0),
+	check(await _wait(func() -> bool: return guest.input.can_act() and guest.session.state.can_choose(), 60.0),
 		"the player's turn comes")
 	var before := host.session.action_log.size()
 	guest.input.roll()

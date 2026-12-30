@@ -5,7 +5,8 @@ extends RefCounted
 ## Every change goes through apply_action() with a plain Dictionary naming the acting player:
 ##   {"type": "select_card", "player": 0, "card": index in hand, or -1 for none}  (before rolling)
 ##   {"type": "select_pit", "player": 0, "on": true}     (before rolling: stop at the next pit entry)
-##   {"type": "roll", "player": 0, "value": 1..6, "check": 1..6}
+##   {"type": "roll", "player": 0, "value": 1..6, "check": 1..6}   (also a driver's roll in a
+##       roll-off, and then, once it is their turn, using that roll: "value" is ignored)
 ##       "check" is the off-track check roll, needed when value is 6 (the session rolls both).
 ##   {"type": "move", "player": 0, "steps": 1..roll}
 ## It returns the events that happened, in order (empty when the action is illegal):
@@ -14,7 +15,8 @@ extends RefCounted
 ##   {"type": "turn_started", "player": p}
 ##   {"type": "card_selected", "player": p, "card": i}
 ##   {"type": "pit_selected", "player": p, "on": bool}
-##   {"type": "dice_rolled", "player": p, "value": v}
+##   {"type": "dice_rolled", "player": p, "value": v}     (with "rolled_off": true when it is the
+##       car's roll from a roll-off, not a new one)
 ##   {"type": "power_used", "player": p, "value": v}       (added to this roll, automatically)
 ##   {"type": "card_played", "player": p, "card": i, "value": v}   (the card marked before rolling)
 ##   {"type": "six_rolled", "player": p, "count": sixes so far}
@@ -35,6 +37,12 @@ extends RefCounted
 ##   {"type": "spin_reshuffled", "count": n}
 ##   {"type": "spun", "player": p, "card": v, "from": a, "to": b}
 ##   {"type": "player_blocked", "player": p}   (rolled, but a full space ahead allows no move)
+##   {"type": "roll_off_started", "players": [...]}   (level cars, before the first has its turn)
+##   {"type": "roll_off_turn", "player": p, "again": bool}   (p is to roll; again: after a tie)
+##   {"type": "roll_off_rolled", "player": p, "value": v}
+##   {"type": "rolled_off", "player": p, "rolls": [{"player", "values": [1..6, ...]}, ...]}
+##       (everyone has rolled: p goes first, and the rolls are in the order they go; a car has as
+##       many values as times it rolled, and moves the last one)
 ##   {"type": "player_finished", "player": p, "place": 1..}
 ##   {"type": "player_stranded", "player": p}  (retired: cannot afford the next space)
 ##   {"type": "race_over", "winner": p, "results": [players, first place first]}
@@ -44,17 +52,25 @@ extends RefCounted
 ## to_dict() / from_dict() save and restore the whole state.
 ##
 ## Turn order: at the start of each round the cars are ranked by distance covered and the
-## leader goes first. Level cars go in the order they got there, a car off track behind them.
+## leader goes first. When a car catches others up and stays on their square, they roll off when
+## their turn comes (Phase.ROLL_OFF): each driver rolls, with their card and pit stop chosen as for
+## any roll, ties again. The highest goes first, and each moves the number it rolled (no other roll).
+## Otherwise (a car spun back level with another) level
+## cars go in the order they got there. A car off track goes behind them, with no roll-off.
+##
+## Starting grid: the cars line up behind the start line, GRID_ROW to a square, the fastest
+## qualifier first. So lap 1 is a few squares longer than the others, and it has no power.
 ##
 ## Space capacity: each space holds as many cars as it has lanes (1 to 3); the 2- and 3-lane
 ## spaces are the overtaking spaces. A full space can neither be entered nor passed, so a move
-## stops before it; with no move left the turn passes. Cars on the starting grid (progress 0),
-## off track, finished or out of petrol do not count.
+## stops before it; with no move left the turn passes. Cars off track, finished or out of petrol
+## do not count.
 ##
 ## A move is made of parts: the dice, plus the driver's power on the first turn of a lap from
 ## lap 2 (added automatically), plus a bonus card. The dice and power pay the running maximum
 ## (FuelRules.step_costs); the card's squares pay only their own colour. Passing a car that
-## stands on a red or blue space doubles the whole move's cost.
+## stands on a red or blue space doubles the whole move's cost. A move with a card cannot cross
+## the finish line: it stops before it, so the cards must be spent before the last move.
 ##
 ## Pit stops (circuits with a pit lane): after Track.skids_per_pit() skids, or by choice, a car turns
 ## into the pit lane at the next pit entry. Pit lane space k lies beside road space from + k, so
@@ -68,7 +84,8 @@ extends RefCounted
 ## are shuffled with a seeded generator kept in the state, so a race replays the same from its
 ## actions.
 
-enum Phase { ROLL, MOVE, OVER }
+## ROLL_OFF: `current` is to roll in a roll-off, which is not their turn yet.
+enum Phase { ROLL, MOVE, OVER, ROLL_OFF }
 
 const DICE_SIDES := 6
 ## Bonus cards: value -> how many of them are in the deck.
@@ -83,6 +100,8 @@ const ONES_PER_SPIN := 3
 const SKID_COST := 6
 ## The check roll after a six that sends the car off track.
 const OFF_TRACK_CHECK := 1
+## Cars on each square of the starting grid.
+const GRID_ROW := 2
 
 
 ## Cards in a full deck.
@@ -119,6 +138,9 @@ var roll: int:
 var selected_card: int = -1
 ## A third 1 was rolled this turn: the car spins once it has moved.
 var spin_due: bool = false
+## The roll-off going on: the cars in it, and those still to roll, the next one first.
+var roll_off: Array[int] = []
+var roll_off_waiting: Array[int] = []
 ## The lap the current player's turn started in.
 var turn_lap: int = 1
 ## Card values; the top of each deck is the end of its array.
@@ -135,9 +157,8 @@ var _deck_rng := RandomNumberGenerator.new()
 
 
 ## roster: Array of {"name": String, "color": Color, "power": int, "time": int ms} (power and
-## time optional). Each car starts on the square matching its power (0: the grid behind the
-## line). laps 0 keeps the track's
-## own lap count. deck_seed decides the order of both decks.
+## time optional). The cars line up on the grid behind the start line, most power first. laps 0
+## keeps the track's own lap count. deck_seed decides the order of both decks.
 func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_seed := 0) -> void:
 	track = p_track
 	laps = p_laps if p_laps > 0 else track.laps
@@ -148,14 +169,19 @@ func setup(p_track: Track, roster: Array, start_fuel: int, p_laps := 0, deck_see
 		p.color = entry["color"]
 		p.power = int(entry.get("power", 0))
 		p.qualifying_ms = int(entry.get("time", 0))
-		p.progress = p.power
 		p.fuel = start_fuel
 		players.append(p)
+	var grid := starting_grid()
+	for place in grid.size():
+		@warning_ignore("integer_division")
+		players[grid[place]["player"]].progress = -1 - place / GRID_ROW
 	phase = Phase.ROLL
 	round_number = 0
 	order.clear()
 	turn_index = 0
 	_clear_turn()
+	roll_off.clear()
+	roll_off_waiting.clear()
 	turn_lap = 1
 	finishers.clear()
 	retirees.clear()
@@ -200,6 +226,22 @@ func current_player() -> PlayerState:
 	return players[current]
 
 
+## True when the current player is to roll, for their turn or in a roll-off.
+func is_rolling() -> bool:
+	return phase == Phase.ROLL or phase == Phase.ROLL_OFF
+
+
+## True when the current player may still choose what goes with their roll (a card, a pit stop):
+## not when it is their turn with the roll they made in a roll-off.
+func can_choose() -> bool:
+	return is_rolling() and current_player().next_roll == 0
+
+
+## The last square of the starting grid: no car goes further back.
+func grid_back() -> int:
+	return -ceili(float(players.size()) / GRID_ROW)
+
+
 ## Squares to cover from the start line to finish.
 func race_length() -> int:
 	return track.size() * laps
@@ -227,7 +269,7 @@ func is_racing(player: int) -> bool:
 ## of a lap, from lap 2 on, and they have not rolled yet.
 func power_ready() -> bool:
 	var p := current_player()
-	return phase == Phase.ROLL and p.power > 0 and not p.off_track and turn_lap >= 2 \
+	return is_rolling() and p.power > 0 and not p.off_track and turn_lap >= 2 \
 		and turn_lap > p.last_turn_lap
 
 
@@ -241,8 +283,8 @@ func ranking() -> Array[int]:
 	return out
 
 
-## True when player `a` ranks ahead of `b`: further on; level, then not off track, then there
-## first, then more power.
+## True when player `a` ranks ahead of `b`: further on; level, then not off track, then by
+## precedence (the roll-off, or there first), then more power.
 func _ahead_of(a: int, b: int) -> bool:
 	var pa := players[a]
 	var pb := players[b]
@@ -254,8 +296,8 @@ func _ahead_of(a: int, b: int) -> bool:
 	var behind_b := pb.off_track or pb.in_pit
 	if behind_a != behind_b:
 		return behind_b
-	if pa.arrived != pb.arrived:
-		return pa.arrived < pb.arrived
+	if pa.precedence != pb.precedence:
+		return pa.precedence < pb.precedence
 	if pa.power != pb.power:
 		return pa.power > pb.power
 	return a < b
@@ -283,8 +325,21 @@ func pit_owed(player: int) -> bool:
 ## rolling, outside the pit lane, on track, and before the stop is owed anyway.
 func can_select_pit() -> bool:
 	var p := current_player()
-	return phase == Phase.ROLL and track.has_pit() and not p.in_pit and not p.off_track \
+	return can_choose() and track.has_pit() and not p.in_pit and not p.off_track \
 		and not pit_owed(current)
+
+
+## True when the current player may add a card to this roll: before rolling, on track, and not
+## when the very next square is past the finish line, which a move with a card cannot cross.
+func can_play_card() -> bool:
+	var p := current_player()
+	return can_choose() and not p.cards.is_empty() and not p.off_track \
+		and (p.progress + 1 < race_length() or on_pit(current, p.progress + 1))
+
+
+## True when the current move has a card and would otherwise reach the finish line.
+func card_stops_at_line() -> bool:
+	return phase == Phase.MOVE and card_bonus > 0 and current_player().progress + roll >= race_length()
 
 
 ## Progress where `player`'s pit lane begins: the visit they are on, or the next entry ahead.
@@ -410,7 +465,8 @@ func _affordable(walk: Dictionary) -> int:
 
 
 ## Moves the current player may make now, shortest first: 1..roll squares, as far as the
-## petrol allows and no further than the first full space ahead (or their own pit box). Each is
+## petrol allows and no further than the first full space ahead (or their own pit box, or, with
+## a card, the finish line). Each is
 ## {"steps", "costs": [per square], "cost", "overtook", "pit": [per square: in the pit lane]}.
 func move_options() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -424,7 +480,10 @@ func move_options() -> Array[Dictionary]:
 		if walk["pit"][s - 1]:
 			if not p.pit_served and at > box:
 				break  # no driving past your own pit box
-		elif at < race_length() and is_full(at, current):
+		elif at >= race_length():
+			if card_bonus > 0:
+				break  # a card cannot take a car over the finish line
+		elif is_full(at, current):
 			break
 		var costs := _costs_within(walk, s)
 		var pit: Array[bool] = []
@@ -443,14 +502,13 @@ func legal_steps() -> Array[int]:
 
 
 ## Cars standing on the space reached after `progress` (any lap), leaving out `ignore` and the
-## cars that take no room: on the starting grid, off track, in the pit lane, finished or out of
-## the race.
+## cars that take no room: off track, in the pit lane, finished or out of the race.
 func cars_on(progress: int, ignore := -1) -> int:
 	var space := posmod(progress, track.size())
 	var count := 0
 	for i in players.size():
 		var p := players[i]
-		if i != ignore and p.progress > 0 and is_racing(i) and not p.off_track and not p.in_pit \
+		if i != ignore and is_racing(i) and not p.off_track and not p.in_pit \
 				and posmod(p.progress, track.size()) == space:
 			count += 1
 	return count
@@ -480,7 +538,9 @@ func apply_action(action: Dictionary) -> Array[Dictionary]:
 
 
 func _select_card(card: int, events: Array[Dictionary]) -> void:
-	if phase != Phase.ROLL or current_player().off_track or card < -1 or card >= current_player().cards.size():
+	if not can_choose() or card < -1 or card >= current_player().cards.size():
+		return
+	if card >= 0 and not can_play_card():
 		return
 	selected_card = card
 	events.append({"type": "card_selected", "player": current, "card": card})
@@ -496,17 +556,27 @@ func _select_pit(on: bool, events: Array[Dictionary]) -> void:
 
 
 func _roll(value: int, check: int, events: Array[Dictionary]) -> void:
-	if phase != Phase.ROLL or current_player().off_track or value < 1 or value > DICE_SIDES:
-		return
-	if value == DICE_SIDES and (check < 1 or check > DICE_SIDES):
+	if not is_rolling() or current_player().off_track:
 		return
 	var p := current_player()
+	var from_roll_off := p.next_roll > 0
+	if from_roll_off:
+		value = p.next_roll
+	if value < 1 or value > DICE_SIDES or (value == DICE_SIDES and (check < 1 or check > DICE_SIDES)):
+		return
+	if phase == Phase.ROLL_OFF:
+		_roll_in_roll_off(value, events)
+		return
+	p.next_roll = 0
 	var with_power := power_ready()
 	dice = value
 	power_bonus = 0
 	card_bonus = 0
 	phase = Phase.MOVE
-	events.append({"type": "dice_rolled", "player": current, "value": value})
+	var rolled := {"type": "dice_rolled", "player": current, "value": value}
+	if from_roll_off:
+		rolled["rolled_off"] = true
+	events.append(rolled)
 	if with_power:
 		power_bonus = p.power
 		events.append({"type": "power_used", "player": current, "value": power_bonus})
@@ -621,16 +691,116 @@ func _move(steps: int, events: Array[Dictionary]) -> void:
 			_end_turn(events)
 		return
 	_spin_if_due(events)
+	p.caught_up = p.progress == from + steps and _level_with(current).size() > 1  # not when it spun back
 	_end_turn(events)
 
 
 func _arrive(player: int) -> void:
 	_arrivals += 1
 	players[player].arrived = _arrivals
+	players[player].precedence = _arrivals
+
+
+## `player` and the cars level with it that would roll off: on the same square of the same lap, on
+## the road (cars off track or in the pit lane rank behind anyway) and able to go on.
+func _level_with(player: int) -> Array[int]:
+	var out: Array[int] = []
+	for i in players.size():
+		var p := players[i]
+		if p.progress == players[player].progress and p.is_racing() and not p.off_track \
+				and not p.in_pit and can_go_on(i):
+			out.append(i)
+	return out
+
+
+## Before the turn of the next player in the order: if a car caught others up here, those still to
+## go this round roll off, one driver at a time. Returns whether a roll-off began.
+func _start_roll_off(events: Array[Dictionary]) -> bool:
+	var level := _level_with(order[turn_index])
+	level.assign(level.filter(func(i: int) -> bool: return order.find(i) >= turn_index and players[i].next_roll == 0))
+	if level.size() < 2 or not level.has(order[turn_index]) \
+			or not level.any(func(i: int) -> bool: return players[i].caught_up):
+		return false
+	level.sort_custom(func(a: int, b: int) -> bool: return order.find(a) < order.find(b))
+	for i in level:
+		players[i].caught_up = false
+		players[i].off_rolls.clear()
+		players[i].next_card = -1
+	roll_off.assign(level)
+	roll_off_waiting.assign(level)
+	phase = Phase.ROLL_OFF
+	events.append({"type": "roll_off_started", "players": level.duplicate()})
+	_next_in_roll_off(events, false)
+	return true
+
+
+## The next driver waiting is to roll, with the card they marked before a tie still marked.
+func _next_in_roll_off(events: Array[Dictionary], again: bool) -> void:
+	current = roll_off_waiting[0]
+	turn_lap = lap_of(current)
+	selected_card = current_player().next_card
+	events.append({"type": "roll_off_turn", "player": current, "again": again})
+
+
+## The current player's roll in the roll-off. After the last one, those who tied roll again, or
+## else the cars go in the order of their rolls, each to move its last one (PlayerState.next_roll).
+func _roll_in_roll_off(value: int, events: Array[Dictionary]) -> void:
+	var p := current_player()
+	p.off_rolls.append(value)
+	p.next_card = selected_card
+	selected_card = -1
+	events.append({"type": "roll_off_rolled", "player": current, "value": value})
+	roll_off_waiting.pop_front()
+	# A cheat may have taken a car over the finish line meanwhile.
+	roll_off_waiting.assign(roll_off_waiting.filter(is_racing))
+	if not roll_off_waiting.is_empty():
+		_next_in_roll_off(events, p.off_rolls.size() > 1)
+		return
+	var level: Array[int] = []
+	level.assign(roll_off.filter(is_racing))
+	var values := {}
+	for i in level:
+		values[i] = players[i].off_rolls
+	roll_off_waiting.assign(_tied(level, values))
+	if not roll_off_waiting.is_empty():
+		_next_in_roll_off(events, true)
+		return
+	# Arrays compare value by value, so a later roll only separates the cars that tied before it.
+	var ranked := level.duplicate()
+	ranked.sort_custom(func(a: int, b: int) -> bool: return values[a] > values[b])
+	var places := level.map(func(i: int) -> int: return players[i].precedence)
+	places.sort()
+	var turns := level.map(func(i: int) -> int: return order.find(i))
+	turns.sort()
+	var rolls: Array[Dictionary] = []
+	for k in ranked.size():
+		var car := players[ranked[k]]
+		rolls.append({"player": ranked[k], "values": car.off_rolls.duplicate()})
+		car.precedence = places[k]
+		car.next_roll = car.off_rolls.back()
+		order[turns[k]] = ranked[k]
+	events.append({"type": "rolled_off", "player": ranked[0], "rolls": rolls})
+	_end_roll_off()
+	turn_index -= 1  # Back to the turn the roll-off came before.
+	_advance_to_next_player(events)
+
+
+func _end_roll_off() -> void:
+	for i in roll_off:
+		players[i].off_rolls.clear()
+	roll_off.clear()
+	roll_off_waiting.clear()
+	phase = Phase.ROLL
+
+
+## The players of `level` whose rolls so far are the same as someone else's.
+static func _tied(level: Array[int], values: Dictionary) -> Array[int]:
+	return level.filter(func(i: int) -> bool:
+		return level.any(func(j: int) -> bool: return j != i and values[j] == values[i]))
 
 
 ## After a third 1: the car goes back by the top spin card, stopping before a full space and
-## never past the start. Costs no petrol.
+## never past the back of the starting grid. Costs no petrol.
 func _spin_if_due(events: Array[Dictionary]) -> void:
 	if not spin_due:
 		return
@@ -639,10 +809,10 @@ func _spin_if_due(events: Array[Dictionary]) -> void:
 	spin_discard.append(card)
 	var p := current_player()
 	var from := p.progress
-	var lowest := p.pit_start if p.in_pit else 0  # not back out of the pit entry
+	var lowest := p.pit_start if p.in_pit else grid_back()  # not back out of the pit entry
 	for _i in card:
 		var back := p.progress - 1
-		if p.progress <= lowest or (not p.in_pit and back > 0 and is_full(back, current)):
+		if p.progress <= lowest or (not p.in_pit and is_full(back, current)):
 			break
 		p.progress = back
 	if p.progress != from:
@@ -653,7 +823,14 @@ func _spin_if_due(events: Array[Dictionary]) -> void:
 ## Clears this turn's roll and cards and hands the turn on.
 func _end_turn(events: Array[Dictionary]) -> void:
 	var p := current_player()
+	if phase == Phase.ROLL_OFF:
+		# Skipped by a cheat: the roll-off is off, and this player has had the turn it came before.
+		order[order.find(current)] = order[turn_index]
+		order[turn_index] = current
+		_end_roll_off()
 	p.last_turn_lap = maxi(p.last_turn_lap, turn_lap)
+	p.next_roll = 0
+	p.next_card = -1
 	_clear_turn()
 	phase = Phase.ROLL
 	_advance_to_next_player(events)
@@ -717,6 +894,8 @@ func _advance_to_next_player(events: Array[Dictionary]) -> void:
 			if order.is_empty():
 				_end_if_nobody_racing(events)
 				return
+		if _start_roll_off(events):
+			return
 		current = order[turn_index]
 		var p := players[current]
 		if not is_racing(current):
@@ -736,7 +915,10 @@ func _advance_to_next_player(events: Array[Dictionary]) -> void:
 			if _end_if_nobody_racing(events):
 				return
 			continue
+		p.caught_up = false
 		turn_lap = lap_of(current)
+		if p.next_roll > 0 and p.next_card < p.cards.size():
+			selected_card = p.next_card  # marked with the roll it made in the roll-off
 		events.append({"type": "turn_started", "player": current})
 		if p.off_track:
 			_back_on_track(events)
@@ -758,7 +940,7 @@ func _back_on_track(events: Array[Dictionary]) -> void:
 
 ## Top-level fields saved as they are, under their own names: ints and bools, and int arrays.
 const _SAVED := ["current", "turn_index", "laps", "dice", "power_bonus", "card_bonus",
-	"selected_card", "spin_due", "turn_lap", "order", "draw_pile",
+	"selected_card", "spin_due", "turn_lap", "order", "roll_off", "roll_off_waiting", "draw_pile",
 	"discard_pile", "spin_pile", "spin_discard", "finishers", "retirees"]
 
 

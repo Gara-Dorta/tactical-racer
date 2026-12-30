@@ -30,6 +30,12 @@ const SLIP_MOUTH := 0.7
 const LINE := 0.08
 const DASH := 0.34
 const GAP := 0.26
+## Starting grid: how far through its space the car in each lane waits (the second a bit behind the
+## first); how far ahead of the car's middle its mark is, its thickness, and its margin in its lane.
+const GRID_CAR_T: Array[float] = [0.41, 0.27]
+const GRID_MARK_AHEAD := 0.8
+const GRID_MARK_LINE := 0.05
+const GRID_MARK_MARGIN := 0.12
 ## Heights of the layers, so none of them flicker against another.
 const Y_SHOULDER := 0.02
 const Y_ROAD := 0.08
@@ -353,10 +359,32 @@ func _build_track() -> void:
 			var a: float = start["from"] + row * cell / TILE
 			_strip(surfaces, dark if (row + col) % 2 == 0 else paint, start["piece"], a, a + cell / TILE,
 				-half + col * cell, -half + (col + 1) * cell, Y_PAINT + 0.002)
+	_paint_grid(surfaces, paint)
 	if track.has_pit():
 		_build_pit(root, surfaces, {"shoulder": shoulder, "asphalt": asphalt, "side": side, "paint": paint,
 			"box": _textured_material(Palette.ASPHALT.lightened(0.25), 0.7, 1.0, 0.9)})
 	_commit(surfaces, root)
+
+
+## Where a car in lane `lane` waits on the starting grid space `progress` (behind the line).
+func grid_position(progress: int, lane: int) -> Vector3:
+	return lane_position(progress, lane, track.lanes_at(progress), GRID_CAR_T[mini(lane, GRID_CAR_T.size() - 1)])
+
+
+## The starting grid, part of every circuit: a line across the lane in front of each starting position (for a full field),
+## on the last spaces before the start line.
+func _paint_grid(surfaces: Dictionary, paint: Material) -> void:
+	for place in RaceConfig.MAX_SEATS:
+		@warning_ignore("integer_division")
+		var index := posmod(-1 - place / GameState.GRID_ROW, track.size())
+		var lane := place % GameState.GRID_ROW  # cars on a space fill its lanes from the left
+		var lanes := track.lanes[index]
+		if lane >= lanes:
+			continue
+		var span := track.space_span(index)
+		var at: float = lerpf(span["from"], span["to"], GRID_CAR_T[lane]) + GRID_MARK_AHEAD / TILE
+		_strip(surfaces, paint, span["piece"], at, at + GRID_MARK_LINE / TILE, _lane_offset(lane, lanes) + GRID_MARK_MARGIN,
+			_lane_offset(lane + 1, lanes) - GRID_MARK_MARGIN, Y_PAINT)
 
 
 ## The pit lane beside the road: a strip of asphalt on a sand shoulder joined to the road's, its
