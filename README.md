@@ -19,8 +19,8 @@ installing; it runs on 64-bit Linux and Windows.
 
 - Linux, with [Flatpak](https://flatpak.org/setup/): download `tactical-racer-<version>.flatpak` and
   install it with `flatpak install --user tactical-racer-<version>.flatpak`; the game is then in
-  your app menu. Flatpak fetches what the game needs from Flathub. To update, install the next
-  release's file the same way.
+  your app menu (if you have only just installed Flatpak, log out and back in first). Flatpak
+  fetches what the game needs from Flathub. To update, install the next release's file the same way.
 - Linux, without Flatpak: unpack `tactical-racer-<version>-linux.tar.gz` and run
   `./tactical-racer-<version>.x86_64`.
 - Windows: unzip `tactical-racer-<version>-windows.zip` and run the `.exe`. It is not code-signed,

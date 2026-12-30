@@ -53,6 +53,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.1.1" date="2026-12-30">
+      <description>
+        <p>The game's window now shows its icon on more Linux desktops.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-18">
       <description>
         <p>First release.</p>

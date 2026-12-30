@@ -31,16 +31,16 @@ modules:
     sources:
       # Flathub:
       #   - type: file
-      #     url: https://github.com/Gara-Dorta/tactical-racer/releases/download/v0.1.0/tactical-racer-0.1.0.pck
+      #     url: https://github.com/Gara-Dorta/tactical-racer/releases/download/v0.1.1/tactical-racer-0.1.1.pck
       #     sha256: <sha256sum of the .pck>
       #     dest-filename: tactical-racer.pck
       - type: file
-        path: ../build/tactical-racer-0.1.0.pck
+        path: ../build/tactical-racer-0.1.1.pck
         dest-filename: tactical-racer.pck
       # Flathub: the repo at the release tag instead of the three files below.
       #   - type: git
       #     url: https://github.com/Gara-Dorta/tactical-racer.git
-      #     tag: v0.1.0
+      #     tag: v0.1.1
       #     commit: <commit of the tag>
       - type: file
         path: ../icon.svg

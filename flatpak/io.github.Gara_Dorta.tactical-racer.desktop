@@ -7,6 +7,7 @@ Comment[es]=Carreras por turnos en 3D, al estilo de un juego de mesa
 Icon=io.github.Gara_Dorta.tactical-racer
 Exec=godot-runner
 Terminal=false
+StartupWMClass=Tactical Racer
 Categories=Game;BoardGame;
 Keywords=racing;board;dice;cars;turn-based;multiplayer;
 Keywords[es]=carreras;tablero;dados;coches;turnos;multijugador;
