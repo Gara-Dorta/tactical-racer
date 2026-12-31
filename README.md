@@ -30,7 +30,7 @@ To run it from source, test it or build it yourself, see [DEVELOPMENT.md](DEVELO
 
 Made by Gara Dorta. Based on Gustavo Dorta Dorta's racing board game.
 
-Collaborators: Roberto Padrón Velazques, Miguel Placencia Arteaga and Santi Izquierdo Herrera.
+Additional design of the board game: Roberto Padrón Velazques, Miguel Placencia Arteaga and Santi Izquierdo Herrera.
 
 The source code is released under the GNU GPL v3 ([LICENSE](LICENSE)) and the assets made for the
 game under CC BY-NC-SA 4.0 ([LICENSE-ASSETS.md](LICENSE-ASSETS.md)); the music credits are in

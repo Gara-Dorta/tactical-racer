@@ -362,7 +362,7 @@ msgid "Based on the racing board game by"
 msgstr ""
 
 #: ui/credits_screen.gd:24
-msgid "Collaborators"
+msgid "Additional design of the board game"
 msgstr ""
 
 #: ui/credits_screen.gd:28

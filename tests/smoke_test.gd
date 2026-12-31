@@ -205,7 +205,7 @@ func _test_setup_menu(race: Race) -> void:
 	check(menu.credits.is_visible_in_tree() and not menu.title.is_visible_in_tree(), "credits has its own screen")
 	check(menu.credits.names.map(func(l: Label) -> String: return l.text) == ["Gara Dorta", "Gustavo Dorta Dorta",
 			"Roberto Padrón Velazques", "Miguel Placencia Arteaga", "Santi Izquierdo Herrera"],
-		"the credits name the author, the board game's inventor and the collaborators")
+		"the credits name the author, the board game's inventor and its additional designers")
 	check(menu.credits.source_link.uri == CreditsScreen.SOURCE_URL, "the credits link to the source code")
 	menu.go_to(SetupMenu.Page.TITLE)
 	menu.open(RaceConfig.local_hot_seat(2))

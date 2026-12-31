@@ -363,8 +363,8 @@ msgid "Based on the racing board game by"
 msgstr "Basado en el juego de mesa de carreras de"
 
 #: ui/credits_screen.gd:24
-msgid "Collaborators"
-msgstr "Colaboradores"
+msgid "Additional design of the board game"
+msgstr "Desarrollo adicional del juego de mesa"
 
 #: ui/credits_screen.gd:28
 msgid "© 2026 Gara Dorta. The code is under the GNU GPL v3 and the assets made for the game under CC BY-NC-SA 4.0."

@@ -1,13 +1,13 @@
 class_name CreditsScreen
 extends VBoxContainer
-## The credits screen's content: who made the game, whose board game it is based on, the collaborators, the licences
-## and a link to the source code.
+## The credits screen's content: who made the game, whose board game it is based on and who added to its design,
+## the licences and a link to the source code.
 
 signal back_requested
 
 const SOURCE_URL := "https://github.com/Gara-Dorta/tactical-racer"
 
-const COLLABORATORS: Array[String] = ["Roberto Padrón Velazques", "Miguel Placencia Arteaga", "Santi Izquierdo Herrera"]
+const ADDITIONAL_DESIGNERS: Array[String] = ["Roberto Padrón Velazques", "Miguel Placencia Arteaga", "Santi Izquierdo Herrera"]
 
 ## The people credited: each role (translated) above its names (never translated).
 var names: Array[Label] = []
@@ -21,7 +21,7 @@ func _ready() -> void:
 	add_child(UiKit.label("Credits", &"Title", true))
 	_credit(UiKit.label("Created by", &"Small", true), ["Gara Dorta"])
 	_credit(UiKit.label("Based on the racing board game by", &"Small", true), ["Gustavo Dorta Dorta"])
-	_credit(UiKit.label("Collaborators", &"Small", true), COLLABORATORS)
+	_credit(UiKit.label("Additional design of the board game", &"Small", true), ADDITIONAL_DESIGNERS)
 	var gap := Control.new()  # Sets the people apart from the licence and source lines.
 	gap.custom_minimum_size.y = 12
 	add_child(gap)
