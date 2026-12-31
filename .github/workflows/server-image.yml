@@ -1,0 +1,79 @@
+# Tests the online server (server/) and publishes its Docker image for compose.yaml to use.
+# Pull requests only test it. The monthly run picks up Python and system security updates.
+name: Server image
+
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", ".github/workflows/server-image.yml"]
+  pull_request:
+    paths: ["server/**", ".github/workflows/server-image.yml"]
+  schedule:
+    - cron: "17 4 2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-image-${{ github.ref }}
+
+env:
+  IMAGE: ghcr.io/gara-dorta/tactical-racer-server
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r server/requirements.txt
+      - run: python3 -m unittest server/test_server.py
+      - name: Start the image as compose.yaml does
+        run: |
+          docker build --pull -t "$IMAGE:latest" server
+          docker compose -f server/compose.yaml up -d --pull never
+          for _ in $(seq 20); do
+            docker compose -f server/compose.yaml logs | grep -q "listening on" && exit 0
+            sleep 1
+          done
+          docker compose -f server/compose.yaml logs
+          exit 1
+
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Emulates arm64 (Raspberry Pi) for the build.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The date as well as the commit: the monthly runs build the same commit again.
+      - id: tag
+        run: echo "tag=$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: server
+          platforms: linux/amd64,linux/arm64
+          pull: true
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}

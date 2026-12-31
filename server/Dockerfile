@@ -1,4 +1,5 @@
 FROM python:3.13-alpine
+LABEL org.opencontainers.image.source=https://github.com/Gara-Dorta/tactical-racer
 COPY requirements.txt /app/requirements.txt
 # openssl makes the server's certificate on its first start.
 RUN apk add --no-cache openssl \

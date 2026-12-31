@@ -94,14 +94,20 @@ messages or 12 hours in all.
 
 ### Running the server
 
-On the machine that runs it, with Docker:
+On the machine that runs it, with Docker, in a folder with a copy of `server/compose.yaml`:
 
 ```sh
-cd server
-docker compose up -d --build      # starts it, and again after every reboot
-docker compose logs -f            # rooms opening and closing
-docker compose down               # stops it
+docker compose up -d                          # starts it, and again after every reboot
+docker compose logs -f                        # rooms opening and closing
+docker compose pull && docker compose up -d   # updates it (races being played end)
+docker compose down                           # stops it
 ```
+
+The image, `ghcr.io/gara-dorta/tactical-racer-server` (64-bit PC and ARM), is built by
+`.github/workflows/server-image.yml` when `server/` changes on `main`, and monthly for security
+updates, after the server's tests pass. Besides `latest`, each build has a `<date>-<commit>` tag:
+put one in `compose.yaml` to go back to it. To try your own changes, build it from the repository
+with `docker build -t ghcr.io/gara-dorta/tactical-racer-server:latest server`.
 
 It listens on TCP port 8765 (change the left side of `ports` in `compose.yaml` for another). On
 a home server, forward that port on the router to that machine; players then enter the router's
