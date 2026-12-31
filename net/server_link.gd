@@ -19,8 +19,9 @@ signal peer_joined(peer: int)
 signal peer_left(peer: int)
 signal message(from: int, data: Dictionary)
 ## The link is gone: `reason` is a server error ("no_room", "room_full", "server_full", "rate",
-## "bad_request"), "host_left", "unreachable" (no server at that address), "timeout", "lost" or
-## "changed" (the server at that address is not the one this computer knew there).
+## "bad_request"), "host_left", "expired" (the room was unused or open too long), "unreachable"
+## (no server at that address), "timeout", "lost" or "changed" (the server at that address is not
+## the one this computer knew there).
 signal closed(reason: String)
 
 const CONNECT_TIMEOUT_S := 8.0

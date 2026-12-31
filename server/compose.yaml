@@ -17,7 +17,9 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 128m
+    mem_limit: 256m
+    # Bounds the open connections, and so the memory: MAX_CONNECTIONS in server.py plus some.
+    ulimits: {nofile: 160}
     cpus: 0.5
     pids_limit: 64
     logging:

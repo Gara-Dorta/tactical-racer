@@ -24,7 +24,7 @@ Protocol: one JSON object per WebSocket text message, with an "op".
     {"op": "peer_joined", "peer": n}  /  {"op": "peer_left", "peer": n}   (to the host)
     {"op": "msg", "from": n, "data": {...}}
     {"op": "error", "reason": "..."}        then the server closes the connection, except "rate"
-    {"op": "closed", "reason": "host_left"} the room is gone
+    {"op": "closed", "reason": "host_left"} the room is gone ("expired": unused or open too long)
   When the server closes a connection, the close frame carries the same reason with code 4000
   (some clients drop a message that arrives together with the close).
 
@@ -39,6 +39,7 @@ import json
 import logging
 import os
 import secrets
+import socket
 import ssl
 import subprocess
 import time
@@ -51,11 +52,20 @@ CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 4
 MAX_PEERS = 8  # Per room, the host included (a race has at most 8 seats).
 MAX_ROOMS = 100
-MAX_CONNECTIONS = 200
+# Each takes some 0.5 MB when flooded, mostly TLS buffers. compose.yaml's nofile limit, a little
+# higher, also covers connections that have not finished their handshake.
+MAX_CONNECTIONS = 100
 MAX_CONNECTIONS_PER_IP = 10
-MAX_MESSAGE_BYTES = 256 * 1024
+# The biggest message, a snapshot of a race with 8 cars, is about 5 KB. This and the queue keep
+# what all the connections can hold in memory well under the container's limit.
+MAX_MESSAGE_BYTES = 32 * 1024
+MAX_QUEUED_MESSAGES = 2  # Per connection, received but not handled yet.
+SOCKET_BUFFER_BYTES = 64 * 1024  # The system's buffers, which also count as the container's memory.
+HANDSHAKE_TIMEOUT_S = 10
 HELLO_TIMEOUT_S = 10  # To say host or join after connecting.
 ROOM_LIFETIME_S = 12 * 3600
+ROOM_IDLE_S = 3600  # Without a message or anyone joining.
+SWEEP_EVERY_S = 60  # How often rooms past either limit are closed.
 # Messages per connection: a bucket of RATE_BURST refilled at RATE_PER_S.
 RATE_PER_S = 20.0
 RATE_BURST = 100.0
@@ -63,6 +73,7 @@ RATE_BURST = 100.0
 MAX_BAD_JOINS_PER_MIN = 10
 # The close code when the server ends a connection, with the reason as the close reason.
 CLOSE_CODE = 4000
+CLOSE_TIMEOUT_S = 5  # Then the connection is dropped without waiting for the other side.
 # The name in the certificate; the game checks for it instead of an address.
 CERT_NAME = "tactical-racer-server"
 CERT_DAYS = 10000
@@ -76,6 +87,11 @@ class Room:
         self.peers = {1: host}
         self.next_peer = 2
         self.created = time.monotonic()
+        self.last_used = self.created
+
+    def expired(self):
+        now = time.monotonic()
+        return now - self.created > ROOM_LIFETIME_S or now - self.last_used > ROOM_IDLE_S
 
 
 class Server:
@@ -152,6 +168,7 @@ class Server:
             peer = room.next_peer
             room.next_peer += 1
             room.peers[peer] = ws
+            room.last_used = time.monotonic()
             await send(ws, {"op": "joined", "room": room.code, "peer": peer})
             await send(room.peers[1], {"op": "peer_joined", "peer": peer})
         else:
@@ -167,8 +184,6 @@ class Server:
         last = time.monotonic()
         async for text in ws:
             now = time.monotonic()
-            if now - room.created > ROOM_LIFETIME_S:
-                return
             tokens = min(RATE_BURST, tokens + (now - last) * RATE_PER_S)
             last = now
             if tokens < 1:
@@ -181,6 +196,7 @@ class Server:
                 continue
             if message.get("op") != "send" or "data" not in message:
                 continue
+            room.last_used = now
             out = {"op": "msg", "from": peer, "data": message["data"]}
             if peer == 1:
                 to = message.get("to", 0)
@@ -197,14 +213,27 @@ class Server:
     async def leave(self, room, peer):
         room.peers.pop(peer, None)
         if peer == 1:
-            self.rooms.pop(room.code, None)
-            log.info("room closed (%d open)", len(self.rooms))
-            for other in list(room.peers.values()):
-                await send(other, {"op": "closed", "reason": "host_left"})
-                await other.close(CLOSE_CODE, "host_left")
-            room.peers.clear()
+            await self.close_room(room, "host_left")
         elif 1 in room.peers:
             await send(room.peers[1], {"op": "peer_left", "peer": peer})
+
+    async def close_room(self, room, reason):
+        """Closes `room` and the connections of everyone still in it."""
+        if self.rooms.get(room.code) is not room:
+            return  # Closed already (its code may be another room's by now).
+        del self.rooms[room.code]
+        log.info("room closed (%d open)", len(self.rooms))
+        peers = list(room.peers.values())
+        room.peers.clear()
+        # All at once, so one that does not answer does not hold up the others.
+        await asyncio.gather(*(close(ws, reason) for ws in peers), return_exceptions=True)
+
+    async def sweep(self):
+        """Closes the rooms nobody uses or open for too long, for as long as the server runs."""
+        while True:
+            await asyncio.sleep(SWEEP_EVERY_S)
+            expired = [room for room in self.rooms.values() if room.expired()]
+            await asyncio.gather(*(self.close_room(room, "expired") for room in expired))
 
 
 def parse(text):
@@ -221,6 +250,14 @@ async def send(ws, message):
         await ws.send(json.dumps(message, separators=(",", ":")))
     except ConnectionClosed:
         pass
+
+
+async def close(ws, reason):
+    try:
+        await asyncio.wait_for(send(ws, {"op": "closed", "reason": reason}), CLOSE_TIMEOUT_S)
+    except asyncio.TimeoutError:
+        pass  # It is not reading: the close below gives up on it too.
+    await ws.close(CLOSE_CODE, reason)
 
 
 async def refuse(ws, reason):
@@ -251,11 +288,16 @@ async def run(host, port, data_dir, ready=None):
     with open(cert, encoding="ascii") as f:
         rooms = Server(f.read())
     async with serve(rooms.handle, host, port, ssl=context, max_size=MAX_MESSAGE_BYTES,
+                     max_queue=MAX_QUEUED_MESSAGES, compression=None, close_timeout=CLOSE_TIMEOUT_S,
+                     ssl_handshake_timeout=HANDSHAKE_TIMEOUT_S,
                      ping_interval=20, ping_timeout=20) as listening:
+        for sock in listening.sockets:  # Connections inherit these.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, SOCKET_BUFFER_BYTES)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, SOCKET_BUFFER_BYTES)
         if ready is not None:
             ready.set_result(listening)
         log.info("listening on %s:%d", host, port)
-        await asyncio.get_running_loop().create_future()
+        await rooms.sweep()
 
 
 def main():

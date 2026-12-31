@@ -89,7 +89,8 @@ turn before submitting them. The messages are listed in `net/online_host.gd`.
 Messages travel through the server, `server/server.py`: rooms with four-letter codes, the
 host as peer 1, the others 2, 3… It only forwards messages (the protocol is at the top of the
 file), stores nothing and logs no names or game data. It limits connections per address, rooms,
-message size and rate, and wrong room codes per minute.
+message size and rate, and wrong room codes per minute, and closes a room after an hour without
+messages or 12 hours in all.
 
 ### Running the server
 

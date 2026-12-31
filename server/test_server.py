@@ -7,8 +7,10 @@ import os
 import ssl
 import tempfile
 import unittest
+from unittest import mock
 
 from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
 
 # Loaded from its file: "server" is also the name of the folder it is in.
 _spec = importlib.util.spec_from_file_location(
@@ -19,6 +21,9 @@ _spec.loader.exec_module(server)
 
 class ServerTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        sweeps = mock.patch.object(server, "SWEEP_EVERY_S", 0.05)
+        sweeps.start()
+        self.addCleanup(sweeps.stop)
         self.data = tempfile.TemporaryDirectory()
         ready = asyncio.get_running_loop().create_future()
         self.task = asyncio.create_task(server.run("127.0.0.1", 0, self.data.name, ready))
@@ -104,6 +109,73 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         _, hosted = await self.client({"op": "host"})
         _, reply = await self.client({"op": "join", "room": hosted["room"]})
         self.assertEqual(reply, {"op": "error", "reason": "rate"})
+
+    async def assert_closed(self, ws, reason):
+        self.assertEqual(await self.recv(ws), {"op": "closed", "reason": reason})
+        with self.assertRaises(ConnectionClosed) as closed:
+            await self.recv(ws)
+        self.assertEqual((closed.exception.rcvd.code, closed.exception.rcvd.reason), (server.CLOSE_CODE, reason))
+
+    async def test_host_leaving_closes_the_room(self):
+        host, hosted = await self.client({"op": "host"})
+        guest, _ = await self.client({"op": "join", "room": hosted["room"]})
+        await host.close()
+        await self.assert_closed(guest, "host_left")
+        _, reply = await self.client({"op": "join", "room": hosted["room"]})
+        self.assertEqual(reply["reason"], "no_room")
+
+    async def test_idle_room_is_closed(self):
+        with mock.patch.object(server, "ROOM_IDLE_S", 0.3), mock.patch.object(server, "MAX_ROOMS", 1):
+            host, hosted = await self.client({"op": "host"})
+            guest, _ = await self.client({"op": "join", "room": hosted["room"]})
+            await self.recv(host)  # peer_joined
+            _, reply = await self.client({"op": "host"})
+            self.assertEqual(reply["reason"], "server_full")
+            await self.assert_closed(host, "expired")
+            await self.assert_closed(guest, "expired")
+            _, reply = await self.client({"op": "host"})
+            self.assertEqual(reply["op"], "hosted", "and its place is free again")
+
+    async def test_room_in_use_stays_open(self):
+        with mock.patch.object(server, "ROOM_IDLE_S", 0.5):
+            host, hosted = await self.client({"op": "host"})
+            guest, _ = await self.client({"op": "join", "room": hosted["room"]})
+            await self.recv(host)  # peer_joined
+            for i in range(10):  # A second in all, twice the idle limit.
+                await asyncio.sleep(0.1)
+                await guest.send(json.dumps({"op": "send", "data": i}))
+                self.assertEqual((await self.recv(host))["data"], i)
+
+    async def test_ignored_messages_do_not_keep_a_room_open(self):
+        with mock.patch.object(server, "ROOM_IDLE_S", 0.3):
+            host, _ = await self.client({"op": "host"})
+
+            async def junk():
+                while True:
+                    await host.send("junk")
+                    await asyncio.sleep(0.1)
+            sending = asyncio.create_task(junk())
+            await self.assert_closed(host, "expired")
+            sending.cancel()
+            await asyncio.gather(sending, return_exceptions=True)
+
+    async def test_old_room_is_closed_even_in_silence(self):
+        with mock.patch.object(server, "ROOM_LIFETIME_S", 0.3):
+            host, _ = await self.client({"op": "host"})
+            await self.assert_closed(host, "expired")
+
+    async def test_message_size_is_limited(self):
+        host, hosted = await self.client({"op": "host"})
+        guest, _ = await self.client({"op": "join", "room": hosted["room"]})
+        await self.recv(host)  # peer_joined
+        snapshot = "x" * 20000  # Several times the biggest the game sends.
+        await host.send(json.dumps({"op": "send", "to": 2, "data": snapshot}))
+        self.assertEqual((await self.recv(guest))["data"], snapshot)
+        await guest.send("x" * (server.MAX_MESSAGE_BYTES + 1))
+        with self.assertRaises(ConnectionClosed) as closed:
+            await self.recv(guest)
+        self.assertEqual(closed.exception.rcvd.code, 1009)  # Message too big.
+        self.assertEqual(await self.recv(host), {"op": "peer_left", "peer": 2}, "the room goes on without them")
 
 
 if __name__ == "__main__":
