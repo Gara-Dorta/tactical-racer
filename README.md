@@ -4,10 +4,6 @@ A turn-based, board-game style racing game in 3D. Roll the dice, pick a square, 
 last: up to 8 drivers, human or bot, race on a circuit laid out like a board game, at one
 computer or online with friends.
 
-Made by Gara Dorta. Based on Gustavo Dorta Dorta's racing board game.
-
-Collaborators: Roberto Padrón Velazques, Miguel Placencia Arteaga and Santi Izquierdo Herrera.
-
 <p align="center"><img src="docs/images/screenshot.png" width="60%" alt="A race on Volcano Bay: the purple car's move choices are lit up on the track"></p>
 
 The game is in English and Spanish. The rules, controls and settings are in
@@ -29,6 +25,12 @@ installing; it runs on 64-bit Linux and Windows.
   so Windows SmartScreen warns the first time; choose More info > Run anyway.
 
 To run it from source, test it or build it yourself, see [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Credits and license
+
+Made by Gara Dorta. Based on Gustavo Dorta Dorta's racing board game.
+
+Collaborators: Roberto Padrón Velazques, Miguel Placencia Arteaga and Santi Izquierdo Herrera.
 
 The source code is released under the GNU GPL v3 ([LICENSE](LICENSE)) and the assets made for the
 game under CC BY-NC-SA 4.0 ([LICENSE-ASSETS.md](LICENSE-ASSETS.md)); the music credits are in
