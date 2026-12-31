@@ -259,7 +259,9 @@ to use instead: the `.pck` attached to a GitHub release and the repo at its tag.
   (exactly 2 looks best); the board paints a line in front of each starting position.
   Lengths are in map units (one is `BoardView.TILE`, a space is about one long); the last piece
   must end where the first begins. An optional `"pit": {"from": space, "spaces": "EEPPPPXX",
-  "side": "left"}` puts a pit lane beside road spaces from.. (E entry, P box, X exit), and
+  "side": "left"}` puts a pit lane beside road spaces from.. (E entry, P box, X exit; where
+  it joins the road in a bend, `"entry"` and `"exit"` can shape that end as a smooth curve: see
+  `game/track.gd`), and
   `"short": true` marks a short circuit. Plus props
   and where the card piles go,
   the format a map builder will write. Volcano Bay (volcanic beach, the default: 80 squares, 3

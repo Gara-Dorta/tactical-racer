@@ -16,6 +16,13 @@ extends RefCounted
 ## An optional pit lane runs beside the road:
 ##   "pit": {"from": space, "spaces": "EEPPPPXX", "side": "left" | "right"}
 ## Its space k lies beside road space from + k: E entry, P a pit box (PIT_BOXES of them), X exit.
+## The lane may have more spaces than the road beside it: "to" is then the road space it leads
+## back to, and "cuts" the places where its spaces meet, all but its two ends.
+## Where it joins the road in a bend, "entry" and "exit" there can shape its first and last space
+## as smooth curves: {"tip", "nose", "near", "far"}, places along the lap in spaces (74.5 is halfway
+## through space 74). The opening in the road's edge runs between the tip and the nose of the
+## sand island; the sides near the road and far from it are the straight lane's from "near" and "far".
+## "fullness" (0 to 1, 0.6 if left out) widens the curve by pushing its far side outwards.
 ##
 ## "short": true marks a circuit much shorter than the 70-80 squares the game is balanced for:
 ## races there are scaled down by SHORT_RULES instead of FULL_RULES.
@@ -109,7 +116,9 @@ static func from_dict(data: Dictionary) -> Track:
 	var pit_data: Dictionary = data.get("pit", {})
 	if not pit_data.is_empty():
 		track.pit = {"from": int(pit_data.get("from", 0)), "spaces": str(pit_data.get("spaces", "")),
-			"side": -1 if str(pit_data.get("side", "right")) == "left" else 1}
+			"side": -1 if str(pit_data.get("side", "right")) == "left" else 1,
+			"entry": pit_data.get("entry", {}), "exit": pit_data.get("exit", {}), "cuts": pit_data.get("cuts", [])}
+		track.pit["to"] = int(pit_data.get("to", track.pit["from"] + track.pit_length()))
 	return track
 
 
@@ -144,7 +153,36 @@ func pit_length() -> int:
 ## The road space beside the pit lane's entry slip road (`into_pit`: the one before the pit lane)
 ## or its exit slip road (the one after it).
 func slip_space(into_pit: bool) -> int:
-	return int(pit["from"]) - 1 if into_pit else int(pit["from"]) + pit_length()
+	return int(pit["from"]) - 1 if into_pit else int(pit["to"])
+
+
+## How many more spaces the pit lane has than the road beside it.
+func pit_extra() -> int:
+	return int(pit["from"]) + pit_length() - int(pit["to"]) if has_pit() else 0
+
+
+## The place along the lap, in spaces (74.5 is halfway through space 74), beside the pit lane's
+## space `k`, `t` of the way through it.
+func pit_place(k: int, t := 0.5) -> float:
+	var cuts: Array = pit["cuts"]
+	if cuts.is_empty():
+		return pit["from"] + k + t
+	if k >= pit_length():
+		return pit["to"] + k - pit_length() + t  # past its end: the road it leads back to
+	var start: float = pit["from"] if k == 0 else cuts[k - 1]
+	var end: float = pit["to"] if k == pit_length() - 1 else cuts[k]
+	return lerpf(start, end, t)
+
+
+## The stretch of road beside the pit lane's space `k`, as space_span() (the part on the piece it
+## begins on).
+func pit_span(k: int) -> Dictionary:
+	var start := pit_place(k, 0.0)
+	var span := space_span(floori(start))
+	var step: float = span["to"] - span["from"]
+	var from: float = span["from"] + (start - floorf(start)) * step
+	return {"piece": span["piece"], "from": from,
+		"to": minf(from + (pit_place(k, 1.0) - start) * step, span["piece"]["length"])}
 
 
 ## Where pit box `box` (0..PIT_BOXES - 1) is along the pit lane (its space index).
@@ -246,7 +284,7 @@ func centre_samples(step := 0.25) -> PackedVector2Array:
 func pit_samples(step := 0.25) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for k in pit_length():
-		var span := space_span(pit["from"] + k)
+		var span := pit_span(k)
 		var length: float = span["to"] - span["from"]
 		var n := maxi(1, ceili(length / step))
 		for i in n:
@@ -290,6 +328,10 @@ func validate() -> String:
 			return "the pit lane needs entry spaces, %d pit boxes and exit spaces (E...P...X...)" % PIT_BOXES
 		if pit["from"] < 0 or pit["from"] >= size() or codes.length() >= size():
 			return "the pit lane must start on a road space and be shorter than the lap"
+		if pit_extra() < 0 or int(pit["to"]) <= pit["from"]:
+			return "the pit lane must lead back to a road space after its entry, at most as many on as it is long"
+		if (pit_extra() > 0 or not pit["cuts"].is_empty()) and pit["cuts"].size() != codes.length() - 1:
+			return "a pit lane of %d spaces needs %d cuts between them" % [codes.length(), codes.length() - 1]
 	return ""
 
 

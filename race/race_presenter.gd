@@ -154,7 +154,13 @@ func rest_spot(player: int) -> Vector3:
 
 ## Puts `player`'s car at its rest spot at once, facing down the road.
 func _place_at_rest(player: int) -> void:
-	cars[player].place(rest_spot(player), board.travel_direction(_at[player]))
+	cars[player].place(rest_spot(player), _facing(player, _at[player]))
+
+
+## Which way `player`'s car faces on the space reached after `progress`, on the road or in the
+## pit lane.
+func _facing(player: int, progress: int) -> Vector3:
+	return board.pit_direction(progress) if _in_pit[player] else board.travel_direction(progress)
 
 
 ## The cars shown on the space reached after `progress`, leaving out `ignore`: the view's copy
@@ -346,8 +352,8 @@ func _show(event: Dictionary) -> void:
 		"car_moved":
 			board.clear_options()
 			# The crowd cheers a car across the line.
-			var spaces := board.track.size()
-			if floori(float(event["to"]) / spaces) > floori(float(event["from"]) / spaces):
+			var pit: Array = event.get("pit", [])
+			if _laps_done(event["to"], not pit.is_empty() and pit.back()) > _laps_done(event["from"], _in_pit[event["player"]]):
 				board.audience_cheer()
 				if not session.state.players[event["player"]].finished:
 					_lap_sound(event["to"])
@@ -445,7 +451,7 @@ func _show_move_options() -> void:
 	var state := session.state
 	var options := []
 	for option in state.move_options():
-		var to: int = state.current_player().progress + option["steps"]
+		var to := state.progress_after(state.current, option["steps"])
 		options.append({"square": posmod(to, session.track.size()), "steps": option["steps"],
 			"cost": option["cost"], "pit": option["pit"].back()})
 	board.show_options(options, state.current_player().color)
@@ -465,7 +471,7 @@ func _animate_spin(player: int, from: int, to: int) -> void:
 	var here := road.size()
 	road.append(cars[player].position)
 	road.append_array(ahead)
-	await cars[player].spin_back(road, here, board.travel_direction(to), board.travel_direction(from + 2))
+	await cars[player].spin_back(road, here, _facing(player, to), _facing(player, from + 2))
 	_place_at_rest(player)
 
 
@@ -474,7 +480,7 @@ func _animate_spin(player: int, from: int, to: int) -> void:
 func _spin_ahead(player: int, from: int, spaces: int) -> Vector3:
 	if not _in_pit[player]:
 		return _clear_spot(player, from + spaces)
-	var left := posmod(session.track.slip_space(false) - from, session.track.size())
+	var left := posmod(int(session.track.pit["from"]) + session.track.pit_length() - from, session.track.size())
 	var x := from + minf(spaces + 0.5, left - 0.45 + 0.2 * spaces)
 	return board.pit_position(floori(x), x - floori(x))
 
@@ -537,7 +543,7 @@ func _drive(player: int, line: Dictionary, reverse := false) -> void:
 	var tricks: bool = line["rivals"].any(func(passed: Array) -> bool: return not passed.is_empty())
 	if tricks:
 		close_up.emit(CameraRig.TRICK_ZOOM)
-	await car.drive_along(line["points"], board.travel_direction(_at[player]), line["smoke"], line["rivals"], reverse)
+	await car.drive_along(line["points"], _facing(player, _at[player]), line["smoke"], line["rivals"], reverse)
 	if tricks and generation == _generation:
 		if car.is_tricking():
 			await car.trick_finished
@@ -545,6 +551,14 @@ func _drive(player: int, line: Dictionary, reverse := false) -> void:
 	# The race may have been cleared meanwhile (left, restarted, or replaced by a fresh copy online).
 	if generation == _generation:
 		_place_at_rest(player)
+
+
+## Laps completed after `progress` spaces. A car in the pit lane crosses the line as it comes out.
+func _laps_done(progress: int, in_pit: bool) -> int:
+	var spaces := session.track.size()
+	if in_pit:
+		progress -= posmod(progress - int(session.track.pit["from"]), spaces) + 1  # before the entry
+	return floori(float(progress) / spaces)
 
 
 ## The line a car drives from space `from` to `to`: down the middle of the road, swerving into a
@@ -561,7 +575,14 @@ func _drive_line(player: int, from: int, to: int, costs: Array, pit: Array, star
 		points.append(point)
 		smoke.append(burned)
 		rivals.append(passed)
-	var step := 1 if to > from else -1
+	var step := 1 if to > from or not pit.is_empty() else -1
+	# The squares on the way: a car coming out of the pit lane skips the numbers of its extra ones.
+	var stops: Array = range(from + step, to + step, step)
+	if not pit.is_empty():
+		stops = range(from + 1, from + 1 + pit.size())
+		for n in stops.size():
+			if start_in_pit and not pit[n]:
+				stops[n] -= session.track.pit_extra()
 	var pit_at := func(k: int) -> bool: return pit[k] if k >= 0 and k < pit.size() else false
 	# Along the slip road from `u0` to `u1` of the way from the road to the pit lane.
 	var slip := func(into_pit: bool, u0: float, u1: float, burned: int) -> void:
@@ -573,7 +594,8 @@ func _drive_line(player: int, from: int, to: int, costs: Array, pit: Array, star
 		slip.call(true, 0.55, 1.0, 0)
 	var k := 0
 	var was_in_pit := start_in_pit
-	for progress in range(from + step, to + step, step):
+	for progress: int in stops:
+		var last := k == stops.size() - 1
 		var cost: int = costs[k] if k < costs.size() else 0
 		var in_pit: bool = pit[k] if k < pit.size() else (_in_pit[player] and step < 0)
 		var into_pit_next: bool = step > 0 and not in_pit and pit_at.call(k + 1)
@@ -586,7 +608,7 @@ func _drive_line(player: int, from: int, to: int, costs: Array, pit: Array, star
 			continue
 		if leaving_pit:
 			# Up the exit's slip road back onto the road, and into its lane if it stops here.
-			if progress == to:
+			if last:
 				slip.call(false, 1.0, 0.6, 0)
 				add.call(car_spot(player, to), cost)
 			else:
@@ -594,13 +616,13 @@ func _drive_line(player: int, from: int, to: int, costs: Array, pit: Array, star
 			continue
 		if in_pit:
 			add.call(board.pit_position(progress, 0.25), 0)
-			if progress == to:
+			if last:
 				add.call(car_spot(player, to), cost)
 			else:
 				add.call(board.pit_position(progress, 0.75), cost)
 			continue
 		var lanes := session.track.lanes_at(progress)
-		if progress == to:
+		if last:
 			if lanes > 1:
 				# Into its own lane before it reaches the cars beside it.
 				add.call(board.lane_position(progress, mini(_lane[player], lanes - 1), lanes, 0.5 - 0.35 * step), 0)

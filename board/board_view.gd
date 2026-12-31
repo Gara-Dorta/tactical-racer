@@ -72,6 +72,8 @@ var _mat_path: StandardMaterial3D
 var _mat_outline: StandardMaterial3D
 ## Each pit box's garage (see PitCrew.build_garage), by the track index of its space.
 var _pit_garages := {}
+## The sides of the pit ends the map shapes as curves, by whether it is the entry.
+var _curved_ends := {}
 
 
 func build(p_track: Track) -> void:
@@ -143,6 +145,16 @@ func paint_pit_garages(colors_by_box: Array) -> void:
 ## Where a car drives on a slip road (see _slip_road): the middle of the entry's (`into_pit`) or
 ## the exit's, `u` of the way from the road (0) to the pit lane (1).
 func slip_position(into_pit: bool, u: float) -> Vector3:
+	if _is_curved_end(into_pit):
+		# Where its tip lies beyond the space beside it, cars cross its opening before the tip.
+		var tip: float = track.pit["entry" if into_pit else "exit"]["tip"]
+		var beside := track.slip_space(into_pit)
+		var beyond := maxf(0.0, beside - tip if into_pit else tip - beside - 1.0)
+		var span := track.space_span(beside)
+		var near := _pit_end_edges(into_pit)[0]
+		var length := near[0].distance_to(near[1]) * (near.size() - 1)
+		var start: float = beyond * (span["to"] - span["from"]) * TILE / length
+		return _along_curved_end(into_pit, lerpf(start, 0.5, u))
 	var span := track.space_span(track.slip_space(into_pit))
 	var side: float = track.pit["side"]
 	var road_edge := side * ROAD_WIDTH * 0.5
@@ -156,7 +168,25 @@ func slip_position(into_pit: bool, u: float) -> Vector3:
 ## Where a car stands in the pit lane beside the space reached after `progress`, `t` of the way
 ## through it.
 func pit_position(progress: int, t := 0.5) -> Vector3:
-	return grid_to_world(track.space_point(progress, t, pit_offset() / TILE)) + Vector3.UP * TILE_TOP
+	for into_pit: bool in [true, false]:
+		if _is_curved_end(into_pit) and posmod(progress, track.size()) == _pit_end(into_pit):
+			return _along_curved_end(into_pit, 0.5 + 0.5 * (t if into_pit else 1.0 - t))
+	var place := track.pit_place(_pit_index(progress), t)
+	return grid_to_world(track.space_point(floori(place), place - floorf(place), pit_offset() / TILE)) + Vector3.UP * TILE_TOP
+
+
+## Which space of the pit lane, from 0, a car in it is on after `progress`.
+func _pit_index(progress: int) -> int:
+	return posmod(progress - int(track.pit["from"]), track.size())
+
+
+## Direction of travel in the pit lane beside the space reached after `progress`.
+func pit_direction(progress: int) -> Vector3:
+	for into_pit: bool in [true, false]:
+		if _is_curved_end(into_pit) and posmod(progress, track.size()) == _pit_end(into_pit):
+			return pit_position(progress, 0.4).direction_to(pit_position(progress, 0.6))
+	var place := track.pit_place(_pit_index(progress))
+	return travel_direction(floori(place), place - floorf(place))
 
 
 ## Beside the road, off the asphalt, level with that space (where a car out of petrol is pushed).
@@ -183,6 +213,11 @@ static func square_of(collider: Object) -> int:
 	return -1
 
 
+## Whether a physics hit is on a pit lane square rather than on the road.
+static func is_pit_square(collider: Object) -> bool:
+	return collider != null and collider.has_meta("pit")
+
+
 ## options: Array of {"square": int (track index), "steps": int, "cost": int, "pit": bool (in the
 ## pit lane beside that square)}.
 func show_options(options: Array, path_color := Palette.MOVE_PATH) -> void:
@@ -194,14 +229,14 @@ func show_options(options: Array, path_color := Palette.MOVE_PATH) -> void:
 		var pos := (pit_position(square) if pit else square_position(square)) + Vector3.UP * 0.04
 		var brackets: Node3D
 		var frame: Node3D
-		if pit and _is_pit_end(square):
-			var edges := _pit_end_edges(square == posmod(track.pit["from"], track.size()))
+		if pit and square in [_pit_end(true), _pit_end(false)]:
+			var edges := _pit_end_edges(square == _pit_end(true))
 			var middle := (edges[0][SLIP_STEPS] + edges[1][SLIP_STEPS]) * 0.5
 			pos = Vector3(middle.x, pos.y, middle.y)
 			brackets = _marker_lines(_end_bracket_lines(edges), _mat_option, pos)
 			frame = _marker_lines(_end_frame_lines(edges), _mat_path, pos)
 		else:
-			var span := track.space_span(square)
+			var span := track.pit_span(_pit_index(square)) if pit else track.space_span(square)
 			var centre := pit_offset() if pit else 0.0
 			var half := PIT_WIDTH * 0.5 - 0.08 if pit else ROAD_WIDTH * 0.5 - 0.12
 			brackets = _marker_part(span, _bracket_bars(span, centre, half), _mat_option, pos)
@@ -286,22 +321,103 @@ func _marker_lines(lines: Array[PackedVector2Array], material: StandardMaterial3
 	return holder
 
 
-## True for the pit lane's first and last space (track index), which its slip roads are part of.
-func _is_pit_end(square: int) -> bool:
-	return square == posmod(track.pit["from"], track.size()) \
-		or square == posmod(track.pit["from"] + track.pit_length() - 1, track.size())
+## The pit lane's first (`into_pit`) or last space (track index), which its slip roads are part of.
+func _pit_end(into_pit: bool) -> int:
+	return posmod(int(track.pit["from"]) + (0 if into_pit else track.pit_length() - 1), track.size())
+
+
+## True if the map shapes that end of the pit lane as a smooth curve (see Track).
+func _is_curved_end(into_pit: bool) -> bool:
+	return track.has_pit() and not track.pit["entry" if into_pit else "exit"].is_empty()
+
+
+## The middle of a curved pit end, `v` of the way from its tip on the road (0) to the lane (1).
+func _along_curved_end(into_pit: bool, v: float) -> Vector3:
+	var edges := _pit_end_edges(into_pit)
+	var at := clampf(v, 0.0, 1.0) * (edges[0].size() - 1)
+	var k := mini(floori(at), edges[0].size() - 2)
+	var middle := (edges[0][k] + edges[1][k]).lerp(edges[0][k + 1] + edges[1][k + 1], at - k) * 0.5
+	return Vector3(middle.x, TILE_TOP, middle.y)
+
+
+## _pit_end_edges for a pit end the map shapes as a curve: each side sweeps from the road's edge
+## into the lane's side, in evenly spaced points.
+func _curved_end_edges(into_pit: bool) -> Array[PackedVector2Array]:
+	var shape: Dictionary = track.pit["entry" if into_pit else "exit"]
+	var side: float = track.pit["side"]
+	var road_edge := side * ROAD_WIDTH * 0.5
+	var forward := 1.0 if into_pit else -1.0  # from the tip to the lane, against travel at the exit
+	var lane_end := track.pit_place(0, 1.0) if into_pit else track.pit_place(track.pit_length() - 1, 0.0)
+	var at := func(place: float, offset: float) -> Vector2:
+		var p := grid_to_world(track.space_point(floori(place), place - floorf(place), offset / TILE))
+		return Vector2(p.x, p.z)
+	var heading := func(place: float) -> Vector2:
+		return Vector2.from_angle(track.space_heading(floori(place), place - floorf(place))) * forward
+	# Points along the road or lane at `offset`, from `a` to `b`.
+	var follow := func(line: PackedVector2Array, a: float, b: float, offset: float) -> void:
+		for k in SLIP_STEPS + 1:
+			line.append(at.call(lerpf(a, b, float(k) / SLIP_STEPS), offset))
+	var tip: float = shape["tip"]
+	var nose: float = shape["nose"]
+	var lane_near := pit_offset() - side * PIT_WIDTH * 0.5
+	var lane_far := pit_offset() + side * PIT_WIDTH * 0.5
+	var near := PackedVector2Array()
+	follow.call(near, tip, nose, road_edge)
+	var outwards: Vector2 = at.call(nose, road_edge).direction_to(at.call(nose, lane_near))
+	near.append_array(_sweep(at.call(nose, road_edge), outwards, at.call(shape["near"], lane_near), heading.call(shape["near"])))
+	follow.call(near, shape["near"], lane_end, lane_near)
+	var far := _sweep(at.call(tip, road_edge), heading.call(tip), at.call(shape["far"], lane_far), heading.call(shape["far"]),
+		shape.get("fullness", 0.6))
+	follow.call(far, shape["far"], lane_end, lane_far)
+	return [_evenly(near, SLIP_STEPS * 2), _evenly(far, SLIP_STEPS * 2)]
+
+
+## A smooth curve from `a`, leaving along `a_way`, to `b`, arriving along `b_way`. `fullness`: how
+## far it reaches into the corner where the two ways cross (0 to 1).
+static func _sweep(a: Vector2, a_way: Vector2, b: Vector2, b_way: Vector2, fullness := 0.6) -> PackedVector2Array:
+	var reach := Vector2.ONE * a.distance_to(b) * 0.3
+	# Round the corner where the two ways cross, if they do.
+	var turn := a_way.cross(b_way)
+	if absf(turn) > 0.05:
+		var ahead := Vector2((b - a).cross(b_way), a_way.cross(b - a)) / turn
+		if ahead.x > 0.0 and ahead.y > 0.0:
+			reach = ahead * fullness
+	var line := PackedVector2Array()
+	for k in SLIP_STEPS + 1:
+		line.append(a.bezier_interpolate(a + a_way * reach.x, b - b_way * reach.y, b, float(k) / SLIP_STEPS))
+	return line
+
+
+## `line` as `steps` equally long bits.
+static func _evenly(line: PackedVector2Array, steps: int) -> PackedVector2Array:
+	var length := 0.0
+	for k in range(1, line.size()):
+		length += line[k - 1].distance_to(line[k])
+	var out := PackedVector2Array([line[0]])
+	var walked := 0.0
+	for k in range(1, line.size()):
+		var bit := line[k - 1].distance_to(line[k])
+		while out.size() < steps and walked + bit >= length * out.size() / steps:
+			out.append(line[k - 1].lerp(line[k], (length * out.size() / steps - walked) / bit))
+		walked += bit
+	out.append(line[-1])
+	return out
 
 
 ## The two sides of the pit lane's first space (`into_pit`) or last one, together with its slip
 ## road: [near the road, far from it], points on the ground (world x, z) from the slip road's tip
 ## (index 0) past where it meets the lane (SLIP_STEPS) to the space's other end.
 func _pit_end_edges(into_pit: bool) -> Array[PackedVector2Array]:
+	if _is_curved_end(into_pit):
+		if not _curved_ends.has(into_pit):
+			_curved_ends[into_pit] = _curved_end_edges(into_pit)
+		return _curved_ends[into_pit]
 	var side: float = track.pit["side"]
 	var road_edge := side * ROAD_WIDTH * 0.5
 	var lane_near := pit_offset() - side * PIT_WIDTH * 0.5
 	var lane_far := pit_offset() + side * PIT_WIDTH * 0.5
 	var slip := track.space_span(track.slip_space(into_pit))
-	var space := track.space_span(int(track.pit["from"]) + (0 if into_pit else track.pit_length() - 1))
+	var space := track.pit_span(0 if into_pit else track.pit_length() - 1)
 	var near := PackedVector2Array()
 	var far := PackedVector2Array()
 	var add := func(span: Dictionary, u: float, o_near: float, o_far: float) -> void:
@@ -446,6 +562,12 @@ func _build_track() -> void:
 			for k in count:
 				var a := length * k / count
 				var b := length * (k + 1) / count
+				# Open where a slip road joins, without leaving a single block alone beside the gap.
+				var block := length / count
+				if _slip_mouths(piece, out).any(func(gap: Vector2) -> bool:
+						return b > (gap.x if gap.x >= block * 2.0 else 0.0) \
+							and a < (gap.y if length - gap.y >= block * 2.0 else length)):
+					continue
 				var o := [out * half, out * (half + KERB_WIDTH)]
 				_strip(surfaces, kerb_red if k % 2 == 0 else kerb_white, piece, a, b, minf(o[0], o[1]), maxf(o[0], o[1]), Y_KERB)
 				_wall(surfaces, kerb_red if k % 2 == 0 else kerb_white, piece, a, b, out * (half + KERB_WIDTH), Y_SHOULDER, Y_KERB)
@@ -469,7 +591,7 @@ func _build_track() -> void:
 			_strip(surfaces, paint, piece, from, from + LINE / TILE, -half + 0.1, half - 0.1, Y_PAINT)
 		for k in range(1, lanes):
 			_dashed_strip(surfaces, paint, piece, from + 0.2 / TILE, to - 0.2 / TILE, _lane_offset(k, lanes))
-		_add_pick_body(root, i)
+		_add_pick_body(root, i, span)
 	# The start line: two rows of black and white squares between the road's edge lines, one on
 	# each side of the line; straight even where the first space is on a curve.
 	var line := {"kind": "straight", "origin": track.pieces[0]["origin"], "heading": track.pieces[0]["heading"]}
@@ -545,20 +667,22 @@ func _build_pit(root: Node3D, surfaces: Dictionary, mats: Dictionary) -> void:
 	var box := 0
 	for k in codes.length():
 		var index: int = track.pit["from"] + k
-		var span := track.space_span(index)
+		var span := track.pit_span(k)
 		var piece: Dictionary = span["piece"]
 		var a: float = span["from"]
 		var b: float = span["to"]
-		_strip(surfaces, mats["shoulder"], piece, a, b, minf(road_edge, outer), maxf(road_edge, outer), Y_SHOULDER)
-		_strip(surfaces, mats["asphalt"], piece, a, b, centre - half, centre + half, Y_ROAD)
-		for edge in [centre - half, centre + half]:
-			_wall(surfaces, mats["side"], piece, a, b, edge, Y_SHOULDER, Y_ROAD)
+		var curved := k == 0 and _is_curved_end(true) or k == codes.length() - 1 and _is_curved_end(false)
+		if not curved:
+			_strip(surfaces, mats["shoulder"], piece, a, b, minf(road_edge, outer), maxf(road_edge, outer), Y_SHOULDER)
+			_strip(surfaces, mats["asphalt"], piece, a, b, centre - half, centre + half, Y_ROAD)
+			for edge in [centre - half, centre + half]:
+				_wall(surfaces, mats["side"], piece, a, b, edge, Y_SHOULDER, Y_ROAD)
 		if k > 0:
 			_strip(surfaces, mats["paint"], piece, a, a + LINE / TILE, centre - half + 0.08, centre + half - 0.08, Y_PAINT)
 		if k > 0 and k < codes.length() - 1:  # the first and last are painted with their slip roads
 			var inset := 0.16 / TILE
 			_strip(surfaces, mats["free"], piece, a + inset, b - inset, centre - half + 0.14, centre + half - 0.14, Y_PAD)
-			_add_pick_body(root, index, centre, PIT_WIDTH)
+			_add_pick_body(root, index, span, centre, PIT_WIDTH).set_meta("pit", true)
 		var mid := (a + b) * 0.5
 		if codes[k] == "P":
 			box += 1
@@ -569,7 +693,7 @@ func _build_pit(root: Node3D, surfaces: Dictionary, mats: Dictionary) -> void:
 			label.modulate = Palette.OFF_WHITE
 			label.outline_size = 24
 			label.outline_modulate = Palette.CHARCOAL
-			var h := track.space_heading(index)
+			var h := Track.heading_on(piece, mid)
 			label.position = _road_point(piece, mid, centre, Y_PAINT + 0.01)
 			label.rotation = Vector3(-PI * 0.5, -h, 0)
 			root.add_child(label)
@@ -580,22 +704,43 @@ func _build_pit(root: Node3D, surfaces: Dictionary, mats: Dictionary) -> void:
 			garage.rotation.y = atan2(out.x, out.z)
 			_pit_garages[posmod(index, track.size())] = garage
 		else:
-			# An arrow (two bars) pointing the way through the entry or exit.
-			var tip := mid + 0.22 / TILE
-			for o in [-1.0, 1.0]:
-				for n in 4:
-					var t0 := tip - (n + 1) * 0.08 / TILE
-					var t1 := tip - n * 0.08 / TILE
-					var w0: float = centre + o * (n * 0.08)
-					_strip(surfaces, mats["paint"], piece, t0, t1, minf(w0, w0 + o * 0.08), maxf(w0, w0 + o * 0.08), Y_PAINT)
+			_paint_pit_arrow(surfaces, mats["paint"], index)
 	# Slip roads joining it to the road, over the space before the entry and the one after the
 	# exit. Each makes one space with the end of the lane it leads to.
 	for into_pit in [true, false]:
-		_slip_road(surfaces, mats, track.slip_space(into_pit), road_edge, centre - side * half, centre + side * half,
-			into_pit)
 		var edges := _pit_end_edges(into_pit)
+		if _is_curved_end(into_pit):
+			_curved_road(surfaces, mats, edges, side if into_pit else -side)
+		else:
+			_slip_road(surfaces, mats, track.slip_space(into_pit), road_edge, centre - side * half, centre + side * half,
+				into_pit)
 		_flat_polygon(surfaces, mats["free"], _pit_end_outline(edges, 0.15), Y_PAD)
 		_add_end_pick_body(root, int(track.pit["from"]) + (0 if into_pit else codes.length() - 1), edges)
+
+
+## The asphalt of a curved pit end between its two sides, on sand. `out`: which way its far side
+## lies going along it (1 right, -1 left).
+func _curved_road(surfaces: Dictionary, mats: Dictionary, edges: Array[PackedVector2Array], out: float) -> void:
+	var outline := _pit_end_outline(edges, 0.0)
+	_flat_polygon(surfaces, mats["asphalt"], outline, Y_ROAD)
+	for shape in Geometry2D.offset_polygon(outline, SHOULDER, Geometry2D.JOIN_ROUND):
+		_flat_polygon(surfaces, mats["shoulder"], shape, Y_SHOULDER)
+	for edge in [[edges[0], -out], [edges[1], out]]:
+		var line: PackedVector2Array = edge[0]
+		_band(surfaces, mats["side"], {"kind": "straight"}, 0.0, line.size() - 1.0, func(t: float, top: int) -> Vector3:
+			var p := line[roundi(t)]
+			return Vector3(p.x, Y_ROAD if top else Y_SHOULDER, p.y), edge[1], line.size() - 1)
+
+
+## An arrow pointing the way through the pit lane's space beside space `index`.
+func _paint_pit_arrow(surfaces: Dictionary, paint: Material, index: int) -> void:
+	var at := pit_position(index)
+	var way := pit_direction(index)
+	var ahead := Vector2(way.x, way.z)
+	var tip := Vector2(at.x, at.z) + ahead * 0.18
+	var arrow := PackedVector2Array([tip - ahead * 0.32 + ahead.orthogonal() * 0.3, tip, tip - ahead * 0.32 - ahead.orthogonal() * 0.3])
+	for shape in Geometry2D.offset_polyline(arrow, LINE * 0.5, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT):
+		_flat_polygon(surfaces, paint, shape, Y_PAINT)
 
 
 ## A dashed line painted along `piece` from `a` to `b` (map units), centred `offset` right of
@@ -616,6 +761,16 @@ func _slip_mouths(piece: Dictionary, side: float) -> Array[Vector2]:
 	if not track.has_pit() or signf(track.pit["side"]) != side:
 		return mouths
 	for into_pit: bool in [true, false]:
+		if _is_curved_end(into_pit):
+			var shape: Dictionary = track.pit["entry" if into_pit else "exit"]
+			var ends := []
+			for place: float in [shape["tip"], shape["nose"]]:
+				var at := track.space_span(floori(place))
+				if at["piece"]["first"] == piece["first"]:
+					ends.append(lerpf(at["from"], at["to"], place - floorf(place)))
+			if ends.size() == 2:
+				mouths.append(Vector2(ends.min(), ends.max()))
+			continue
 		var span := track.space_span(track.slip_space(into_pit))
 		if span["piece"]["first"] != piece["first"]:
 			continue
@@ -782,10 +937,9 @@ func _textured_material(color: Color, dark: float, light: float, roughness: floa
 	return m
 
 
-## An invisible body over space `index` (or beside it: `width` world units around `centre`), so
-## the mouse can pick it.
-func _add_pick_body(root: Node3D, index: int, centre := 0.0, width := ROAD_WIDTH) -> void:
-	var span := track.space_span(index)
+## An invisible body for space `index` over `span` of the road (or beside it: `width` world units
+## around `centre`), so the mouse can pick it.
+func _add_pick_body(root: Node3D, index: int, span: Dictionary, centre := 0.0, width := ROAD_WIDTH) -> StaticBody3D:
 	var points := PackedVector3Array()
 	var steps := 4
 	for k in steps + 1:
@@ -803,6 +957,7 @@ func _add_pick_body(root: Node3D, index: int, centre := 0.0, width := ROAD_WIDTH
 	shape.shape = hull
 	body.add_child(shape)
 	root.add_child(body)
+	return body
 
 
 ## Like _add_pick_body, over a pit end space and its slip road (`edges`: see _pit_end_edges).
@@ -811,6 +966,7 @@ func _add_end_pick_body(root: Node3D, index: int, edges: Array[PackedVector2Arra
 	body.collision_layer = 1 << (SQUARE_PICK_LAYER - 1)
 	body.collision_mask = 0
 	body.set_meta("square", posmod(index, track.size()))
+	body.set_meta("pit", true)
 	# Short pieces, overlapping a little so no click falls between two: one hull over the whole
 	# bend would cover the road beside it.
 	var step := 4

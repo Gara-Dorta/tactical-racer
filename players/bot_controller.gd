@@ -56,7 +56,7 @@ static func wants_pit(state: GameState) -> bool:
 	if not state.can_select_pit() or p.pit_wanted or p.skids < skids_to_pit(state):
 		return false
 	var entry := state.pit_start_of(state.current)
-	return entry - p.progress <= PIT_REACH and entry + state.track.pit_length() < state.finish_line(state.current)
+	return entry - p.progress <= PIT_REACH and entry + state.track.pit_length() - state.track.pit_extra() < state.finish_line(state.current)
 
 
 ## The card the current player should play with this roll (index in hand), -1 for none.
@@ -82,7 +82,7 @@ static func choose_steps(state: GameState) -> int:
 	var options := state.move_options()
 	var p := state.current_player()
 	var remaining := state.finish_line(state.current) - p.progress
-	if options.back()["steps"] >= remaining:
+	if state.progress_after(state.current, options.back()["steps"]) >= state.finish_line(state.current):
 		return options.back()["steps"]
 	# Petrol per square still to cover; a small budget makes each cl weigh more.
 	var budget := float(p.fuel) / remaining
@@ -96,7 +96,7 @@ static func choose_steps(state: GameState) -> int:
 		var score := steps - cost * cl_weight
 		if cost >= GameState.SKID_COST and state.track.has_pit():
 			score -= PIT_PENALTY / state.track.skids_per_pit()
-		if not state.can_afford_next(p.progress + steps, fuel_left):
+		if not state.can_afford_next(state.progress_after(state.current, steps), fuel_left):
 			score -= 1000.0  # would be stranded on the next turn
 		if score >= best_score:
 			best = steps

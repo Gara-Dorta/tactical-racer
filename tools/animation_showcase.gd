@@ -251,7 +251,7 @@ func _demo_pit() -> void:
 	var out: Array = []
 	for progress in range(box + 1, exit + 2):
 		out.append(progress < exit)
-	await _present([{"type": "car_moved", "player": 2, "from": box, "to": exit + 1,
+	await _present([{"type": "car_moved", "player": 2, "from": box, "to": exit + 1 - race.track.pit_extra(),
 		"costs": out.map(func(p: bool) -> int: return 0 if p else 1), "pit": out}])
 
 

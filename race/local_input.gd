@@ -92,5 +92,16 @@ func _steps_under(screen_position: Vector2) -> int:
 	var square := BoardView.square_of(hit.get("collider"))
 	if square < 0:
 		return 0
-	var steps := posmod(square - session.state.current_player().progress, session.track.size())
-	return steps if session.state.legal_steps().has(steps) else 0
+	# Of the squares it could go to, the one there: a pit lane square and the road square beside it
+	# can have the same number, so the right kind first.
+	var state := session.state
+	var in_pit := BoardView.is_pit_square(hit.get("collider"))
+	var other := 0
+	for option in state.move_options():
+		var steps: int = option["steps"]
+		if posmod(state.progress_after(state.current, steps), session.track.size()) != square:
+			continue
+		if option["pit"].back() == in_pit:
+			return steps
+		other = steps
+	return other if session.track.pit_extra() == 0 else 0

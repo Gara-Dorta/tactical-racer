@@ -361,12 +361,12 @@ func can_play_card() -> bool:
 ## False when the current player's very next square is past their finish line.
 func _card_has_room() -> bool:
 	var next := current_player().progress + 1
-	return next < finish_line(current) or on_pit(current, next)
+	return progress_after(current, 1) < finish_line(current) or on_pit(current, next)
 
 
 ## True when the current move has a card and would otherwise reach the finish line.
 func card_stops_at_line() -> bool:
-	return phase == Phase.MOVE and card_bonus > 0 and current_player().progress + roll >= finish_line(current)
+	return phase == Phase.MOVE and card_bonus > 0 and progress_after(current, roll) >= finish_line(current)
 
 
 ## Progress where `player`'s pit lane begins: the visit they are on, or the next entry ahead.
@@ -375,6 +375,14 @@ func pit_start_of(player: int) -> int:
 	if p.in_pit:
 		return p.pit_start
 	return p.progress + posmod(int(track.pit["from"]) - p.progress - 1, track.size()) + 1
+
+
+## Where `player` is after `steps` squares of their next move. A pit lane can have more squares
+## than the road beside it; a car coming out of it is then that much less further on.
+func progress_after(player: int, steps: int) -> int:
+	var to := players[player].progress + steps
+	var lane := _pit_span(player)
+	return to - track.pit_extra() if lane.y > 0 and to >= lane.y else to
 
 
 ## True when square `progress` of `player`'s next move is in the pit lane.
@@ -400,9 +408,8 @@ func pit_box_progress(player: int) -> int:
 ## Colours of the squares a move of `steps` would enter, in order.
 func path_colors(player: int, steps: int) -> Array[int]:
 	var out: Array[int] = []
-	var start_at := players[player].progress
 	for s in range(1, steps + 1):
-		out.append(track.color_at(start_at + s))
+		out.append(track.color_at(progress_after(player, s)))
 	return out
 
 
@@ -420,7 +427,7 @@ func _walk(player: int, steps: int) -> Dictionary:
 		var in_lane := from + s >= lane.x and from + s < lane.y
 		pit.append(in_lane)
 		passes.append(not in_lane and colors[s - 1] != Track.SquareColor.YELLOW
-			and cars_on(from + s, player) > 0)
+			and cars_on(progress_after(player, s), player) > 0)
 	var plain_from := steps
 	if player == current and phase == Phase.MOVE and card_bonus > 0:
 		plain_from = dice + power_bonus
@@ -469,7 +476,7 @@ func can_afford_next(progress: int, fuel: int) -> bool:
 ## True when `player` can afford their next square (always in the pit lane, where it is free).
 func can_go_on(player: int) -> bool:
 	var p := players[player]
-	return on_pit(player, p.progress + 1) or can_afford_next(p.progress, p.fuel)
+	return on_pit(player, p.progress + 1) or can_afford_next(progress_after(player, 1) - 1, p.fuel)
 
 
 ## How many squares of the roll the current player's petrol pays for, leaving traffic aside.
@@ -503,7 +510,7 @@ func move_options() -> Array[Dictionary]:
 	var walk := _walk(current, roll)
 	var box := pit_box_progress(current) if p.in_pit or pit_bound(current) else -1
 	for s in range(1, _affordable(walk) + 1):
-		var at := p.progress + s
+		var at := progress_after(current, s)
 		if walk["pit"][s - 1]:
 			if not p.pit_served and at > box:
 				break  # no driving past your own pit box
@@ -695,7 +702,8 @@ func _move(steps: int, events: Array[Dictionary]) -> void:
 	var from := p.progress
 	var pit_path: Array[bool] = option["pit"]
 	var start := pit_start_of(current) if pit_path.has(true) else 0
-	p.progress += steps
+	var to := progress_after(current, steps)
+	p.progress = to
 	p.fuel -= cost
 	if pit_path.back():
 		p.in_pit = true
@@ -715,7 +723,7 @@ func _move(steps: int, events: Array[Dictionary]) -> void:
 			_end_turn(events)
 		return
 	_spin_if_due(events)
-	p.caught_up = p.progress == from + steps and _level_with(current).size() > 1  # not when it spun back
+	p.caught_up = p.progress == to and _level_with(current).size() > 1  # not when it spun back
 	_end_turn(events)
 
 
@@ -910,7 +918,8 @@ func _mark_lapped(events: Array[Dictionary]) -> void:
 		var p := players[i]
 		if p.finished:
 			continue
-		var next_line := (floori(float(p.progress) / track.size()) + 1) * track.size()
+		# From the pit lane a car crosses the line only as it comes out.
+		var next_line := (floori(float(_rank_progress(i)) / track.size()) + 1) * track.size()
 		p.finish_at = clampi(next_line, track.size(), race_length())  # the start is no finish
 		if is_lapped(i) and p.is_racing():
 			events.append({"type": "player_lapped", "player": i})

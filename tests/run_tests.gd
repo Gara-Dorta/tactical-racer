@@ -946,6 +946,29 @@ func _test_pit_lane() -> void:
 	_roll(f, 5)
 	events = _move(f, 5)
 	check(r.finished and events.has({"type": "player_finished", "player": 0, "place": 1}), "out of the pit lane, past the line: finished")
+	# A pit lane with more squares than the road beside it: 7 of them, back on the road at square 10.
+	var long := Track.from_dict({"pieces": track.pieces.map(func(_p: Dictionary) -> Dictionary:
+			return {"curve": 18.0, "radius": 4.0, "spaces": "Y", "lanes": "3"}), "laps": 3,
+		"pit": {"from": 5, "spaces": "EPPPPXX", "to": 10, "cuts": [6, 6.7, 7.4, 8.1, 8.8, 9.5]}})
+	check(long.validate() == "" and long.pit_extra() == 2, "a pit lane may have more squares than the road: %s" % long.validate())
+	check(is_equal_approx(long.pit_place(1), 6.35) and is_equal_approx(long.pit_place(6, 1.0), 10.0), "its squares share the road beside them")
+	var l := _game(long, 100, 2)
+	var out := l.players[0]
+	l.players[1].progress = 1
+	out.progress = 9  # box 4, served
+	out.in_pit = true
+	out.pit_start = 5
+	out.pit_box = 3
+	out.pit_served = true
+	_give_turn(l, 0)
+	_roll(l, 4)
+	check(range(1, 5).map(func(n: int) -> int: return l.progress_after(0, n)) == [10, 11, 10, 11],
+		"two exit squares, then the road from where the lane leads back")
+	check(l.move_options().map(func(o: Dictionary) -> bool: return o["pit"].back()) == [true, true, false, false],
+		"the first two are in the pit lane")
+	events = _move(l, 3)
+	check(not out.in_pit and out.progress == 10 and events[0]["to"] == 10, "the third is the road square there")
+	check(l.pit_start_of(0) == 25, "and the next pit entry is a lap on")
 	# Ranking: a car in the pit lane goes behind a car on the space before the entry.
 	var k := _game(track, 100, 2)
 	k.players[0].in_pit = true

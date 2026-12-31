@@ -135,7 +135,18 @@ def pit_spaces(data):
     if not pit:
         return []
     road = spans(data)
-    return [road[(pit["from"] + k) % len(road)] + (code,) for k, code in enumerate(pit["spaces"])]
+    cuts = pit.get("cuts")
+    if not cuts:
+        return [road[(pit["from"] + k) % len(road)] + (code,) for k, code in enumerate(pit["spaces"])]
+    # More spaces than the road beside them: each from one cut to the next, on one piece (the ends,
+    # which curve into the road, only over the road space next to their cut).
+    out = []
+    places = [cuts[0] - 1] + cuts + [math.floor(cuts[-1]) + 1]
+    for code, a, b in zip(pit["spaces"], places, places[1:]):
+        p, x, z, h, s0, s1 = road[math.floor(a) % len(road)]
+        at = s0 + (a - math.floor(a)) * (s1 - s0)
+        out.append((p, x, z, h, at, at + (b - a) * (s1 - s0), code))
+    return out
 
 
 def pit_problem(data):

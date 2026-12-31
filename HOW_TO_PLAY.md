@@ -95,7 +95,8 @@ spaces, four numbered pit boxes (each with its crew's garage on the pit wall, ro
 of the car using it, half and half when two share it) and exit spaces, joined to the road at each
 end by a slip road that is part of the first or last space. Each driver is given a box (two share one with more than four drivers). After five skids
 (three on a short circuit) a car must turn into the pits at the next entry, and any driver may choose to (the Pit stop button).
-In the pit lane spaces are yellow: they cost nothing, and nobody blocks; the car cannot drive past its box, waits
+The lane can have more spaces than the road beside it (two more on Volcano Bay), so a stop costs
+that much ground too. In the pit lane spaces are yellow: they cost nothing, and nobody blocks; the car cannot drive past its box, waits
 there one turn for new tyres (skids back to 0), then drives out. A car in the pit lane goes after a
 car that has reached the space before the entry, and crosses the finish line only once it is out.
 During the stop the garage's shutter rolls up and its crew runs out to change the tyres.

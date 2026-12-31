@@ -3,7 +3,10 @@
  "theme": "volcanic",
  "start": {"x": 0, "z": 0, "heading": 95},
  "card_piles": {"x": -4.0, "z": 1.8, "rot": -70},
- "pit": {"from": 75, "spaces": "EPPPPXX", "side": "left"},
+ "pit": {"from": 75, "spaces": "EPPPPXX", "side": "left", "to": 80,
+  "cuts": [76, 76.72, 77.44, 78.16, 78.88, 79.7],
+  "entry": {"tip": 74.0, "nose": 74.95, "near": 76, "far": 76},
+  "exit": {"tip": 81.05, "nose": 80.35, "near": 80, "far": 80, "fullness": 0.85}},
  "pieces": [
   {"curve": 160, "radius": 0.94, "spaces": "RB", "lanes": "21"},
   {"straight": 2.51, "spaces": "YYR", "lanes": "221"},
