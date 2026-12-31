@@ -54,6 +54,16 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.3.0" date="2026-12-31">
+      <description>
+        <p>Online players now see the race being set up.</p>
+        <ul>
+          <li>Players who join an online game follow the host's setup and can change their own name and colour</li>
+          <li>Cliffside Circuit and Glacier Gap are no longer in the circuit list; races saved on them still load</li>
+          <li>The game always remembers a new server's certificate, even when the first connection is refused</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-31">
       <description>
         <p>New rules, redrawn circuits and a tutorial. Races saved in earlier versions cannot be loaded.</p>
