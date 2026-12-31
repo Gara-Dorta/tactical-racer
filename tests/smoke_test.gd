@@ -757,6 +757,19 @@ func _test_spanish(race: Race) -> void:
 		menu.go_to(page)
 		await process_frame
 		_check_translated(menu, english, "setup page %d" % page)
+	# A joined player's view of a full setup, at each of the host's steps.
+	var config := RaceConfig.local_hot_seat(RaceConfig.MAX_SEATS)
+	config.seats[1].merge({"controller": RaceConfig.CONTROLLER_REMOTE, "peer": 2, "name": "Ana"}, true)
+	menu.go_to(SetupMenu.Page.ONLINE_WAIT)
+	menu.online_wait.set_note(tr("The host stopped the race."))
+	for step: LocalGameSetup.Step in LocalGameSetup.STEP_NAMES:
+		menu.online_wait.show_lobby("K7QM", [{"peer": 1, "name": "Gara"}, {"peer": 2, "name": "Ana"}],
+			{"step": step, "config": config.to_dict()}, 2)
+		await process_frame
+		await process_frame
+		_check_translated(menu.online_wait, english, "the joined player's step %d" % step)
+		var height := menu._wait_panel.get_combined_minimum_size().y
+		check(height <= 900 - 2 * SetupMenu.PANEL_MARGIN, "the joined player's step %d fits the screen (%d)" % [step, height])
 	menu.go_to(SetupMenu.Page.TUTORIAL)
 	for i in menu.tutorial.pages.size():
 		menu.tutorial.show_page(i)

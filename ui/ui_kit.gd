@@ -31,6 +31,24 @@ static func select_only(toggles: Array[Button], index: int) -> void:
 		toggles[i].button_pressed = i == index
 
 
+## Turns `button` into a plain display of what someone else chose: no frame, no clicks, faded
+## unless it is the pressed one of several (or a dropdown, which shows its value).
+static func view_only(button_: Button) -> void:
+	button_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plain := StyleBoxFlat.new()
+	plain.bg_color = Color(Palette.INK, 0.0)
+	plain.set_corner_radius_all(10)
+	plain.set_content_margin_all(8)
+	var chosen: StyleBoxFlat = plain.duplicate()
+	chosen.bg_color = Color(Palette.INK, 0.14)
+	button_.add_theme_stylebox_override("normal", plain)
+	button_.add_theme_stylebox_override("pressed", chosen)
+	if button_ is OptionButton:
+		button_.add_theme_icon_override("arrow", ImageTexture.new())
+	else:
+		button_.add_theme_color_override("font_color", Color(Palette.INK, 0.5))
+
+
 static func label(text: String, variation := &"", centered := false) -> Label:
 	var l := Label.new()
 	l.text = text

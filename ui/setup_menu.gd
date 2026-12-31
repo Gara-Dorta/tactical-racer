@@ -3,7 +3,7 @@ extends CanvasLayer
 ## The screens before a race, one at a time: the title screen (TitleScreen), settings
 ## (SettingsMenu), the tutorial (TutorialScreen), the credits (CreditsScreen), the save slots to load from (SaveSlots), setting up a local game (LocalGameSetup, in a side panel beside the
 ## circuit), and online: connecting (OnlineConnect), the host's setup (LocalGameSetup again,
-## online) and a joined player's wait for the race (OnlineWait). This class only switches
+## online) and a joined player's view of it while they wait for the race (OnlineWait). This class only switches
 ## between them and passes their requests on.
 
 signal start_requested(config: RaceConfig)
@@ -91,7 +91,7 @@ func _ready() -> void:
 		go_to(Page.TITLE))
 	_connect_panel.add_child(online_connect)
 
-	_wait_panel = UiKit.center_panel(root)
+	_wait_panel = UiKit.panel(root, Control.PRESET_LEFT_WIDE, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BOTH)
 	online_wait = OnlineWait.new()
 	online_wait.leave_requested.connect(func() -> void:
 		online_left.emit()
@@ -172,9 +172,10 @@ func go_to(to: Page) -> void:
 ## Screen width (in canvas units) the current page's panel covers on the left; 0 when the
 ## page is centred.
 func covered_width() -> float:
-	if not _side_panel.visible:
-		return 0.0
-	return PANEL_MARGIN * 2.0 + maxf(_side_panel.size.x, _side_panel.get_combined_minimum_size().x)
+	for panel: PanelContainer in [_side_panel, _wait_panel]:
+		if panel.visible:
+			return PANEL_MARGIN * 2.0 + maxf(panel.size.x, panel.get_combined_minimum_size().x)
+	return 0.0
 
 
 func _show(to: Page) -> void:

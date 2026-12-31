@@ -7,7 +7,7 @@ extends Node
 signal room_opened(code: String)
 ## Joined: the host welcomed this computer into room `code`.
 signal room_joined(code: String)
-## Who is in the room or the circuit changed: see players and lobby_map.
+## Who is in the room or the host's setup changed: see players and lobby_setup.
 signal lobby_changed
 ## Joined: a race began on the host (or a fresh copy replaced this one).
 signal race_started(session: ClientSession, resume: bool)
@@ -15,6 +15,8 @@ signal race_started(session: ClientSession, resume: bool)
 signal seats_changed
 ## Joined: the host left the race for the setup screen.
 signal race_stopped
+## Hosting: a player changed their name or asked for a livery (see OnlineHost.player_updated).
+signal player_updated(peer: int, player_name: String, livery: int)
 ## Hosting: player `peer` left the room.
 signal player_left(peer: int)
 ## The game is over for this computer: `reason` says why (see ServerLink.closed, plus
@@ -62,6 +64,7 @@ func host_game(address: String, player_name: String) -> void:
 	host.host_name = OnlineHost.clean_name(player_name, 1)
 	host.send = link.send
 	host.players_changed.connect(lobby_changed.emit)
+	host.player_updated.connect(player_updated.emit)
 	host.seats_reclaimed.connect(func(_peer: int) -> void: seats_changed.emit())
 	link.host(address)
 
@@ -100,11 +103,16 @@ func players() -> Array:
 	return client.lobby.get("players", []) if client else []
 
 
+## The host's setup screen (see OnlineHost.setup; empty when not known yet).
+func lobby_setup() -> Dictionary:
+	if host:
+		return host.setup
+	return client.lobby.get("setup", {}) if client else {}
+
+
 ## The circuit the host has picked ("" when not known yet).
 func lobby_map() -> String:
-	if host:
-		return host.lobby_map
-	return str(client.lobby.get("map", "")) if client else ""
+	return str(lobby_setup().get("config", {}).get("map_path", ""))
 
 
 func _send_to_host(data: Dictionary) -> void:

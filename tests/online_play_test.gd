@@ -45,6 +45,45 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+## The player's screen follows the host's setup, and they change their own name and colour.
+func _follow(host: Race, guest: Race, ana_seat: int) -> void:
+	var local := host.setup_menu.local
+	var wait := guest.setup_menu.online_wait
+	check(await _wait(func() -> bool: return wait.map_index == 1 and wait.step == LocalGameSetup.Step.CIRCUIT),
+		"their screen shows the circuit step")
+	local.show_step(LocalGameSetup.Step.DRIVERS)
+	local.drivers.set_count(4)
+	check(await _wait(func() -> bool: return wait.step == LocalGameSetup.Step.DRIVERS and wait.drivers.count == 4),
+		"and follows the host to the drivers")
+
+	# The player renames themselves while the host is typing a driver's name.
+	var typing := local.drivers._rows.get_child(0).get_node("Name") as LineEdit
+	typing.edit()
+	typing.caret_column = 2
+	wait.name_edit.text = "Anna"
+	wait.name_edit.text_changed.emit("Anna")
+	check(await _wait(func() -> bool: return local.drivers.seats[ana_seat]["name"] == "Anna"), "the player's new name reaches the host")
+	check(host.online.host.name_of(2) == "Anna" and local._room_players.text.contains("Anna"), "in the room too")
+	typing = local.drivers._rows.get_child(0).get_node("Name")
+	check(typing.is_editing() and typing.caret_column == 2, "without interrupting the host's typing")
+	check(await _wait(func() -> bool: return wait.drivers.seats[ana_seat]["name"] == "Anna"), "and comes back to the player's screen")
+
+	var taken: int = local.drivers.seats[0]["livery"]
+	var free := RaceConfig.free_livery(local.drivers.racing_seats().map(func(s: Dictionary) -> int: return s["livery"]))
+	wait.livery_requested.emit(taken)
+	wait.livery_requested.emit(free)
+	check(await _wait(func() -> bool: return wait.drivers.seats[ana_seat]["livery"] == free), "the player picks a free colour")
+	check(local.drivers.seats[ana_seat]["livery"] == free and local.drivers.seats[0]["livery"] == taken, "also on the host")
+
+	local.show_step(LocalGameSetup.Step.OPTIONS)
+	local.laps.select(3)
+	local.laps.item_selected.emit(3)
+	check(await _wait(func() -> bool: return wait.step == LocalGameSetup.Step.OPTIONS and wait.laps.get_selected_id() == 4),
+		"and the player sees the laps")
+	local.drivers.set_count(2)
+	local._set_laps(1)
+
+
 func _play(host: Race, guest: Race, address: String) -> void:
 	# A wrong address is reported on the connect page.
 	guest.setup_menu.open_connect(false)
@@ -75,6 +114,7 @@ func _play(host: Race, guest: Race, address: String) -> void:
 	menu.local.select_map(1)
 	var picked := menu.local.maps[1].path
 	check(await _wait(func() -> bool: return guest.online.lobby_map() == picked), "the player sees the circuit the host picks")
+	await _follow(host, guest, ana_seat)
 
 	var config := menu.local.build_config()
 	for seat in config.seats:

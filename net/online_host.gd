@@ -12,12 +12,13 @@ extends RefCounted
 ##                                               first, on joining; the token, made up by the
 ##                                               client, gives back the cars of a player who
 ##                                               comes back after leaving a race
+##     {"t": "me", "name": text, "livery": n}    the player's new name, livery or both, between races
 ##     {"t": "act", "action": {...}}             an action for one of the client's seats
 ##     {"t": "resync"}                           the client's copy is out of step
 ##   host to client:
 ##     {"t": "welcome", "peer": n} or {"t": "refused", "reason": "version", "version": host's}
-##     {"t": "lobby", "map": circuit path, "players": [{"peer", "name"}, ...]}   who is in the
-##                                               room (the host first) and the circuit picked
+##     {"t": "lobby", "players": [{"peer", "name"}, ...], "setup": see `setup`}   who is in the
+##                                               room (the host first) and the host's setup screen
 ##     {"t": "seats", "seats": [...]}            the race's seats changed (a player left and a
 ##                                               bot took over their car)
 ##     {"t": "start", "config": RaceConfig.to_dict(), "state": GameState.to_dict(),
@@ -28,6 +29,9 @@ extends RefCounted
 
 ## Who is in the room changed (a player said hello or left).
 signal players_changed
+## Player `peer` changed their name ("" when only the livery) or asked for a livery (-1: did
+## not). Whoever owns the seats applies it and updates `setup`; everyone hears it after that.
+signal player_updated(peer: int, player_name: String, livery: int)
 ## Player `peer` came back to the race and drives their cars again (the host refreshes the screen).
 signal seats_reclaimed(peer: int)
 
@@ -43,8 +47,9 @@ var peers: Array[int] = []
 var names := {}
 ## The host player's own name, shown to the others.
 var host_name := ""
-## The circuit picked in the lobby, shown to the clients.
-var lobby_map := ""
+## The host's setup screen, which the clients follow: {"step": LocalGameSetup.Step, "config":
+## RaceConfig.to_dict()}, or empty before there is one. Change it with share_setup().
+var setup := {}
 ## Each client's token (see hello), by peer, kept after they leave.
 var tokens := {}
 
@@ -95,10 +100,17 @@ func name_of(peer: int) -> String:
 	return host_name if peer == 1 else str(names.get(peer, ""))
 
 
-## Tells peer `to` (0: everyone) who is in the room and which circuit is picked.
+## Tells peer `to` (0: everyone) who is in the room and what the host's setup screen shows.
 func send_lobby(to := 0) -> void:
 	if to != 0 or not peers.is_empty():
-		send.call(to, {"t": "lobby", "map": lobby_map, "players": players()})
+		send.call(to, {"t": "lobby", "players": players(), "setup": setup})
+
+
+## Shows the clients the host's setup screen as it is now, if it changed.
+func share_setup(new_setup: Dictionary) -> void:
+	if new_setup != setup:
+		setup = new_setup
+		send_lobby()
 
 
 ## Tells the clients the race's seats changed (RaceConfig.seats).
@@ -135,6 +147,15 @@ func receive(from: int, data: Dictionary) -> void:
 				send_seats()
 				seats_reclaimed.emit(from)
 			players_changed.emit()
+		"me":
+			if not peers.has(from) or (session and session.state.phase != GameState.Phase.OVER):
+				return
+			var new_name := ""
+			if data.has("name"):
+				new_name = clean_name(data["name"], from)
+				names[from] = new_name
+			player_updated.emit(from, new_name, int(data["livery"]) if _is_number(data.get("livery")) else -1)
+			send_lobby()  # Also when refused, so the player sees what they have.
 		"act":
 			if peers.has(from) and not _submit_for(from, data.get("action")):
 				send.call(from, {"t": "refused_act"})

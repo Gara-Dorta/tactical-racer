@@ -86,6 +86,10 @@ race. A hash of the state comes with each action; a copy that differs asks for a
 A joined player's own actions go to the host, which checks the seat is theirs and it is their
 turn before submitting them. The messages are listed in `net/online_host.gd`.
 
+Between races the host also sends its setup screen (the step showing and the `RaceConfig` so far)
+whenever it changes, and each joined player's `OnlineWait` shows it. Joined players can change
+only their own name and livery: they ask the host, which owns the setup and refuses a taken livery.
+
 Messages travel through the server, `server/server.py`: rooms with four-letter codes, the
 host as peer 1, the others 2, 3… It only forwards messages (the protocol is at the top of the
 file), stores nothing and logs no names or game data. It limits connections per address, rooms,

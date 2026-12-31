@@ -84,6 +84,28 @@ static func _upgrade_seat(seat: Dictionary, index: int) -> Dictionary:
 	return out
 
 
+## The first of `seats` driven by player `peer` at another computer, or -1.
+static func seat_of_peer(seats_: Array[Dictionary], peer: int) -> int:
+	return seats_.find_custom(func(seat: Dictionary) -> bool:
+		return seat["controller"] == CONTROLLER_REMOTE and int(seat.get("peer", 0)) == peer)
+
+
+## Changes the name (unless "") and livery (unless it is -1 or another of `seats` wears it) of
+## player `peer`'s car in `seats`, as they asked. Returns whether anything changed.
+static func update_player_seat(seats_: Array[Dictionary], peer: int, new_name: String, livery: int) -> bool:
+	var index := seat_of_peer(seats_, peer)
+	if index < 0:
+		return false
+	var seat := seats_[index]
+	var before := seat.duplicate()
+	if not new_name.is_empty():
+		seat["name"] = new_name
+	if livery >= 0 and livery < LIVERIES.size() \
+			and not seats_.any(func(other: Dictionary) -> bool: return other["livery"] == livery):
+		seat["livery"] = livery
+	return seat != before
+
+
 ## The name seat `index` races under: what the player typed, or the default name if blank.
 static func seat_name(seat: Dictionary, index: int) -> String:
 	var typed := str(seat.get("name", "")).strip_edges()

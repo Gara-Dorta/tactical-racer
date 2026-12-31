@@ -7,7 +7,7 @@ extends SceneTree
 ##   ... -- lang:es setup circuit           (another language; images get it as a prefix)
 ## Views: setup (title screen), tutorial (one image per page), settings, credits, circuit, drivers, options (the local game steps),
 ##   picker (the drivers step with a colour picker open), online_connect, online_setup (the
-##   host's drivers step with two players in the room), online_wait (a joined player's screen), grid
+##   host's drivers step with two players in the room), online_wait (a joined player's screen at each step), grid
 ## (the starting grid card), board, tooltip (the HUD with a help tooltip showing),
 ## markers (close-up of the move markers), cards (a hand with a card marked) and card_draw
 ## (a bonus card being revealed), piles (close-up of the deck and discard pile on the board), console, exit,
@@ -281,9 +281,20 @@ func _online_pages(views: Array) -> void:
 		await _save("online_setup")
 	if views.has("online_wait"):
 		menu.local.set_offline()
-		menu.online_wait.show_lobby("K7QM", players, "res://maps/cliffside.json", 2)
+		var config := RaceConfig.local_hot_seat(RaceConfig.MAX_SEATS)
+		for i in range(1, config.seats.size()):
+			config.seats[i]["controller"] = RaceConfig.CONTROLLER_REMOTE if i < 3 else RaceConfig.CONTROLLER_BOT
+			if i < 3:
+				config.seats[i].merge({"peer": i + 1, "name": players[i]["name"]}, true)
 		menu.open_wait()
+		for step: LocalGameSetup.Step in LocalGameSetup.STEP_NAMES:
+			menu.online_wait.show_lobby("K7QM", players, {"step": step, "config": config.to_dict()}, 2)
+			race._frame_menu_view()
+			await _frames(20)
+			await _save("online_wait_%s" % LocalGameSetup.STEP_NAMES[step].to_lower())
+		menu.online_wait._open_own_picker()
 		await _frames(20)
-		await _save("online_wait")
+		await _save("online_wait_picker")
+		menu.online_wait.drivers._close_picker()
 	menu.local.set_offline()
 	menu.go_to(SetupMenu.Page.TITLE)

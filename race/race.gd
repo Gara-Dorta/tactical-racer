@@ -7,6 +7,8 @@ extends Node3D
 ## come from the host as a ClientSession.
 
 const WORLD_SCENE := preload("res://world/world.tscn")
+## How long the host's setup changes are gathered before the joined players see them.
+const SHARE_DELAY_S := 0.15
 
 var world: Node3D
 var track: Track
@@ -37,6 +39,8 @@ var save_dir := "":
 			setup_menu.title.set_can_load(SavedGame.any(value))
 
 var _map_path := ""
+## Hosting: a change to the setup is about to be sent (see _queue_share_setup).
+var _share_queued := false
 ## Something happened in the race since it was started, loaded or last saved.
 var _unsaved := false
 
@@ -72,10 +76,19 @@ func _ready() -> void:
 	add_child(online)
 	setup_menu.online_requested.connect(_connect_online)
 	setup_menu.online_left.connect(online.leave)
-	setup_menu.map_selected.connect(_on_lobby_map)
+	setup_menu.local.setup_changed.connect(_queue_share_setup)
+	setup_menu.online_wait.name_requested.connect(func(player_name: String) -> void:
+		if online.is_client():
+			online.client.change_name(player_name)
+			if remembers_setups:
+				UserSettings.set_online_name(player_name))
+	setup_menu.online_wait.livery_requested.connect(func(livery: int) -> void:
+		if online.is_client():
+			online.client.change_livery(livery))
 	online.room_opened.connect(_on_room_opened)
 	online.room_joined.connect(func(_code: String) -> void: _show_wait())
 	online.lobby_changed.connect(_on_lobby_changed)
+	online.player_updated.connect(_on_player_updated)
 	online.race_started.connect(_begin_client_race)
 	online.race_stopped.connect(_on_race_stopped)
 	online.seats_changed.connect(_refresh_after_seats)
@@ -270,30 +283,56 @@ func _connect_online(address: String, code: String, player_name: String) -> void
 
 
 func _on_room_opened(code: String) -> void:
-	online.host.lobby_map = initial_config.map_path
 	setup_menu.open_online_setup(code, initial_config, online.players())
+	_share_setup()
 
 
 func _show_wait() -> void:
-	setup_menu.online_wait.note.text = ""
+	setup_menu.online_wait.set_note("")
 	setup_menu.open_wait()
 	_on_lobby_changed()
 	_frame_menu_view()
 
 
-## The host picked a circuit: the others see it too.
-func _on_lobby_map(path: String) -> void:
-	if online.is_host() and online.host.lobby_map != path:
-		online.host.lobby_map = path
-		online.host.send_lobby()
+## Hosting: the setup screen changed. The others see it a moment later, so that typing a name
+## or a change that sets several things sends few messages.
+func _queue_share_setup() -> void:
+	if _share_queued or not online.is_host():
+		return
+	_share_queued = true
+	await get_tree().create_timer(SHARE_DELAY_S, true, false, true).timeout
+	_share_queued = false
+	_share_setup()
+
+
+## Hosting: shows the joined players the setup screen as it is now, or the race's setup during one.
+func _share_setup() -> void:
+	if not online.is_host():
+		return
+	var local := setup_menu.local
+	if session:
+		online.host.share_setup({"step": LocalGameSetup.Step.OPTIONS, "config": session.config.to_dict()})
+	elif local.is_online():
+		online.host.share_setup({"step": local.step, "config": local.build_config().to_dict()})
+
+
+## Hosting: player `peer` changed their name or asked for a livery, while setting up or after a
+## race (its setup is the next one's).
+func _on_player_updated(peer: int, player_name: String, livery: int) -> void:
+	if session:
+		RaceConfig.update_player_seat(session.config.seats, peer, player_name, livery)
+	else:
+		setup_menu.local.update_player(peer, player_name, livery, online.players())
+	_share_setup()
 
 
 func _on_lobby_changed() -> void:
 	if online.is_host() and setup_menu.visible and setup_menu.local.is_online():
 		setup_menu.local.set_players(online.players())
 	elif online.is_client() and session == null:
-		setup_menu.online_wait.show_lobby(online.code, online.players(), online.lobby_map(), online.client.peer)
-		if not online.lobby_map().is_empty() and MapCatalog.find(online.lobby_map()):
+		setup_menu.online_wait.show_lobby(online.code, online.players(), online.lobby_setup(), online.client.peer)
+		# Only a new circuit moves the camera: the player may be looking around.
+		if online.lobby_map() != _map_path and MapCatalog.find(online.lobby_map()):
 			_preview_map(online.lobby_map())
 
 
@@ -306,7 +345,7 @@ func _on_race_stopped() -> void:
 		hud.hide_game()
 		session = null
 		_show_wait()
-		setup_menu.online_wait.note.text = tr("The host stopped the race.")
+		setup_menu.online_wait.set_note(tr("The host stopped the race."))
 		Audio.menu_music()
 
 

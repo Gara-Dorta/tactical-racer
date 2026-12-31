@@ -6,7 +6,8 @@ extends VBoxContainer
 ## finished RaceConfig; it never starts races itself.
 ##
 ## The host of an online game sets it up here too (set_online): the room code to share and who
-## is in the room show on top, and the players who joined can drive cars.
+## is in the room show on top, and the players who joined can drive cars. They follow the
+## setup on their own screens (OnlineWait), kept up to date through `setup_changed`.
 ##
 ## Text: fixed captions are English message ids that the controls translate themselves (see
 ## locale/); text built from values goes through tr() and is rebuilt on a language change.
@@ -16,6 +17,8 @@ signal title_requested
 ## The circuit picked in the circuit step, for the scene to show.
 signal map_selected(path: String)
 signal step_changed
+## Any choice or the step showing changed.
+signal setup_changed
 
 enum Step { CIRCUIT, DRIVERS, OPTIONS }
 ## The steps in order, with their tab names.
@@ -32,11 +35,16 @@ var fuel: OptionButton
 var next_button: Button
 
 var _tabs: Array[Button] = []
+var _tab_bar: HBoxContainer
+var _page_box: VBoxContainer
 var _pages: Dictionary = {}
 var _back_button: Button
 var _map_buttons: Array[Button] = []
+var _map_hint: Label
 var _map_info: Label
 var _map_strip: HBoxContainer
+var _reset_button: Button
+var _rules_hint: Label
 var _summary: Label
 var _title: Label
 ## Online only: the room code with a copy button, and who is in the room.
@@ -63,22 +71,22 @@ func _ready() -> void:
 	add_child(_room_players)
 	_room_bar.visible = false
 	_room_players.visible = false
-	var tabs := UiKit.hbox(8)
+	_tab_bar = UiKit.hbox(8)
 	for s: Step in STEP_NAMES:
 		var tab := UiKit.toggle("", show_step.bind(s))
 		tab.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Built in _retranslate().
 		_tabs.append(tab)
-		tabs.add_child(tab)
-	add_child(tabs)
+		_tab_bar.add_child(tab)
+	add_child(_tab_bar)
 
-	var pages := UiKit.vbox(0)
-	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(pages)
+	_page_box = UiKit.vbox(0)
+	_page_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_page_box)
 	drivers = DriversStep.new()
 	drivers.changed.connect(_refresh_summary)
 	_pages = {Step.CIRCUIT: _build_circuit_page(), Step.DRIVERS: drivers, Step.OPTIONS: _build_options_page()}
 	for s in _pages:
-		pages.add_child(_pages[s])
+		_page_box.add_child(_pages[s])
 
 	var actions := UiKit.hbox(12)
 	_back_button = UiKit.button("", _back, 150)
@@ -144,6 +152,14 @@ func set_players(players: Array) -> void:
 	_refresh_summary()
 
 
+## Online: player `peer` changed their name (unless "") or asked for a livery (unless -1);
+## `players` is everyone in the room, as in set_players().
+func update_player(peer: int, player_name: String, livery: int, players: Array) -> void:
+	drivers.update_player(peer, player_name, livery)
+	if not player_name.is_empty():
+		set_players(players)
+
+
 ## The race described by the current values.
 func build_config() -> RaceConfig:
 	var config := RaceConfig.new()
@@ -174,6 +190,7 @@ func show_step(to: Step) -> void:
 	if to == Step.CIRCUIT:
 		map_selected.emit(maps[map_index].path)
 	step_changed.emit()
+	setup_changed.emit()
 
 
 func _back() -> void:
@@ -221,7 +238,8 @@ func _retranslate_buttons() -> void:
 
 func _build_circuit_page() -> VBoxContainer:
 	var box := UiKit.vbox(12)
-	box.add_child(UiKit.paragraph("Pick a circuit. It is shown in full on the right: drag to look around."))
+	_map_hint = UiKit.paragraph("Pick a circuit. It is shown in full on the right: drag to look around.")
+	box.add_child(_map_hint)
 	for i in maps.size():
 		var b := UiKit.toggle("", select_map.bind(i))
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Built in _refresh_map().
@@ -250,10 +268,12 @@ func _build_options_page() -> VBoxContainer:
 	fuel.select(RaceConfig.DEFAULT_FUEL_LEVEL)
 	fuel.item_selected.connect(func(_index: int) -> void: _refresh_summary())
 	box.add_child(UiKit.field("Starting petrol", fuel))
-	box.add_child(UiKit.button("Reset to defaults", _reset_options, 220))
-	box.add_child(UiKit.paragraph("Roll 1d6 and move up to that many squares. Each square costs the priciest "
+	_reset_button = UiKit.button("Reset to defaults", _reset_options, 220)
+	box.add_child(_reset_button)
+	_rules_hint = UiKit.paragraph("Roll 1d6 and move up to that many squares. Each square costs the priciest "
 		+ "colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. "
-		+ "First across the line after the last lap wins."))
+		+ "First across the line after the last lap wins.")
+	box.add_child(_rules_hint)
 	box.add_child(UiKit.label("Ready to race", &"Heading"))
 	_summary = UiKit.paragraph("", &"")
 	box.add_child(_summary)
@@ -295,6 +315,7 @@ func _refresh_summary() -> void:
 			suffix = " " + tr("(online)")
 		names.append(tr(seat["name"]) + suffix)
 	_summary.text = tr("%s, %d laps.") % [tr(maps[map_index].name), laps.get_selected_id()] + "\n" + ", ".join(names) + "."
+	setup_changed.emit()
 
 
 ## Names the petrol choices with their amounts on the chosen circuit.

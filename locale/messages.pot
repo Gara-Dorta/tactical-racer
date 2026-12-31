@@ -129,67 +129,67 @@ msgstr ""
 msgid "Max Muffler"
 msgstr ""
 
-#: race/race.gd:137
+#: race/race.gd:150
 msgid "The saved game could not be loaded."
 msgstr ""
 
-#: race/race.gd:265
+#: race/race.gd:278
 msgid "Opening a room on the server…"
 msgstr ""
 
-#: race/race.gd:268
+#: race/race.gd:281
 msgid "Joining room %s…"
 msgstr ""
 
-#: race/race.gd:309
+#: race/race.gd:348
 msgid "The host stopped the race."
 msgstr ""
 
-#: race/race.gd:358
+#: race/race.gd:397
 msgid "Bots drive the online players' cars."
 msgstr ""
 
-#: race/race.gd:376
+#: race/race.gd:415
 msgid "There is no room with that code."
 msgstr ""
 
-#: race/race.gd:378
+#: race/race.gd:417
 msgid "That room is full."
 msgstr ""
 
-#: race/race.gd:380
+#: race/race.gd:419
 msgid "The server is busy. Try again later."
 msgstr ""
 
-#: race/race.gd:382
+#: race/race.gd:421
 msgid "Too many tries. Wait a minute and try again."
 msgstr ""
 
-#: race/race.gd:384
+#: race/race.gd:423
 msgid "The host left the game."
 msgstr ""
 
-#: race/race.gd:386
+#: race/race.gd:425
 msgid "Could not reach the server at that address."
 msgstr ""
 
-#: race/race.gd:388
+#: race/race.gd:427
 msgid "The server did not answer."
 msgstr ""
 
-#: race/race.gd:390
+#: race/race.gd:429
 msgid "The host has a different version of the game. You both need the same one."
 msgstr ""
 
-#: race/race.gd:392
+#: race/race.gd:431
 msgid "The host's circuit is not in your version of the game."
 msgstr ""
 
-#: race/race.gd:394
+#: race/race.gd:433
 msgid "This is not the server you connected to before at this address, so the game did not trust it. If its owner set it up again, choose Forget server and connect again."
 msgstr ""
 
-#: race/race.gd:395
+#: race/race.gd:434
 msgid "The connection to the server was lost."
 msgstr ""
 
@@ -373,39 +373,47 @@ msgstr ""
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr ""
 
-#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:54 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:87
+#: ui/credits_screen.gd:39 ui/local_game_setup.gd:234 ui/online_connect.gd:54 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:87
 msgid "Back"
 msgstr ""
 
-#: ui/drivers_step.gd:12
+#: ui/drivers_step.gd:15
 msgid "Human (this computer)"
 msgstr ""
 
-#: ui/drivers_step.gd:13
+#: ui/drivers_step.gd:16 ui/drivers_step.gd:292
 msgid "Bot"
 msgstr ""
 
-#: ui/drivers_step.gd:40
+#: ui/drivers_step.gd:47
 msgid "How many drivers?"
 msgstr ""
 
-#: ui/drivers_step.gd:46
+#: ui/drivers_step.gd:53
 msgid "Click a colour to change it. Each car can be driven by a human on this computer or by a bot."
 msgstr ""
 
-#: ui/drivers_step.gd:119
+#: ui/drivers_step.gd:149
 msgid "Online: %s"
 msgstr ""
 
-#: ui/drivers_step.gd:179
+#: ui/drivers_step.gd:211
 msgid "Pick a colour"
 msgstr ""
 
-#: ui/drivers_step.gd:196
+#: ui/drivers_step.gd:228
 msgid "Taken by %s"
 msgstr ""
 
-#: ui/drivers_step.gd:224
+#: ui/drivers_step.gd:297 ui/local_game_setup.gd:150 ui/online_wait.gd:96
+msgid "%s (host)"
+msgstr ""
+
+#: ui/drivers_step.gd:298 ui/online_wait.gd:99
+msgid "%s (you)"
+msgstr ""
+
+#: ui/drivers_step.gd:306 ui/online_wait.gd:135
 msgid "Change colour"
 msgstr ""
 
@@ -529,7 +537,7 @@ msgstr ""
 msgid "cards: %d"
 msgstr ""
 
-#: ui/hud.gd:162 ui/local_game_setup.gd:289
+#: ui/hud.gd:162 ui/local_game_setup.gd:313
 msgid "(bot)"
 msgstr ""
 
@@ -673,115 +681,111 @@ msgstr ""
 msgid "Start!"
 msgstr ""
 
-#: ui/local_game_setup.gd:22
+#: ui/local_game_setup.gd:25
 msgid "Circuit"
 msgstr ""
 
-#: ui/local_game_setup.gd:22
+#: ui/local_game_setup.gd:25
 msgid "Drivers"
 msgstr ""
 
-#: ui/local_game_setup.gd:22
+#: ui/local_game_setup.gd:25
 msgid "Race"
 msgstr ""
 
-#: ui/local_game_setup.gd:24
+#: ui/local_game_setup.gd:27
 msgid "Easy"
 msgstr ""
 
-#: ui/local_game_setup.gd:24
+#: ui/local_game_setup.gd:27
 msgid "Default"
 msgstr ""
 
-#: ui/local_game_setup.gd:24
+#: ui/local_game_setup.gd:27
 msgid "Hard"
 msgstr ""
 
-#: ui/local_game_setup.gd:53 ui/local_game_setup.gd:208 ui/title_screen.gd:25
+#: ui/local_game_setup.gd:61 ui/local_game_setup.gd:229 ui/title_screen.gd:25
 msgid "Local game"
 msgstr ""
 
-#: ui/local_game_setup.gd:60
+#: ui/local_game_setup.gd:68
 msgid "Copy code"
 msgstr ""
 
-#: ui/local_game_setup.gd:133 ui/local_game_setup.gd:210
+#: ui/local_game_setup.gd:145 ui/local_game_setup.gd:231
 msgid "Room code: %s"
 msgstr ""
 
-#: ui/local_game_setup.gd:136
+#: ui/local_game_setup.gd:148
 msgid "Share the code with your friends: they choose Online game, then Join room, and type it in."
 msgstr ""
 
-#: ui/local_game_setup.gd:138 ui/online_wait.gd:44
+#: ui/local_game_setup.gd:150 ui/online_wait.gd:101
 msgid "In the room: %s."
 msgstr ""
 
-#: ui/local_game_setup.gd:138 ui/online_wait.gd:39
-msgid "%s (host)"
-msgstr ""
-
-#: ui/local_game_setup.gd:208 ui/online_connect.gd:29 ui/title_screen.gd:26
+#: ui/local_game_setup.gd:229 ui/online_connect.gd:29 ui/title_screen.gd:26
 msgid "Online game"
 msgstr ""
 
-#: ui/local_game_setup.gd:213
+#: ui/local_game_setup.gd:234
 msgid "Close room"
 msgstr ""
 
-#: ui/local_game_setup.gd:213
+#: ui/local_game_setup.gd:234
 msgid "Title screen"
 msgstr ""
 
-#: ui/local_game_setup.gd:214
+#: ui/local_game_setup.gd:235
 msgid "Start race"
 msgstr ""
 
-#: ui/local_game_setup.gd:215
+#: ui/local_game_setup.gd:236
 msgid "Next: %s"
 msgstr ""
 
-#: ui/local_game_setup.gd:220
+#: ui/local_game_setup.gd:241
 msgid "Pick a circuit. It is shown in full on the right: drag to look around."
 msgstr ""
 
-#: ui/local_game_setup.gd:242
+#: ui/local_game_setup.gd:264
 msgid "Laps"
 msgstr ""
 
-#: ui/local_game_setup.gd:248
+#: ui/local_game_setup.gd:270
 msgid "Starting petrol"
 msgstr ""
 
-#: ui/local_game_setup.gd:249
+#: ui/local_game_setup.gd:271
 msgid "Reset to defaults"
 msgstr ""
 
-#: ui/local_game_setup.gd:250
+#: ui/local_game_setup.gd:273
 msgid "Roll 1d6 and move up to that many squares. Each square costs the priciest colour entered so far this move: yellow 0, red 1, blue 2 cl. Out of petrol, out of the race. First across the line after the last lap wins."
 msgstr ""
 
-#: ui/local_game_setup.gd:253
+#: ui/local_game_setup.gd:277
 msgid "Ready to race"
 msgstr ""
 
-#: ui/local_game_setup.gd:261
+#: ui/local_game_setup.gd:285
 msgid "(short)"
 msgstr ""
 
-#: ui/local_game_setup.gd:267
+#: ui/local_game_setup.gd:291
 msgid "%d squares a lap: %d yellow, %d red, %d blue. %d laps by default."
 msgstr ""
 
-#: ui/local_game_setup.gd:271
+#: ui/local_game_setup.gd:295
 msgid "A short circuit: less petrol and power, and the tyres wear out sooner."
 msgstr ""
 
-#: ui/local_game_setup.gd:291
+#: ui/local_game_setup.gd:315
 msgid "(online)"
 msgstr ""
 
-#: ui/local_game_setup.gd:293
+#: ui/local_game_setup.gd:317
 msgid "%s, %d laps."
 msgstr ""
 
@@ -849,24 +853,24 @@ msgstr ""
 msgid "Type the room code the host gave you."
 msgstr ""
 
-#: ui/online_wait.gd:19
-msgid "Waiting for the host to start the race. The host sets the circuit and who drives which car."
+#: ui/online_wait.gd:52
+msgid "Your name and colour"
 msgstr ""
 
-#: ui/online_wait.gd:26
+#: ui/online_wait.gd:63
+msgid "The host has not given you a car yet."
+msgstr ""
+
+#: ui/online_wait.gd:67
+msgid "The host's setup (view only)"
+msgstr ""
+
+#: ui/online_wait.gd:68
+msgid "The host chooses all this and starts the race."
+msgstr ""
+
+#: ui/online_wait.gd:158
 msgid "Leave game"
-msgstr ""
-
-#: ui/online_wait.gd:33
-msgid "Online game %s"
-msgstr ""
-
-#: ui/online_wait.gd:41
-msgid "%s (you)"
-msgstr ""
-
-#: ui/online_wait.gd:46
-msgid "Circuit: %s."
 msgstr ""
 
 #: ui/save_slots.gd:65

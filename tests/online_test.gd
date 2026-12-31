@@ -48,17 +48,32 @@ func _test_hello() -> void:
 	check(sent.size() == 1 and sent[0][1]["t"] == "refused" and host.peers.is_empty(),
 		"a client on another game version is turned away")
 	host.host_name = "Hosty"
-	host.lobby_map = MAP
+	host.setup = {"step": 0, "config": {"map_path": MAP}}
 	host.receive(5, {"t": "hello", "version": OnlineHost.game_version(), "name": "  Ana Banana Bonanza The Third  "})
 	check(sent.size() == 3 and sent[1] == [5, {"t": "welcome", "peer": 5}] and host.peers == [5],
 		"a client on the same version is welcomed")
 	check(host.name_of(5) == "Ana Banana Bonanza T" and host.name_of(1) == "Hosty", "names are trimmed to 20 letters")
-	check(sent[2] == [0, {"t": "lobby", "map": MAP, "players": [{"peer": 1, "name": "Hosty"}, {"peer": 5, "name": "Ana Banana Bonanza T"}]}],
-		"everyone hears who is in the room and the circuit")
+	check(sent[2] == [0, {"t": "lobby", "players": [{"peer": 1, "name": "Hosty"}, {"peer": 5, "name": "Ana Banana Bonanza T"}], "setup": host.setup}],
+		"everyone hears who is in the room and the host's setup")
 	host.receive(6, {"t": "act", "action": {"type": "roll", "player": 0}})
 	check(sent.size() == 3, "a client that never said hello is ignored")
 	host.receive(7, {"t": "hello", "version": OnlineHost.game_version(), "name": 42})
 	check(host.name_of(7) == "Player 7", "a missing name becomes Player n")
+	var asked: Array = []
+	host.player_updated.connect(func(peer: int, player_name: String, livery: int) -> void: asked.append([peer, player_name, livery]))
+	host.receive(5, {"t": "me", "name": "  Anna "})
+	host.receive(5, {"t": "me", "livery": 4.0})
+	host.receive(5, {"t": "me", "livery": "red"})
+	host.receive(9, {"t": "me", "name": "Nobody"})
+	check(asked == [[5, "Anna", -1], [5, "", 4], [5, "", -1]] and host.name_of(5) == "Anna",
+		"players in the room can change their name and ask for a livery")
+	var seats: Array[Dictionary] = [RaceConfig.default_seat(0), RaceConfig.default_seat(1)]
+	seats[1].merge({"controller": RaceConfig.CONTROLLER_REMOTE, "peer": 5}, true)
+	check(not RaceConfig.update_player_seat(seats, 5, "", 0) and seats[1]["livery"] == 1, "not one another car wears")
+	check(not RaceConfig.update_player_seat(seats, 5, "", 99), "nor one that does not exist")
+	check(RaceConfig.update_player_seat(seats, 5, "Anna", 4) and seats[1]["livery"] == 4 and seats[1]["name"] == "Anna",
+		"but a free one")
+	check(not RaceConfig.update_player_seat(seats, 6, "X", 5), "a player without a car changes none")
 	host.peer_left(5)
 	check(host.peers == [7] and host.name_of(5) == "", "a player who leaves is forgotten")
 

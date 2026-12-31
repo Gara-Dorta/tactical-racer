@@ -11,7 +11,7 @@ signal refused(reason: String, host_version: String)
 ## A race began, or a fresh snapshot replaced the copy: show `session`, then call its start()
 ## (when `resume` is false) or resume().
 signal race_started(session: ClientSession, resume: bool)
-## Who is in the room and the circuit picked: {"map", "players": [{"peer", "name"}]}.
+## Who is in the room and the host's setup screen: see lobby.
 signal lobby_changed(lobby: Dictionary)
 ## The race's seats changed (a player left and a bot drives their car now).
 signal seats_changed
@@ -27,12 +27,22 @@ var session: ClientSession
 var _resyncing := false
 
 
-## The last lobby the host sent (see lobby_changed).
+## The last lobby the host sent: {"players": [{"peer", "name"}], "setup": see OnlineHost.setup}.
 var lobby := {}
 
 
 func hello(player_name := "", token := "") -> void:
 	send.call({"t": "hello", "version": OnlineHost.game_version(), "name": player_name, "token": token})
+
+
+## Asks the host to call this player `player_name`.
+func change_name(player_name: String) -> void:
+	send.call({"t": "me", "name": player_name})
+
+
+## Asks the host to paint this player's car in RaceConfig.LIVERIES[livery].
+func change_livery(livery: int) -> void:
+	send.call({"t": "me", "livery": livery})
 
 
 ## A message from the host.
@@ -54,7 +64,9 @@ func receive(data: Dictionary) -> void:
 				_resyncing = true
 				send.call({"t": "resync"})
 		"lobby":
-			lobby = {"map": str(data.get("map", "")), "players": data.get("players", []) if data.get("players") is Array else []}
+			var setup: Variant = data.get("setup")
+			lobby = {"players": data.get("players", []) if data.get("players") is Array else [],
+				"setup": setup if setup is Dictionary and setup.get("config") is Dictionary else {}}
 			lobby_changed.emit(lobby)
 		"seats":
 			var seats: Variant = data.get("seats")

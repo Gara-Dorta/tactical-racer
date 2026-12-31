@@ -29,6 +29,7 @@ again, choose Forget server and connect again.
   They set up the race as for a local game; each player who joins gets a car, and in the drivers
   step any car can be given to a player in the room, a human at the host's computer or a bot.
 - The others choose Online game, then Join room, type the code and wait for the host to start the race.
+  Meanwhile they follow the host's setup screen, step by step, and can change their own name and colour.
   On your turn you play as in a local game; the rest of the time you watch the others.
 - Only the host can restart or save the race, and use the cheat console (all but forced dice,
   which the others would not see). A saved online race loads as a local one.
