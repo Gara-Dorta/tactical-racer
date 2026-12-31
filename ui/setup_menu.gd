@@ -39,6 +39,7 @@ var online_wait: OnlineWait
 
 var _title_panel: PanelContainer
 var _tutorial_panel: PanelContainer
+var _tutorial_offer: ConfirmPopup
 var _settings_panel: PanelContainer
 var _credits_panel: PanelContainer
 var _load_panel: PanelContainer
@@ -148,6 +149,17 @@ func open_online_setup(code: String, config: RaceConfig, players: Array) -> void
 func open_wait() -> void:
 	visible = true
 	_show(Page.ONLINE_WAIT)
+
+
+## Asks someone new to the game whether to start with the tutorial.
+func offer_tutorial() -> void:
+	if _tutorial_offer == null:
+		_tutorial_offer = ConfirmPopup.new()
+		add_child(_tutorial_offer)
+		_tutorial_offer.cancel_button.text = "Not now"
+		_tutorial_offer.confirmed.connect(go_to.bind(Page.TUTORIAL))
+	_tutorial_offer.ask(tr("First time playing?"), tr("The tutorial explains the rules with pictures. You can also open it later from this menu."),
+		tr("Tutorial"))
 
 
 func go_to(to: Page) -> void:

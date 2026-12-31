@@ -12,6 +12,8 @@ const HOVER_RAISE := 8.0
 ## One slot per card in the hand; each slot's only child is its CardView.
 var cards: HBoxContainer
 var fly_layer: Control
+## The sixes and ones the driver has rolled.
+var meter_panel: PanelContainer
 var _sixes: CardFx.DiceMeter
 var _ones: CardFx.DiceMeter
 ## What the hand shows: whose cards, their values, the marked one, and whether it takes clicks.
@@ -26,7 +28,7 @@ func _init(p_fly_layer: Control) -> void:
 	add_theme_constant_override("separation", 16)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alignment = BoxContainer.ALIGNMENT_CENTER
-	var meter_panel := PanelContainer.new()
+	meter_panel = PanelContainer.new()
 	meter_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	meter_panel.tooltip_text = "Every third six wins a card. Play it before rolling to add it to the dice. Every third 1 spins the car back."
 	var meters := UiKit.hbox(14)

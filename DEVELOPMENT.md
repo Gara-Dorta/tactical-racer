@@ -230,7 +230,8 @@ to use instead: the `.pck` attached to a GitHub release and the repo at its tag.
 - `ui/`: the in-race HUD (with `HandView`, the bonus card hand and its card animations; `CardView` and
   `CardFx` draw the cards and the effects; `DieView`, the 3D die that tumbles and can be clicked to roll), the menus and `UiKit` (shared widget builders), styled by
   `theme.tres`. `SetupMenu` switches between `TitleScreen`, `TutorialScreen` (the rules by topic; its worked petrol
-  examples are `MoveStrip`s: pictures of the real board and cars, priced by `FuelRules`), `SettingsMenu`, the load slots and
+  examples are `MoveStrip`s: pictures of the real board and cars, priced by `FuelRules`, drawn once and live only
+  while Watch plays the car's own animation; `HUD` gauges open it through `ExitMenu.open_tutorial`), `SettingsMenu`, the load slots and
   `LocalGameSetup` (circuit, `DriversStep`, race options); `ExitMenu` is the pause menu, with the
   save slots, the tutorial, the settings and the save-before-leaving prompt. `SaveSlots` is the slot list (saving or loading)
   and `ConfirmPopup` the pop-up that asks before overwriting or deleting a save; the save files

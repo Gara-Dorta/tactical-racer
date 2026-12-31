@@ -21,3 +21,7 @@ func _ready() -> void:
 	# The online servers' certificates, trusted on first connection (see ServerLink).
 	ServerLink.known_servers_path = "user://known_servers.cfg"
 	add_child(race)
+	# Once, to someone who has never started a race here.
+	if not UserSettings.tutorial_offered() and not FileAccess.file_exists(RaceConfig.SAVE_PATH):
+		UserSettings.set_tutorial_offered()
+		race.setup_menu.offer_tutorial()

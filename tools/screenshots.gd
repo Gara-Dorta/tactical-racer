@@ -58,6 +58,11 @@ func _run() -> void:
 			race.setup_menu.tutorial.show_page(i)
 			await _frames(10)
 			await _save("tutorial_%d" % (i + 1))
+			if i == 3:
+				race.setup_menu.tutorial.show_road(1)
+				race.setup_menu.tutorial.try_strips[1].square_picked.emit(6)
+				await _frames(5)
+				await _save("tutorial_%d_picked" % (i + 1))
 	for step in ["settings", "credits", "circuit", "drivers", "options"]:
 		if views.has(step):
 			race.setup_menu.go_to(SetupMenu.Page[step.to_upper()])

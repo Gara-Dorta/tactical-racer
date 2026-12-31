@@ -15,6 +15,8 @@ signal menu_requested
 signal restart_requested
 signal setup_requested
 signal camera_requested(action: StringName)
+## A gauge was clicked: show the tutorial's page on it (one of TutorialScreen.PAGE_NAMES).
+signal help_requested(topic: String)
 ## The starting grid card was closed (Start button or its time ran out).
 signal grid_closed
 
@@ -75,6 +77,7 @@ func _ready() -> void:
 	fly_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hand = HandView.new(fly_layer)
 	hand.card_clicked.connect(func(index: int) -> void: card_clicked.emit(index))
+	_opens_tutorial(hand.meter_panel, "Sixes and ones")
 	_build_turn_panel()
 	_build_fuel_panel()
 	_build_dice_panel()
@@ -331,20 +334,35 @@ func _build_turn_panel() -> void:
 	_game_widgets.append(panel)
 
 
+## Makes clicking `control` ask for the tutorial's page on `topic`.
+func _opens_tutorial(control: Control, topic: String) -> void:
+	control.mouse_filter = Control.MOUSE_FILTER_STOP
+	control.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	control.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			control.accept_event()
+			Audio.play(&"ui_click")
+			help_requested.emit(topic))
+
+
 func _build_fuel_panel() -> void:
 	var panel := UiKit.panel(_root, Control.PRESET_TOP_RIGHT, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END)
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(300, 0)
 	box.add_theme_constant_override("separation", 8)
 	_fuel_label = UiKit.label("")
+	_opens_tutorial(_fuel_label, "Petrol")
+	_fuel_label.tooltip_text = "Click to see how petrol works"
 	box.add_child(_fuel_label)
 	_fuel_bar = ProgressBar.new()
 	_fuel_bar.show_percentage = false
 	_fuel_bar.custom_minimum_size = Vector2(0, 16)
+	_opens_tutorial(_fuel_bar, "Petrol")
+	_fuel_bar.tooltip_text = _fuel_label.tooltip_text
 	box.add_child(_fuel_bar)
 	_skids_label = UiKit.label("")
 	_skids_label.tooltip_text = "A move costing 6 cl or more is a skid; five skids owe a pit stop for new tyres"
-	_skids_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	_opens_tutorial(_skids_label, "Tyres and pits")
 	box.add_child(_skids_label)
 	box.add_child(HSeparator.new())
 	_standings = VBoxContainer.new()

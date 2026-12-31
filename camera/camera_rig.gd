@@ -177,10 +177,14 @@ func zoom_step(dir: int) -> void:
 	_zoom = clampf(_zoom * (1.0 + 0.15 * dir), min_zoom, max_zoom)
 
 
+## Off while the keys that pan the camera do something else.
+var pans_by_keys := true
+
+
 func _process(delta: float) -> void:
 	var pan := Input.get_vector(&"camera_pan_left", &"camera_pan_right", &"camera_pan_forward", &"camera_pan_back")
 	# Keys typed into a text box (the console, a driver's name) are not for the camera.
-	if pan != Vector2.ZERO and not get_viewport().gui_get_focus_owner() is LineEdit:
+	if pans_by_keys and pan != Vector2.ZERO and not get_viewport().gui_get_focus_owner() is LineEdit:
 		_pan_by(pan * _zoom * 0.8 * delta)
 	if is_following():
 		var at := _follow_node.global_position

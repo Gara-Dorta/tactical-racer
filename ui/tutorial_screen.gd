@@ -2,17 +2,25 @@ class_name TutorialScreen
 extends VBoxContainer
 ## The tutorial: the rules a topic at a time, the petrol ones with worked examples (MoveStrip).
 ## Opened from the title screen and the pause menu. The topics down the left jump to any page;
-## Previous and Next walk through them.
+## Previous and Next (or the left and right arrow keys) walk through them.
 
 signal back_requested
 
 const PAGE_NAMES := ["Turns", "Petrol", "Petrol examples", "Saving petrol", "Traffic", "Sixes and ones", "Cards",
 	"Power", "Tyres and pits", "Finishing"]
+## The topics' headings, and the page each one starts at.
+const GROUP_NAMES := ["The basics", "Good to know"]
+const GROUP_STARTS := [0, 5]
+## Roads to try stopping on: a roll of six, so any square can be picked. On each, one stop makes
+## the two moves to its end cheapest.
+const TRY_ROADS := ["YYBYYY", "RYYBYY", "BYYRYY"]
+const ROAD_NAMES := ["Example 1", "Example 2", "Example 3"]
 ## Every page gets the same room, so the buttons stay put.
-const PAGE_SIZE := Vector2(830, 610)
+const PAGE_SIZE := Vector2(830, 620)
 ## Widths of the examples' pictures: with the text beside them, and across the page.
 const PICTURE := 500.0
 const WIDE_PICTURE := 830.0
+const HALF_PICTURE := 405.0
 
 var page := 0
 var pages: Array[VBoxContainer] = []
@@ -21,6 +29,17 @@ var topic_buttons: Array[Button] = []
 var examples: Array[MoveStrip] = []
 var previous_button: Button
 var next_button: Button
+## The roads of the page to try stopping on (TRY_ROADS); one shows at a time.
+var try_strips: Array[MoveStrip] = []
+var try_index := 0
+## A button per road.
+var road_buttons: Array[Button] = []
+## The square picked on it; 0 while the player is still choosing.
+var try_picked := 0
+var try_now: Label
+var try_next: Label
+var try_total: Label
+var try_verdict: Label
 
 ## The page being filled in by the _add_ functions.
 var _filling: VBoxContainer
@@ -39,6 +58,8 @@ func _ready() -> void:
 	for fill: Callable in [_add_turns, _add_petrol, _add_petrol_examples, _add_saving, _add_traffic,
 			_add_sixes_and_ones, _add_cards, _add_power, _add_tyres, _add_finishing]:
 		var index := pages.size()
+		if GROUP_STARTS.has(index):
+			topics.add_child(UiKit.label(GROUP_NAMES[GROUP_STARTS.find(index)], &"Small"))
 		var topic := UiKit.toggle(PAGE_NAMES[index], show_page.bind(index), 190)
 		topic_buttons.append(topic)
 		topics.add_child(topic)
@@ -59,6 +80,16 @@ func _ready() -> void:
 	show_page(0)
 
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var ways := {&"ui_left": -1, &"ui_right": 1}
+	for action: StringName in ways:
+		if event.is_action_pressed(action):
+			show_page(page + ways[action])
+			get_viewport().set_input_as_handled()
+
+
 func show_page(index: int) -> void:
 	page = clampi(index, 0, pages.size() - 1)
 	for i in pages.size():
@@ -73,7 +104,13 @@ func _add_turns() -> void:
 	_add(UiKit.paragraph("Roll, then click a lit square. You can stop short of your roll.", &""))
 	_example("YYRY", UiKit.paragraph("A roll of 4. Over each square: what it costs to stop there."))
 	_add(UiKit.paragraph("The leader moves first in each round.", &""))
-	_add(UiKit.paragraph("Catch a car and stop on its square, and you roll to see who goes first.", &""))
+	var level := MoveStrip.new("YY", PICTURE, 1)
+	level.pose = MoveStrip.Pose.LEVEL
+	level.min_spaces = 5
+	var rolls := UiKit.hbox(10)
+	rolls.add_child(_car_die(MoveStrip.YOU, 6))
+	rolls.add_child(_car_die(MoveStrip.RIVAL, 1))
+	_add_beside(level, UiKit.paragraph("Catch a car and stop on its square, and you roll to see who goes first."), rolls)
 
 
 ## One move worked through square by square.
@@ -81,6 +118,7 @@ func _add_petrol() -> void:
 	_add(UiKit.paragraph("Yellow squares cost 0 cl, red 1 cl and blue 2 cl. Say you roll a 5 and go all the way:", &""))
 	var strip := MoveStrip.new("YRYBY", WIDE_PICTURE)
 	strip.numbered = true
+	strip.watchable = true
 	examples.append(strip)
 	_add(strip)
 	var notes: Array[Label] = [
@@ -115,29 +153,122 @@ func _add_petrol_examples() -> void:
 
 func _add_saving() -> void:
 	_add(UiKit.paragraph("Every move starts again from zero, so choose where you stop.", &""))
-	_example("YYBYYY", UiKit.paragraph("All the way: four squares at the blue price."))
-	_example("YYB", UiKit.paragraph("Stop on blue: the yellows after it are free next turn."))
-	_example("BYYY", UiKit.paragraph("Stop just before blue: next turn you pay for it all the way."))
+	_add(UiKit.paragraph("Try it: you rolled a 6. Click the square where you would stop, to reach the last one for the least petrol.", &""))
+	var roads := UiKit.hbox(8)
+	for i in TRY_ROADS.size():
+		var road := UiKit.toggle(ROAD_NAMES[i], show_road.bind(i), 150, false)
+		road_buttons.append(road)
+		roads.add_child(road)
+	_add(roads)
+	for codes: String in TRY_ROADS:
+		var strip := MoveStrip.new(codes, WIDE_PICTURE)
+		strip.pickable = true
+		strip.square_hovered.connect(_try_hover)
+		strip.square_picked.connect(_try_pick)
+		try_strips.append(strip)
+		examples.append(strip)
+		_add(strip)
+	var sums := UiKit.vbox(8)
+	try_now = _sum_row(sums, "This move")
+	try_next = _sum_row(sums, "Next move, to the last square")
+	sums.add_child(HSeparator.new())
+	try_total = _sum_row(sums, "Both moves")
+	_add(sums)
+	try_verdict = UiKit.paragraph("", &"")
+	_add(try_verdict)
+	show_road(0)
 	_add(UiKit.paragraph("If you cannot pay for the next square, you are out. There is no refuelling.", &""))
+
+
+## Puts road `index` of TRY_ROADS up, with no square picked yet.
+func show_road(index: int) -> void:
+	try_index = index
+	UiKit.select_only(road_buttons, index)
+	for i in try_strips.size():
+		try_strips[i].visible = i == try_index
+	_try_hover(0)
+
+
+## What two moves cost if the first stops on square `steps` and the second goes on to the last.
+func try_costs(steps: int) -> Array[int]:
+	var colors := try_strips[try_index].colors
+	var out: Array[int] = [_price(colors.slice(0, steps)), _price(colors.slice(steps))]
+	return out
+
+
+## Pointing at a square: what the move there costs.
+func _try_hover(steps: int) -> void:
+	if steps > 0 and steps == try_picked:
+		return
+	try_picked = 0
+	try_strips[try_index].show_way(steps)
+	try_now.text = _sum_of(try_strips[try_index].colors.slice(0, steps)) if steps > 0 else "?"
+	try_next.text = "?"
+	try_total.text = "?"
+	try_verdict.text = ""
+
+
+## A square was clicked: what both moves cost, and whether another stop is cheaper.
+func _try_pick(steps: int) -> void:
+	try_picked = 0
+	_try_hover(steps)
+	try_picked = steps
+	var colors := try_strips[try_index].colors
+	var costs := try_costs(steps)
+	var total := costs[0] + costs[1]
+	try_next.text = _sum_of(colors.slice(steps))
+	try_total.text = "%d cl" % total
+	var best := range(1, colors.size() + 1).map(func(k: int) -> int: return try_costs(k)[0] + try_costs(k)[1]).min() as int
+	if total == best:
+		try_verdict.text = "That is the cheapest stop!"
+	elif steps == colors.size():
+		try_verdict.text = "You get there in one move, but it is dear. Try stopping sooner."
+	else:
+		try_verdict.text = "There is a cheaper stop. Try another square."
+
+
+static func _price(colors: Array[int]) -> int:
+	return 0 if colors.is_empty() else FuelRules.total(FuelRules.step_costs(colors, colors.size()))
+
+
+## The sum for entering squares of `colors`: "0 + 1 + 1 = 2 cl".
+static func _sum_of(colors: Array[int]) -> String:
+	if colors.is_empty():
+		return "0 cl"
+	var costs := FuelRules.step_costs(colors, colors.size())
+	return "%s = %d cl" % [" + ".join(costs.map(func(c: int) -> String: return str(c))), _price(colors)]
+
+
+## A row of a sum added to `box`: `caption` and, at its end, the figure. Returns the figure's label.
+func _sum_row(box: VBoxContainer, caption: String) -> Label:
+	var row := UiKit.hbox(14)
+	row.add_child(UiKit.expand(UiKit.label(caption)))
+	var figure := _plain_label("?")
+	row.add_child(figure)
+	box.add_child(row)
+	return figure
 
 
 func _add_traffic() -> void:
 	_add(UiKit.paragraph("Each lane holds one car, and a full square blocks the way.", &""))
 	_add(UiKit.paragraph("Passing a car on red or blue doubles the whole move.", &""))
-	_traffic_example("YRY", UiKit.paragraph("You pass the green car on red: the whole move costs double."))
+	_traffic_example("YRY", UiKit.paragraph("You pass the green car on red: the whole move costs double.")).watchable = true
 	_traffic_example("YR", UiKit.paragraph("You stop beside it, so you do not pass it: the usual price."))
 	_traffic_example("YYR", UiKit.paragraph("You pass it on yellow: the usual price."))
+	_add(UiKit.paragraph("That is enough to start playing. The rest can wait.", &""))
 
 
 func _add_sixes_and_ones() -> void:
 	var off := MoveStrip.new("YRY", PICTURE, 3)
 	off.pose = MoveStrip.Pose.OFF_TRACK
 	off.min_spaces = 5
+	off.watchable = true
 	_add_dice_rule(off, [_dice(6), _dice(1)], UiKit.paragraph("Every 6: a check die is rolled. On a 1 you go off the track, and move the 6 next turn instead."))
 	var spin := MoveStrip.new("YRY", PICTURE)
 	spin.pose = MoveStrip.Pose.SPUN
 	spin.labels = ["-2", "-1", "0"]
-	spin.min_spaces = 5
+	spin.min_spaces = 6
+	spin.watchable = true
 	_add_dice_rule(spin, [_dice(1, 3)], UiKit.paragraph("Every third 1: you spin back 0 to 3 squares."))
 	var cards := UiKit.hbox(12)
 	cards.custom_minimum_size.x = PICTURE
@@ -167,12 +298,15 @@ func _add_power() -> void:
 
 func _add_tyres() -> void:
 	_add(UiKit.paragraph("A move of 6 cl or more is a skid.", &""))
-	_example("RYYYY", UiKit.paragraph("Not a skid."))
-	_example("RYYYYY", UiKit.paragraph("One square more: a skid."))
+	var skids := UiKit.hbox(20)
+	skids.add_child(_half_example("RYYYY", UiKit.paragraph("Not a skid.")))
+	skids.add_child(_half_example("RYYYYY", UiKit.paragraph("One square more: a skid.")))
+	_add(skids)
 	_add(UiKit.paragraph("After five skids (three on a short circuit) you must stop in the pits. Press Pit stop to go sooner.", &""))
-	var pits := MoveStrip.new("YRYBYY", PICTURE, 5)
+	var pits := MoveStrip.new("YRYBYY", 740, 5)
 	pits.pose = MoveStrip.Pose.IN_PIT
-	_add_beside(pits, UiKit.paragraph("The pit lane is free. Wait one turn in your box for new tyres."))
+	_add(pits)
+	_add(UiKit.paragraph("The pit lane is free. Wait one turn in your box for new tyres.", &""))
 
 
 func _add_finishing() -> void:
@@ -180,6 +314,8 @@ func _add_finishing() -> void:
 	var strip := MoveStrip.new("YYYYY", WIDE_PICTURE, 3)
 	strip.line_after = 1
 	strip.labels = ["", "", "P2", "", "P1"]
+	strip.ghost = true
+	strip.watchable = true
 	_add(strip)
 	_add(UiKit.paragraph("The green car crossed the line first, but you get further in the same round: you win.", &""))
 	_add(UiKit.paragraph("After that round, cars are placed in the order they finish.", &""))
@@ -238,6 +374,16 @@ func _add_sum(die: int, bonus: Control, result: Label) -> void:
 	_add(row)
 
 
+## A die showing `face` (1 or 6) on the colour of the car (RaceConfig.LIVERIES) that rolled it.
+func _car_die(livery: int, face: int) -> PanelContainer:
+	var badge := _badge("", RaceConfig.LIVERIES[livery]["color"], 56, 18)
+	badge.get_child(0).queue_free()
+	var middle := CenterContainer.new()
+	middle.add_child(_dice(face))
+	badge.add_child(middle)
+	return badge
+
+
 ## `count` dice showing `face` (1 or 6), `zoom` times the size of the ones in the race.
 func _dice(face: int, count := 1, zoom := 1.4) -> Control:
 	var meter := CardFx.DiceMeter.new(face, count)
@@ -281,8 +427,22 @@ func _example(codes: String, note: Label, rival := 0) -> MoveStrip:
 
 
 ## An example with another car on the second square, seen from closer.
-func _traffic_example(codes: String, note: Label) -> void:
-	_example(codes, note, 2).min_spaces = 5
+func _traffic_example(codes: String, note: Label) -> MoveStrip:
+	var strip := _example(codes, note, 2)
+	strip.min_spaces = 5
+	return strip
+
+
+## An example half the page wide: the sum and `note` go below it.
+func _half_example(codes: String, note: Label) -> VBoxContainer:
+	var strip := MoveStrip.new(codes, HALF_PICTURE)
+	examples.append(strip)
+	var block := UiKit.vbox(4)
+	block.add_child(strip)
+	block.add_child(_plain_label(strip.sum_text()))
+	note.theme_type_variation = &""
+	block.add_child(note)
+	return block
 
 
 ## An example of a move too long to share its row: the total and `note` go below it.

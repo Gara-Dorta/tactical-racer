@@ -41,6 +41,8 @@ var view: View = View.MENU
 ## How the player is leaving, while the prompt (or the slots opened from it) is up.
 var leaving: Leave = Leave.QUIT
 
+## The tutorial was opened straight from the race's HUD.
+var _tutorial_from_race := false
 var _main: VBoxContainer
 var _leave_prompt: VBoxContainer
 var _prompt_title: Label
@@ -85,7 +87,7 @@ func _ready() -> void:
 	panel.add_child(settings)
 
 	tutorial = TutorialScreen.new()
-	tutorial.back_requested.connect(_show.bind(View.MENU))
+	tutorial.back_requested.connect(_leave_tutorial)
 	panel.add_child(tutorial)
 
 	_leave_prompt = UiKit.vbox(12)
@@ -114,6 +116,24 @@ func open() -> void:
 	Audio.muffle(true)
 
 
+## Pauses the game with the tutorial open at `topic` (one of TutorialScreen.PAGE_NAMES). Going back
+## from it returns to the race.
+func open_tutorial(topic: String) -> void:
+	open()
+	if not visible:
+		return
+	tutorial.show_page(TutorialScreen.PAGE_NAMES.find(topic))
+	_show(View.TUTORIAL)
+	_tutorial_from_race = true
+
+
+func _leave_tutorial() -> void:
+	if _tutorial_from_race:
+		close()
+	else:
+		_show(View.MENU)
+
+
 ## Opens (or switches to) the prompt offering to save before leaving the race `how`.
 func ask_before_leaving(how: Leave) -> void:
 	if not visible:
@@ -137,7 +157,9 @@ func close() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
-		if visible and view in [View.SETTINGS, View.TUTORIAL]:
+		if visible and view == View.TUTORIAL:
+			_leave_tutorial()
+		elif visible and view == View.SETTINGS:
 			_show(View.MENU)
 		elif visible:
 			close()
@@ -168,6 +190,7 @@ func _show(to: View) -> void:
 	if view == View.SETTINGS and to != View.SETTINGS and visible:
 		Audio.muffle(true)
 	view = to
+	_tutorial_from_race = false
 	tutorial.visible = to == View.TUTORIAL
 	settings.visible = to == View.SETTINGS
 	_main.visible = to == View.MENU

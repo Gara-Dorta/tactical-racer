@@ -92,6 +92,15 @@ static func reset_volumes() -> void:
 	Audio.apply_volumes()
 
 
+## Whether the game has already asked this player if they want the tutorial.
+static func tutorial_offered() -> bool:
+	return _load().get_value("general", "tutorial_offered", false)
+
+
+static func set_tutorial_offered() -> void:
+	_save("general", "tutorial_offered", true)
+
+
 ## The online server's address as the player typed it ("ip:port"), or "" before the first
 ## online game.
 static func server_address() -> String:

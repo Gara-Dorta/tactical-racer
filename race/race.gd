@@ -85,6 +85,7 @@ func _ready() -> void:
 	hud.card_clicked.connect(input.toggle_card)
 	hud.pit_requested.connect(input.toggle_pit)
 	hud.menu_requested.connect(exit_menu.open)
+	hud.help_requested.connect(exit_menu.open_tutorial)
 	hud.restart_requested.connect(restart_race)
 	hud.setup_requested.connect(request_leave.bind(ExitMenu.Leave.SETUP))
 	hud.camera_requested.connect(rig.run_action)
@@ -92,7 +93,9 @@ func _ready() -> void:
 	setup_menu.quit_requested.connect(quit_game)
 	setup_menu.load_requested.connect(load_game)
 	setup_menu.map_selected.connect(_preview_map)
-	setup_menu.page_changed.connect(func(_p: SetupMenu.Page) -> void: _frame_menu_view())
+	setup_menu.page_changed.connect(func(p: SetupMenu.Page) -> void:
+		rig.pans_by_keys = p != SetupMenu.Page.TUTORIAL  # The arrow keys turn its pages.
+		_frame_menu_view())
 	save_dir = save_dir  # Hands it to the menus' slot lists.
 	exit_menu.can_save = func() -> bool: return session != null and not save_dir.is_empty() \
 		and session.state.phase != GameState.Phase.OVER and not session is ClientSession

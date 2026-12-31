@@ -9,6 +9,7 @@ signal confirmed
 var title: Label
 var message: Label
 var confirm_button: Button
+var cancel_button: Button
 
 
 func _ready() -> void:
@@ -31,7 +32,8 @@ func _ready() -> void:
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(message)
 	var actions := UiKit.hbox(10)
-	actions.add_child(UiKit.expand(UiKit.button("Cancel", close)))
+	cancel_button = UiKit.expand(UiKit.button("Cancel", close))
+	actions.add_child(cancel_button)
 	confirm_button = UiKit.expand(UiKit.button("", _confirm, 0, &"BigButton"))
 	actions.add_child(confirm_button)
 	box.add_child(actions)

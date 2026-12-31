@@ -75,8 +75,91 @@ func _test_tutorial(menu: SetupMenu) -> void:
 		for k in range(1, steps + 1):
 			check(game.move_cost(game.current, k) == strip.total(k),
 				"the game charges %d cl for %d squares of example %s" % [strip.total(k), k, codes])
+	_test_tutorial_roads(tutorial)
+	await _test_tutorial_watching(tutorial)
+	tutorial.show_page(3)
+	for way: Array in [[KEY_RIGHT, 4], [KEY_LEFT, 3]]:
+		var key := InputEventKey.new()
+		key.keycode = way[0]
+		key.physical_keycode = way[0]
+		key.pressed = true
+		Input.parse_input_event(key)
+		await process_frame
+		await process_frame
+		check(tutorial.page == way[1], "the arrow keys turn the tutorial's pages")
+		key = key.duplicate()
+		key.pressed = false
+		Input.parse_input_event(key)
+		await process_frame
 	tutorial.back_requested.emit()
 	check(menu.page == SetupMenu.Page.TITLE, "back returns to the title screen")
+	menu.offer_tutorial()
+	check(menu._tutorial_offer.visible, "someone new is offered the tutorial")
+	menu._tutorial_offer.cancel_button.pressed.emit()
+	check(not menu._tutorial_offer.visible and menu.page == SetupMenu.Page.TITLE, "and can say no")
+	menu.offer_tutorial()
+	menu._tutorial_offer.confirm_button.pressed.emit()
+	check(menu.page == SetupMenu.Page.TUTORIAL, "or yes")
+	menu.go_to(SetupMenu.Page.TITLE)
+
+
+## The roads to try stopping on each have one cheapest stop, and picking a square says so.
+func _test_tutorial_roads(tutorial: TutorialScreen) -> void:
+	for r in TutorialScreen.TRY_ROADS.size():
+		tutorial.road_buttons[r].pressed.emit()
+		var strip := tutorial.try_strips[r]
+		check(strip.visible and tutorial.try_total.text == "?", "road %d is put up with nothing picked" % r)
+		check(range(3).all(func(b: int) -> bool: return tutorial.road_buttons[b].button_pressed == (b == r)), "and its button is lit")
+		var totals := range(1, strip.colors.size() + 1).map(func(k: int) -> int:
+			return tutorial.try_costs(k)[0] + tutorial.try_costs(k)[1])
+		check(totals.count(totals.min()) == 1 and totals.back() > totals.min(), "road %d has one cheapest stop: %s" % [r, totals])
+		strip.square_hovered.emit(1)
+		check(tutorial.try_now.text.ends_with("%d cl" % strip.total(1)) and tutorial.try_total.text == "?",
+			"pointing at a square shows only this move's cost")
+		for k in range(1, strip.colors.size() + 1):
+			strip.square_picked.emit(k)
+			check(tutorial.try_total.text == "%d cl" % totals[k - 1], "stopping on square %d of road %d adds up" % [k, r])
+			check(tutorial.try_verdict.text.contains("cheapest") == (totals[k - 1] == totals.min()), "and says if it is the cheapest")
+
+
+## Every picture that can be watched plays to its end and is put back; hiding one stops it.
+func _test_tutorial_watching(tutorial: TutorialScreen) -> void:
+	var watched := 0
+	for i in tutorial.pages.size():
+		tutorial.show_page(i)
+		for strip: MoveStrip in tutorial.pages[i].find_children("*", "MoveStrip", true, false):
+			if not strip.watchable:
+				continue
+			while strip._you == null:
+				await process_frame
+			var at := strip._you.position
+			strip.watch_button.pressed.emit()
+			check(strip.playing and not strip.watch_button.visible, "Watch plays the picture on page %d" % (i + 1))
+			await strip.played
+			watched += 1
+			check(strip._you.position.is_equal_approx(at) and strip.watch_button.visible, "then the still picture is back")
+			strip.play()
+			await process_frame
+			tutorial.show_page(0 if i > 0 else 1)
+			check(not strip.playing, "leaving the page stops it")
+			tutorial.show_page(i)
+	check(watched == 5, "five pictures can be watched")
+	tutorial.show_page(3)
+	var road := tutorial.try_strips[tutorial.try_index]
+	while road._spans.is_empty():
+		await process_frame
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = road.global_position + Vector2((road._spans[2].x + road._spans[2].y) * 0.5, road.size.y * 0.5)
+	press.global_position = press.position
+	root.push_input(press, true)
+	check(tutorial.try_picked == 3, "clicking the third square of the road picks it")
+	var release := press.duplicate() as InputEventMouseButton
+	release.pressed = false
+	root.push_input(release, true)
+	# Whatever was stopped must stay quiet once its timers would have ended.
+	await create_timer(1.5).timeout
 
 
 func _test_setup_menu(race: Race) -> void:
@@ -92,7 +175,7 @@ func _test_setup_menu(race: Race) -> void:
 	check(menu.settings.language_buttons.size() == SettingsMenu.LANGUAGES.size(), "settings offers every language")
 	check(menu.settings.window_mode.item_count == 3 and menu.settings.resolution.item_count >= 1,
 		"settings offers display modes and resolutions")
-	_test_tutorial(menu)
+	await _test_tutorial(menu)
 	menu.go_to(SetupMenu.Page.CREDITS)
 	check(menu.credits.is_visible_in_tree() and not menu.title.is_visible_in_tree(), "credits has its own screen")
 	check(menu.credits.names.map(func(l: Label) -> String: return l.text) == ["Gara Dorta", "Gustavo Dorta Dorta",
@@ -353,6 +436,15 @@ func _test_exit_menu(race: Race) -> void:
 	check(race.exit_menu.tutorial.is_visible_in_tree() and not race.exit_menu.settings.visible and paused,
 		"so does the tutorial")
 	race.exit_menu.close()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	for gauge: Array in [[race.hud._fuel_bar, "Petrol"], [race.hud._skids_label, "Tyres and pits"], [race.hud.hand.meter_panel, "Sixes and ones"]]:
+		(gauge[0] as Control).gui_input.emit(click)
+		check(paused and race.exit_menu.tutorial.is_visible_in_tree()
+			and TutorialScreen.PAGE_NAMES[race.exit_menu.tutorial.page] == gauge[1], "clicking a gauge opens the tutorial on %s" % gauge[1])
+		race.exit_menu.tutorial.back_requested.emit()
+		check(not paused and not race.exit_menu.visible, "and back returns to the race")
 	await _settle(race)
 	race.exit_menu.open()
 	race.exit_menu._open_settings()
