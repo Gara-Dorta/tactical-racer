@@ -5,8 +5,8 @@ adapts them (lanes, a shared bonus card deck), so where they differ this page de
 
 Tutorial, on the title screen and in the pause menu, explains the rules inside the game, with worked
 examples of what a move costs in petrol, roads to try choosing a stop on, and pictures that move
-(the Watch button). The first five topics are enough to start playing. The left and right arrow keys
-change page. In a race, click the fuel gauge, the skids or the sixes and ones to open it on that
+(the ▶ Watch button). The first five topics are enough to start playing. The left and right arrow keys
+change page. In a race, click the fuel gauge, the skids or the sixes and ones (marked with a ?) to open it on that
 topic. The first time you start the game it asks if you want to see it.
 
 ## Starting a race

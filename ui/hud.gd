@@ -78,6 +78,7 @@ func _ready() -> void:
 	hand = HandView.new(fly_layer)
 	hand.card_clicked.connect(func(index: int) -> void: card_clicked.emit(index))
 	_opens_tutorial(hand.meter_panel, "Sixes and ones")
+	hand.meter_panel.get_child(0).add_child(_help_mark("Sixes and ones", hand.meter_panel.tooltip_text))
 	_build_turn_panel()
 	_build_fuel_panel()
 	_build_dice_panel()
@@ -345,6 +346,32 @@ func _opens_tutorial(control: Control, topic: String) -> void:
 			help_requested.emit(topic))
 
 
+## `control` with a "?" at the end of its row, to show that clicking it explains it.
+func _with_help(control: Control, topic: String) -> HBoxContainer:
+	var row := UiKit.hbox(8)
+	row.add_child(UiKit.expand(control))
+	row.add_child(_help_mark(topic, control.tooltip_text))
+	return row
+
+
+func _help_mark(topic: String, tooltip: String) -> PanelContainer:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Palette.SUN
+	box.border_color = Palette.INK
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(12)
+	var mark := PanelContainer.new()
+	mark.add_theme_stylebox_override("panel", box)
+	mark.custom_minimum_size = Vector2(24, 24)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.tooltip_text = tooltip
+	var sign := UiKit.label("?", &"Small", true)
+	sign.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	mark.add_child(sign)
+	_opens_tutorial(mark, topic)
+	return mark
+
+
 func _build_fuel_panel() -> void:
 	var panel := UiKit.panel(_root, Control.PRESET_TOP_RIGHT, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END)
 	var box := VBoxContainer.new()
@@ -353,7 +380,7 @@ func _build_fuel_panel() -> void:
 	_fuel_label = UiKit.label("")
 	_opens_tutorial(_fuel_label, "Petrol")
 	_fuel_label.tooltip_text = "Click to see how petrol works"
-	box.add_child(_fuel_label)
+	box.add_child(_with_help(_fuel_label, "Petrol"))
 	_fuel_bar = ProgressBar.new()
 	_fuel_bar.show_percentage = false
 	_fuel_bar.custom_minimum_size = Vector2(0, 16)
@@ -363,7 +390,7 @@ func _build_fuel_panel() -> void:
 	_skids_label = UiKit.label("")
 	_skids_label.tooltip_text = "A move costing 6 cl or more is a skid; five skids owe a pit stop for new tyres"
 	_opens_tutorial(_skids_label, "Tyres and pits")
-	box.add_child(_skids_label)
+	box.add_child(_with_help(_skids_label, "Tyres and pits"))
 	box.add_child(HSeparator.new())
 	_standings = VBoxContainer.new()
 	box.add_child(_standings)

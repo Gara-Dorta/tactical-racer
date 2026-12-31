@@ -11,9 +11,9 @@ const PAGE_NAMES := ["Turns", "Petrol", "Petrol examples", "Saving petrol", "Tra
 ## The topics' headings, and the page each one starts at.
 const GROUP_NAMES := ["The basics", "Good to know"]
 const GROUP_STARTS := [0, 5]
-## Roads to try stopping on: a roll of six, so any square can be picked. On each, one stop makes
-## the two moves to its end cheapest.
-const TRY_ROADS := ["YYBYYY", "RYYBYY", "BYYRYY"]
+## Roads to try stopping on: a roll of six, so any square can be picked. On each, going all the way
+## costs more than it has to, and stopping at the right square loses nothing.
+const TRY_ROADS := ["YYBYYY", "YRYYYB", "RBYYYY"]
 const ROAD_NAMES := ["Example 1", "Example 2", "Example 3"]
 ## Every page gets the same room, so the buttons stay put.
 const PAGE_SIZE := Vector2(830, 620)
@@ -40,6 +40,12 @@ var try_now: Label
 var try_next: Label
 var try_total: Label
 var try_verdict: Label
+## Its panel, green for the cheapest stop and orange for a dearer one, with a tick or an arrow.
+var try_result: PanelContainer
+var try_mark: Label
+## Under the verdict: the petrol spent (or wasted) and how far the move got.
+var try_pace: Label
+var page_count: Label
 
 ## The page being filled in by the _add_ functions.
 var _filling: VBoxContainer
@@ -47,7 +53,16 @@ var _filling: VBoxContainer
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 14)
-	add_child(UiKit.label("Tutorial", &"Title", true))
+	# The way out is up here, apart from the topics and the buttons that turn pages.
+	var header := UiKit.hbox(0)
+	var balance := Control.new()  # As wide as the button, so the title stays in the middle.
+	header.add_child(balance)
+	header.add_child(UiKit.expand(UiKit.label("Tutorial", &"Title", true)))
+	var leave := UiKit.button("✕ Leave tutorial", func() -> void: back_requested.emit())
+	leave.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	leave.resized.connect(func() -> void: balance.custom_minimum_size.x = leave.size.x)
+	header.add_child(leave)
+	add_child(header)
 	var body := UiKit.hbox(24)
 	add_child(body)
 	var topics := UiKit.vbox(8)
@@ -70,10 +85,13 @@ func _ready() -> void:
 		pages.append(_filling)
 		fill.call()
 	var actions := UiKit.hbox(12)
-	actions.add_child(UiKit.button("Back", func() -> void: back_requested.emit(), 150))
 	actions.add_child(UiKit.spacer())
 	previous_button = UiKit.button("Previous", func() -> void: show_page(page - 1), 150)
 	actions.add_child(previous_button)
+	page_count = _plain_label("")
+	page_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page_count.custom_minimum_size.x = 80
+	actions.add_child(page_count)
 	next_button = UiKit.button("Next", func() -> void: show_page(page + 1), 150)
 	actions.add_child(next_button)
 	add_child(actions)
@@ -95,6 +113,7 @@ func show_page(index: int) -> void:
 	for i in pages.size():
 		pages[i].visible = i == page
 	UiKit.select_only(topic_buttons, page)
+	page_count.text = "%d / %d" % [page + 1, pages.size()]
 	previous_button.disabled = page == 0
 	next_button.disabled = page == pages.size() - 1
 
@@ -153,7 +172,7 @@ func _add_petrol_examples() -> void:
 
 func _add_saving() -> void:
 	_add(UiKit.paragraph("Every move starts again from zero, so choose where you stop.", &""))
-	_add(UiKit.paragraph("Try it: you rolled a 6. Click the square where you would stop, to reach the last one for the least petrol.", &""))
+	_add(UiKit.paragraph("Try it: you rolled a 6. Click where you would stop to reach the end for the least petrol.", &""))
 	var roads := UiKit.hbox(8)
 	for i in TRY_ROADS.size():
 		var road := UiKit.toggle(ROAD_NAMES[i], show_road.bind(i), 150, false)
@@ -163,6 +182,7 @@ func _add_saving() -> void:
 	for codes: String in TRY_ROADS:
 		var strip := MoveStrip.new(codes, WIDE_PICTURE)
 		strip.pickable = true
+		strip.hinting = true
 		strip.square_hovered.connect(_try_hover)
 		strip.square_picked.connect(_try_pick)
 		try_strips.append(strip)
@@ -170,12 +190,11 @@ func _add_saving() -> void:
 		_add(strip)
 	var sums := UiKit.vbox(8)
 	try_now = _sum_row(sums, "This move")
-	try_next = _sum_row(sums, "Next move, to the last square")
+	try_next = _sum_row(sums, "Next moves, at least")
 	sums.add_child(HSeparator.new())
-	try_total = _sum_row(sums, "Both moves")
+	try_total = _sum_row(sums, "Total to the end")
 	_add(sums)
-	try_verdict = UiKit.paragraph("", &"")
-	_add(try_verdict)
+	_add_try_result()
 	show_road(0)
 	_add(UiKit.paragraph("If you cannot pay for the next square, you are out. There is no refuelling.", &""))
 
@@ -189,10 +208,11 @@ func show_road(index: int) -> void:
 	_try_hover(0)
 
 
-## What two moves cost if the first stops on square `steps` and the second goes on to the last.
+## What the move to square `steps` costs, and the least the squares after it can: each its own
+## colour, by stopping again before a dear one's price is carried on.
 func try_costs(steps: int) -> Array[int]:
 	var colors := try_strips[try_index].colors
-	var out: Array[int] = [_price(colors.slice(0, steps)), _price(colors.slice(steps))]
+	var out: Array[int] = [_price(colors.slice(0, steps)), FuelRules.total(FuelRules.step_costs(colors.slice(steps), 0))]
 	return out
 
 
@@ -205,26 +225,67 @@ func _try_hover(steps: int) -> void:
 	try_now.text = _sum_of(try_strips[try_index].colors.slice(0, steps)) if steps > 0 else "?"
 	try_next.text = "?"
 	try_total.text = "?"
-	try_verdict.text = ""
+	try_result.visible = false
 
 
-## A square was clicked: what both moves cost, and whether another stop is cheaper.
+## The panel that says how good the stop was, in room kept for it so the page does not jump.
+func _add_try_result() -> void:
+	var room := Control.new()
+	room.custom_minimum_size.y = 72
+	_add(room)
+	try_result = PanelContainer.new()
+	try_result.set_anchors_preset(Control.PRESET_FULL_RECT)
+	room.add_child(try_result)
+	var row := UiKit.hbox(12)
+	try_result.add_child(row)
+	try_mark = _plain_label("")
+	row.add_child(try_mark)
+	try_verdict = UiKit.label("", &"Heading")
+	try_verdict.add_theme_font_size_override("font_size", 20)
+	var lines := UiKit.vbox(0)
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_child(try_verdict)
+	try_pace = UiKit.label("")
+	try_pace.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	lines.add_child(try_pace)
+	row.add_child(UiKit.expand(lines))
+
+
+## A square was clicked: what getting to the end costs from there, and whether another stop is better:
+## cheaper, or further on for the same petrol.
 func _try_pick(steps: int) -> void:
 	try_picked = 0
 	_try_hover(steps)
 	try_picked = steps
+	for strip in try_strips:
+		strip.hinting = false
 	var colors := try_strips[try_index].colors
 	var costs := try_costs(steps)
 	var total := costs[0] + costs[1]
-	try_next.text = _sum_of(colors.slice(steps))
+	try_next.text = "%d cl" % costs[1]
 	try_total.text = "%d cl" % total
-	var best := range(1, colors.size() + 1).map(func(k: int) -> int: return try_costs(k)[0] + try_costs(k)[1]).min() as int
-	if total == best:
-		try_verdict.text = "That is the cheapest stop!"
+	var totals := range(1, colors.size() + 1).map(func(k: int) -> int: return try_costs(k)[0] + try_costs(k)[1])
+	var least: int = totals.min()
+	var best := totals.rfind(least) + 1  # The furthest of the cheapest stops.
+	var color := Palette.CARROT
+	if steps == best:
+		color = Palette.LEAF_LIGHT
+		try_verdict.text = "Cheapest, but slower."
+	elif total == least:
+		color = Palette.SUN
+		try_verdict.text = "Just as cheap, but even slower."
 	elif steps == colors.size():
-		try_verdict.text = "You get there in one move, but it is dear. Try stopping sooner."
+		try_verdict.text = "Fastest, but it costs more."
 	else:
-		try_verdict.text = "There is a cheaper stop. Try another square."
+		try_verdict.text = "You can spend less."
+	try_pace.text = tr("%d cl · you move %d of 6") % [total, steps] if total == least \
+		else tr("%d cl too much · you move %d of 6") % [total - least, steps]
+	try_mark.text = "✓" if steps == best else "↺"
+	var box := MoveStrip._box(color.lightened(0.25), 10)
+	box.content_margin_left = 14
+	box.content_margin_right = 14
+	try_result.add_theme_stylebox_override("panel", box)
+	try_result.visible = true
 
 
 static func _price(colors: Array[int]) -> int:
@@ -233,8 +294,8 @@ static func _price(colors: Array[int]) -> int:
 
 ## The sum for entering squares of `colors`: "0 + 1 + 1 = 2 cl".
 static func _sum_of(colors: Array[int]) -> String:
-	if colors.is_empty():
-		return "0 cl"
+	if colors.size() < 2:
+		return "%d cl" % _price(colors)
 	var costs := FuelRules.step_costs(colors, colors.size())
 	return "%s = %d cl" % [" + ".join(costs.map(func(c: int) -> String: return str(c))), _price(colors)]
 

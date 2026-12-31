@@ -54,6 +54,12 @@ const SPIN := 2
 const GHOST := 0.55
 ## Size of the words that pop up over the cars, next to a race's: there the picture is far larger.
 const WORD_SIZE := 0.4
+## Side of the chips that number the squares (see numbered).
+const CHIP := 34.0
+## How strongly the square under the mouse lights up, and the most all of them do while the player
+## has yet to click one (see hinting).
+const HOVER_GLOW := 0.45
+const HINT_GLOW := 0.3
 const COLOR_CODES := {"Y": Track.SquareColor.YELLOW, "R": Track.SquareColor.RED, "B": Track.SquareColor.BLUE}
 
 ## The squares entered, in order (Track.SquareColor).
@@ -72,7 +78,7 @@ var min_spaces := 7:
 	set(v):
 		min_spaces = v
 		_fit()
-## Number the squares 1, 2, 3... instead of showing what they cost.
+## Number the squares 1, 2, 3..., on chips of their colours, instead of showing what they cost.
 var numbered := false
 ## What the squares come from, in order: {"text": "Power +%d", "count": squares, "color"}.
 var parts: Array[Dictionary] = []:
@@ -88,6 +94,8 @@ var pose := Pose.WAITING:
 	set(v):
 		pose = v
 		_fit()
+		if watch_button:
+			_place_watch_button()
 ## Written over the squares, in order, instead of what they cost.
 var labels: Array[String] = []
 ## How many squares of the move come before the finish line; -1 for no line in the picture.
@@ -100,6 +108,12 @@ var pickable := false:
 		pickable = v
 		mouse_filter = Control.MOUSE_FILTER_STOP if v else Control.MOUSE_FILTER_IGNORE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if v else Control.CURSOR_ARROW
+## The squares pulse under a note asking the player to click one, until they do (only if `pickable`).
+var hinting := false:
+	set(v):
+		hinting = v
+		set_process(v)
+		queue_redraw()
 ## Offer to watch the move (see play).
 var watchable := false:
 	set(v):
@@ -120,6 +134,9 @@ var _hovered := 0
 var _way := -1
 ## Where each square of the move begins and ends along the picture, in canvas units.
 var _spans: Array[Vector2] = []
+## Their corners in the picture, in canvas units.
+var _quads: Array[PackedVector2Array] = []
+var _pulse := 0.0
 
 
 ## `codes`: a letter per square, as in the maps (Y, R, B). `width`: the picture's, in canvas
@@ -136,12 +153,36 @@ func _init(codes: String, width: float, p_rival := 0, p_dice := 0) -> void:
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	watch_button = UiKit.button("Watch", play)
+	set_process(false)
+	mouse_exited.connect(func() -> void:
+		_hovered = 0
+		queue_redraw())
+	watch_button = UiKit.button("▶ Watch", play)
 	watch_button.visible = false
+	watch_button.custom_minimum_size.y = 0
+	watch_button.ready.connect(_slim_watch_button)
+	watch_button.add_theme_font_size_override("font_size", 15)
 	add_child(watch_button)
-	watch_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 6)
+	_place_watch_button()
+
+
+## Less room round its caption than other buttons have, to fit beside the road.
+func _slim_watch_button() -> void:
+	for state: StringName in [&"normal", &"hover", &"pressed"]:
+		var box := watch_button.get_theme_stylebox(state).duplicate() as StyleBox
+		box.content_margin_top = 4
+		box.content_margin_bottom = 4
+		watch_button.add_theme_stylebox_override(state, box)
+	_place_watch_button()
+
+
+## Clear of the road: beyond it, where the labels leave the end free, or for a car off the track, before it.
+func _place_watch_button() -> void:
+	var below := pose == Pose.OFF_TRACK
 	watch_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	watch_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	watch_button.grow_vertical = Control.GROW_DIRECTION_BEGIN if below else Control.GROW_DIRECTION_END
+	watch_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT if below else Control.PRESET_TOP_RIGHT,
+		Control.PRESET_MODE_MINSIZE, 4)
 
 
 ## World units from one side of the picture to the other.
@@ -238,13 +279,20 @@ func _gui_input(event: InputEvent) -> void:
 	if not pickable or not event is InputEventMouse:
 		return
 	var square := square_at((event as InputEventMouse).position.x)
-	if square == 0:
-		return
 	if square != _hovered:
 		_hovered = square
-		square_hovered.emit(square)
+		queue_redraw()
+		if square > 0:
+			square_hovered.emit(square)
+	if square == 0:
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		square_picked.emit(square)
+
+
+func _process(delta: float) -> void:
+	_pulse += delta
+	queue_redraw()
 
 
 ## Runs the animation of what the picture shows, with the race's own car, then puts the still
@@ -254,6 +302,7 @@ func play() -> void:
 		return
 	playing = true
 	watch_button.visible = false
+	queue_redraw()
 	var viewport := _viewport
 	viewport.process_mode = Node.PROCESS_MODE_INHERIT
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -277,6 +326,7 @@ func play() -> void:
 	if _ghost:
 		_ghost.visible = true
 	_place_you()
+	queue_redraw()
 	_redraw()
 	watch_button.visible = watchable
 	played.emit()
@@ -295,6 +345,7 @@ func _stop() -> void:
 	_rival = null
 	_ghost = null
 	_spans.clear()
+	_quads.clear()
 
 
 ## Drives the move, passing the other car if it is on the way.
@@ -374,7 +425,7 @@ func _build() -> void:
 	for label: Label3D in _labels():
 		count += 1
 		if numbered:
-			label.text = str(count)
+			label.text = ""  # On chips instead: see _draw_chips.
 		elif not labels.is_empty():
 			label.text = labels[count - 1]
 		label.modulate = Palette.WHITE
@@ -453,25 +504,86 @@ func _aim(board: BoardView) -> void:
 		var near := board.square_position(_space(steps)) + Vector3.BACK * BoardView.ROAD_WIDTH * 0.5
 		var half := Vector3.RIGHT * BoardView.TILE * 0.5
 		_spans.append(Vector2(camera.unproject_position(near - half).x, camera.unproject_position(near + half).x) / SHARPNESS)
+		var quad := PackedVector2Array()
+		var middle_of := board.square_position(_space(steps))
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			quad.append(camera.unproject_position(middle_of
+				+ Vector3(corner.x * BoardView.TILE, 0.0, corner.y * BoardView.ROAD_WIDTH) * 0.5) / SHARPNESS)
+		_quads.append(quad)
 	queue_redraw()
 
 
-## The bar along the bottom: which squares come from the die, the power or a card.
+## Over the picture: the chips, the squares lit up, the note to click one and the bar.
 func _draw() -> void:
 	if _spans.is_empty():
 		return
+	if numbered and not playing:
+		_draw_chips()
+	if pickable:
+		_draw_glow()
+	if hinting:
+		_draw_hint()
+	_draw_parts()
+
+
+## The squares' numbers, in a row over the road.
+func _draw_chips() -> void:
+	var font := get_theme_font(&"font", &"Heading")
+	for i in _spans.size():
+		var top := _quads[i][0].lerp(_quads[i][1], 0.5)
+		var rect := Rect2(top.x - CHIP * 0.5, maxf(top.y - CHIP - 8.0, 2.0), CHIP, CHIP)
+		draw_style_box(_box(BoardView.SQUARE_COLORS[colors[i]], 8), rect)
+		var at := Vector2(rect.position.x, rect.get_center().y + (font.get_ascent(20) - font.get_descent(20)) * 0.5)
+		draw_string_outline(font, at, str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, CHIP, 20, 6, Palette.INK)
+		draw_string(font, at, str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, CHIP, 20, Palette.WHITE)
+
+
+## Lights up the square under the mouse, or all of them in turn while the player has yet to click.
+func _draw_glow() -> void:
+	for i in _quads.size():
+		var glow := 0.0
+		if _hovered > 0:
+			glow = HOVER_GLOW if i == _hovered - 1 else 0.0
+		elif hinting:
+			glow = HINT_GLOW * maxf(0.0, sin(_pulse * 3.5 - i * 0.6))
+		if glow > 0.01:
+			draw_colored_polygon(_quads[i], Color(Palette.WHITE, glow))
+
+
+## A note at the foot of the picture, pointing up at the squares.
+func _draw_hint() -> void:
+	var font := get_theme_font(&"font", &"Label")
+	var text := tr("Click a square")
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 28.0
+	var middle := (_spans[0].x + _spans[-1].y) * 0.5
+	var bob := sin(_pulse * 3.5) * 2.0
+	var rect := Rect2(middle - width * 0.5, size.y - 38.0 + bob, width, 32.0)
+	var tip := Vector2(middle, rect.position.y - 10.0)
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(0, -3), tip + Vector2(13, 12), tip + Vector2(-13, 12)]), Palette.INK)
+	draw_style_box(_box(Palette.SUN, 10), rect)
+	draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(10, 13), tip + Vector2(-10, 13)]), Palette.SUN)
+	draw_string(font, Vector2(rect.position.x, rect.get_center().y + (font.get_ascent(17) - font.get_descent(17)) * 0.5),
+		text, HORIZONTAL_ALIGNMENT_CENTER, width, 17, Palette.INK)
+
+
+static func _box(color: Color, radius: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.border_color = Palette.INK
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(radius)
+	return box
+
+
+## The bar along the bottom: which squares come from the die, the power or a card.
+func _draw_parts() -> void:
 	var font := get_theme_font(&"font", &"Label")
 	var from := 0
 	for part in parts:
 		var left := _spans[from].x + 2.0
 		from += part["count"]
-		var box := StyleBoxFlat.new()
-		box.bg_color = part["color"]
-		box.border_color = Palette.INK
-		box.set_border_width_all(2)
-		box.set_corner_radius_all(6)
 		var rect := Rect2(left, size.y - BAR_HEIGHT, _spans[from - 1].y - 2.0 - left, BAR_HEIGHT)
-		draw_style_box(box, rect)
+		draw_style_box(_box(part["color"], 6), rect)
 		var baseline := rect.get_center().y + (font.get_ascent(16) - font.get_descent(16)) * 0.5
 		draw_string(font, Vector2(left, baseline), tr(part["text"]) % part["count"], HORIZONTAL_ALIGNMENT_CENTER,
 			rect.size.x, 16, Palette.INK)

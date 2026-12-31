@@ -56,6 +56,7 @@ func _test_tutorial(menu: SetupMenu) -> void:
 		check(tutorial.page == i and tutorial.pages[i].visible and not tutorial.pages[i - 1].visible,
 			"next shows tutorial page %d" % (i + 1))
 	check(tutorial.next_button.disabled, "and stops at the last page")
+	check(tutorial.page_count.text == "10 / 10", "counting the pages")
 	check(tutorial.examples.size() >= 12, "the tutorial has its worked examples")
 	for strip in tutorial.examples:
 		var codes := ""
@@ -112,14 +113,26 @@ func _test_tutorial_roads(tutorial: TutorialScreen) -> void:
 		check(range(3).all(func(b: int) -> bool: return tutorial.road_buttons[b].button_pressed == (b == r)), "and its button is lit")
 		var totals := range(1, strip.colors.size() + 1).map(func(k: int) -> int:
 			return tutorial.try_costs(k)[0] + tutorial.try_costs(k)[1])
-		check(totals.count(totals.min()) == 1 and totals.back() > totals.min(), "road %d has one cheapest stop: %s" % [r, totals])
+		# The least any string of moves to the end can cost after stopping on each square, tried out.
+		var least_from := [0]
+		for from in range(strip.colors.size() - 1, 0, -1):
+			least_from.push_front(range(from + 1, strip.colors.size() + 1).map(func(to: int) -> int:
+				return FuelRules.total(FuelRules.step_costs(strip.colors.slice(from, to))) + least_from[to - from - 1]).min())
+		for k in range(1, strip.colors.size() + 1):
+			check(tutorial.try_costs(k)[1] == least_from[k - 1], "road %d after square %d costs at least %d cl" % [r, k, least_from[k - 1]])
+		var best := totals.rfind(totals.min()) + 1
+		check(totals.back() > totals.min() and best > 1, "road %d rewards stopping, but not at once: %s" % [r, totals])
 		strip.square_hovered.emit(1)
 		check(tutorial.try_now.text.ends_with("%d cl" % strip.total(1)) and tutorial.try_total.text == "?",
 			"pointing at a square shows only this move's cost")
 		for k in range(1, strip.colors.size() + 1):
 			strip.square_picked.emit(k)
 			check(tutorial.try_total.text == "%d cl" % totals[k - 1], "stopping on square %d of road %d adds up" % [k, r])
-			check(tutorial.try_verdict.text.contains("cheapest") == (totals[k - 1] == totals.min()), "and says if it is the cheapest")
+			check(tutorial.try_verdict.text.begins_with("Cheapest") == (k == best), "and says if it is the best stop")
+			check((tutorial.try_verdict.text == "Just as cheap, but even slower.") == (k < best and totals[k - 1] == totals.min()),
+				"or as cheap as it")
+			check(tutorial.try_pace.text.begins_with("%d cl" % (totals[k - 1] if totals[k - 1] == totals.min() else totals[k - 1] - totals.min()))
+				and tutorial.try_pace.text.ends_with("%d of 6" % k), "with the petrol spent or wasted, and how far it got")
 
 
 ## Every picture that can be watched plays to its end and is put back; hiding one stops it.
@@ -153,8 +166,10 @@ func _test_tutorial_watching(tutorial: TutorialScreen) -> void:
 	press.pressed = true
 	press.position = road.global_position + Vector2((road._spans[2].x + road._spans[2].y) * 0.5, road.size.y * 0.5)
 	press.global_position = press.position
+	road.hinting = true
 	root.push_input(press, true)
 	check(tutorial.try_picked == 3, "clicking the third square of the road picks it")
+	check(not road.hinting and tutorial.try_result.visible, "which ends the hint and shows the result")
 	var release := press.duplicate() as InputEventMouseButton
 	release.pressed = false
 	root.push_input(release, true)

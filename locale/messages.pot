@@ -309,11 +309,11 @@ msgstr ""
 msgid "%s is blocked by a full space and loses the turn"
 msgstr ""
 
-#: race/race_presenter.gd:381 ui/hud.gd:145
+#: race/race_presenter.gd:381 ui/hud.gd:146
 msgid "out of petrol"
 msgstr ""
 
-#: race/race_presenter.gd:383 ui/hud.gd:153
+#: race/race_presenter.gd:383 ui/hud.gd:154
 msgid "lapped"
 msgstr ""
 
@@ -341,7 +341,7 @@ msgstr ""
 msgid "Another three sixes: %s draws a bonus card!"
 msgstr ""
 
-#: race/race_presenter.gd:511 ui/move_strip.gd:327
+#: race/race_presenter.gd:511 ui/move_strip.gd:378
 msgid "Crash!"
 msgstr ""
 
@@ -373,7 +373,7 @@ msgstr ""
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr ""
 
-#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:54 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:88 ui/tutorial_screen.gd:73
+#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:54 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:88
 msgid "Back"
 msgstr ""
 
@@ -425,7 +425,7 @@ msgstr ""
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:73 ui/setup_menu.gd:161 ui/title_screen.gd:29 ui/tutorial_screen.gd:50
+#: ui/exit_menu.gd:73 ui/setup_menu.gd:161 ui/title_screen.gd:29 ui/tutorial_screen.gd:60
 msgid "Tutorial"
 msgstr ""
 
@@ -433,7 +433,7 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: ui/exit_menu.gd:75 ui/exit_menu.gd:173 ui/hud.gd:540
+#: ui/exit_menu.gd:75 ui/exit_menu.gd:173 ui/hud.gd:567
 msgid "Back to setup"
 msgstr ""
 
@@ -477,199 +477,199 @@ msgstr ""
 msgid "Ones"
 msgstr ""
 
-#: ui/hud.gd:115
+#: ui/hud.gd:116
 msgid "%d."
 msgstr ""
 
-#: ui/hud.gd:132
+#: ui/hud.gd:133
 msgid "%s's turn · Lap %d/%d"
 msgstr ""
 
-#: ui/hud.gd:133
+#: ui/hud.gd:134
 msgid "Fuel · %d cl"
 msgstr ""
 
-#: ui/hud.gd:135
+#: ui/hud.gd:136
 msgid "Skids · %d/%d"
 msgstr ""
 
-#: ui/hud.gd:136
+#: ui/hud.gd:137
 msgid "Skids · %d"
 msgstr ""
 
-#: ui/hud.gd:141
+#: ui/hud.gd:142
 msgid "lap %d · %d cl"
 msgstr ""
 
-#: ui/hud.gd:143
+#: ui/hud.gd:144
 msgid "finished · place %d"
 msgstr ""
 
-#: ui/hud.gd:147
+#: ui/hud.gd:148
 msgid "off track"
 msgstr ""
 
-#: ui/hud.gd:149
+#: ui/hud.gd:150
 msgid "in the pits"
 msgstr ""
 
-#: ui/hud.gd:151
+#: ui/hud.gd:152
 msgid "tyres worn"
 msgstr ""
 
-#: ui/hud.gd:155
+#: ui/hud.gd:156
 msgid "skids: %d/%d"
 msgstr ""
 
-#: ui/hud.gd:156
+#: ui/hud.gd:157
 msgid "skids: %d"
 msgstr ""
 
-#: ui/hud.gd:158
+#: ui/hud.gd:159
 msgid "cards: %d"
 msgstr ""
 
-#: ui/hud.gd:159 ui/local_game_setup.gd:289
+#: ui/hud.gd:160 ui/local_game_setup.gd:289
 msgid "(bot)"
 msgstr ""
 
-#: ui/hud.gd:183
+#: ui/hud.gd:184
 msgid "%s is thinking…"
 msgstr ""
 
-#: ui/hud.gd:187
+#: ui/hud.gd:188
 msgid "Card +%d ready: roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:189
+#: ui/hud.gd:190
 msgid "Roll-off: roll  (Space). The highest goes first, and you move this roll"
 msgstr ""
 
-#: ui/hud.gd:191
+#: ui/hud.gd:192
 msgid "In the pit lane: roll to drive on  (Space)"
 msgstr ""
 
-#: ui/hud.gd:193
+#: ui/hud.gd:194
 msgid "Worn tyres: you will turn into the pits at the next entry. Roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:195
+#: ui/hud.gd:196
 msgid "First turn of the lap: your power (+%d) adds to the roll. Roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:197
+#: ui/hud.gd:198
 msgid "Roll the dice  (Space). A card cannot take you over the finish line"
 msgstr ""
 
-#: ui/hud.gd:199
+#: ui/hud.gd:200
 msgid "Roll the dice  (Space), or click a card to add it first"
 msgstr ""
 
-#: ui/hud.gd:200
+#: ui/hud.gd:201
 msgid "Roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:204
+#: ui/hud.gd:205
 msgid "%s rolled %d and is picking a square…"
 msgstr ""
 
-#: ui/hud.gd:206
+#: ui/hud.gd:207
 msgid "Rolled %d: click a lit square, or press 1-%d"
 msgstr ""
 
-#: ui/hud.gd:208
+#: ui/hud.gd:209
 msgid "%d + power %d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:211
+#: ui/hud.gd:212
 msgid "%d + power %d = %d: click a lit square"
 msgstr ""
 
-#: ui/hud.gd:213
+#: ui/hud.gd:214
 msgid "%d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:216
+#: ui/hud.gd:217
 msgid "(a card cannot take you over the finish line)"
 msgstr ""
 
-#: ui/hud.gd:219
+#: ui/hud.gd:220
 msgid "(petrol for %d at most)"
 msgstr ""
 
-#: ui/hud.gd:279
+#: ui/hud.gd:280
 msgid "Check"
 msgstr ""
 
-#: ui/hud.gd:286
+#: ui/hud.gd:287
 msgid "Off track!"
 msgstr ""
 
-#: ui/hud.gd:286
+#: ui/hud.gd:287
 msgid "Safe"
 msgstr ""
 
-#: ui/hud.gd:332
+#: ui/hud.gd:333
 msgid "Menu (Esc)"
 msgstr ""
 
-#: ui/hud.gd:355
+#: ui/hud.gd:382
 msgid "Click to see how petrol works"
 msgstr ""
 
-#: ui/hud.gd:364
+#: ui/hud.gd:391
 msgid "A move costing 6 cl or more is a skid; five skids owe a pit stop for new tyres"
 msgstr ""
 
-#: ui/hud.gd:381
+#: ui/hud.gd:408
 msgid "Click the die (or press Space) to roll"
 msgstr ""
 
-#: ui/hud.gd:391
+#: ui/hud.gd:418
 msgid "After every six a check die is rolled: on a 1 the car goes off track"
 msgstr ""
 
-#: ui/hud.gd:398
+#: ui/hud.gd:425
 msgid "Pit stop"
 msgstr ""
 
-#: ui/hud.gd:399
+#: ui/hud.gd:426
 msgid "Turn into the pits at the next pit entry for new tyres (no skids)"
 msgstr ""
 
-#: ui/hud.gd:402
+#: ui/hud.gd:429
 msgid "Roll 1d6"
 msgstr ""
 
-#: ui/hud.gd:483
+#: ui/hud.gd:510
 msgid "Reset the view (R)"
 msgstr ""
 
-#: ui/hud.gd:486
+#: ui/hud.gd:513
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit"
 msgstr ""
 
-#: ui/hud.gd:538
+#: ui/hud.gd:565
 msgid "Race again"
 msgstr ""
 
-#: ui/hud.gd:552
+#: ui/hud.gd:579
 msgid "%d. %s"
 msgstr ""
 
-#: ui/hud.gd:554
+#: ui/hud.gd:581
 msgid "power %d"
 msgstr ""
 
-#: ui/hud.gd:600
+#: ui/hud.gd:627
 msgid "Starting grid"
 msgstr ""
 
-#: ui/hud.gd:601
+#: ui/hud.gd:628
 msgid "The fastest in qualifying starts at the front and gets the most power. Power adds to the first roll of each lap, from lap 2."
 msgstr ""
 
-#: ui/hud.gd:607
+#: ui/hud.gd:634
 msgid "Start!"
 msgstr ""
 
@@ -789,12 +789,16 @@ msgstr ""
 msgid "Click the map to look there; R follows the cars again"
 msgstr ""
 
-#: ui/move_strip.gd:77 ui/tutorial_screen.gd:294
+#: ui/move_strip.gd:83 ui/tutorial_screen.gd:355
 msgid "Power +%d"
 msgstr ""
 
-#: ui/move_strip.gd:139
-msgid "Watch"
+#: ui/move_strip.gd:160
+msgid "▶ Watch"
+msgstr ""
+
+#: ui/move_strip.gd:556
+msgid "Click a square"
 msgstr ""
 
 #: ui/online_connect.gd:30
@@ -1057,227 +1061,243 @@ msgstr ""
 msgid "Example 3"
 msgstr ""
 
-#: ui/tutorial_screen.gd:75
+#: ui/tutorial_screen.gd:61
+msgid "✕ Leave tutorial"
+msgstr ""
+
+#: ui/tutorial_screen.gd:89
 msgid "Previous"
 msgstr ""
 
-#: ui/tutorial_screen.gd:77
+#: ui/tutorial_screen.gd:95
 msgid "Next"
 msgstr ""
 
-#: ui/tutorial_screen.gd:103
+#: ui/tutorial_screen.gd:122
 msgid "Finish first, without running out of petrol."
 msgstr ""
 
-#: ui/tutorial_screen.gd:104
+#: ui/tutorial_screen.gd:123
 msgid "Roll, then click a lit square. You can stop short of your roll."
 msgstr ""
 
-#: ui/tutorial_screen.gd:105
+#: ui/tutorial_screen.gd:124
 msgid "A roll of 4. Over each square: what it costs to stop there."
 msgstr ""
 
-#: ui/tutorial_screen.gd:106
+#: ui/tutorial_screen.gd:125
 msgid "The leader moves first in each round."
 msgstr ""
 
-#: ui/tutorial_screen.gd:113
+#: ui/tutorial_screen.gd:132
 msgid "Catch a car and stop on its square, and you roll to see who goes first."
 msgstr ""
 
-#: ui/tutorial_screen.gd:118
+#: ui/tutorial_screen.gd:137
 msgid "Yellow squares cost 0 cl, red 1 cl and blue 2 cl. Say you roll a 5 and go all the way:"
 msgstr ""
 
-#: ui/tutorial_screen.gd:125
+#: ui/tutorial_screen.gd:144
 msgid "Yellow: free."
 msgstr ""
 
-#: ui/tutorial_screen.gd:126
+#: ui/tutorial_screen.gd:145
 msgid "Red: 1 cl."
 msgstr ""
 
-#: ui/tutorial_screen.gd:127
+#: ui/tutorial_screen.gd:146
 msgid "Yellow, but you have been on red: you go on paying 1 cl."
 msgstr ""
 
-#: ui/tutorial_screen.gd:128
+#: ui/tutorial_screen.gd:147
 msgid "Blue: the price goes up to 2 cl."
 msgstr ""
 
-#: ui/tutorial_screen.gd:129
+#: ui/tutorial_screen.gd:148
 msgid "Yellow, but you have been on blue: you go on paying 2 cl."
 msgstr ""
 
-#: ui/tutorial_screen.gd:140
+#: ui/tutorial_screen.gd:159
 msgid "The whole move"
 msgstr ""
 
-#: ui/tutorial_screen.gd:144
+#: ui/tutorial_screen.gd:163
 msgid "The price can go up during a move, but never down. Your next move starts again from zero."
 msgstr ""
 
-#: ui/tutorial_screen.gd:148
+#: ui/tutorial_screen.gd:167
 msgid "Red last: you pay for it once."
 msgstr ""
 
-#: ui/tutorial_screen.gd:149
+#: ui/tutorial_screen.gd:168
 msgid "Red first: you pay for it on every square."
 msgstr ""
 
-#: ui/tutorial_screen.gd:150
+#: ui/tutorial_screen.gd:169
 msgid "Up at red, up again at blue, never down."
 msgstr ""
 
-#: ui/tutorial_screen.gd:151
+#: ui/tutorial_screen.gd:170
 msgid "After blue, every square costs 2 cl."
 msgstr ""
 
-#: ui/tutorial_screen.gd:155
+#: ui/tutorial_screen.gd:174
 msgid "Every move starts again from zero, so choose where you stop."
 msgstr ""
 
-#: ui/tutorial_screen.gd:156
-msgid "Try it: you rolled a 6. Click the square where you would stop, to reach the last one for the least petrol."
+#: ui/tutorial_screen.gd:175
+msgid "Try it: you rolled a 6. Click where you would stop to reach the end for the least petrol."
 msgstr ""
 
-#: ui/tutorial_screen.gd:172
+#: ui/tutorial_screen.gd:192
 msgid "This move"
 msgstr ""
 
-#: ui/tutorial_screen.gd:173
-msgid "Next move, to the last square"
+#: ui/tutorial_screen.gd:193
+msgid "Next moves, at least"
 msgstr ""
 
-#: ui/tutorial_screen.gd:175
-msgid "Both moves"
+#: ui/tutorial_screen.gd:195
+msgid "Total to the end"
 msgstr ""
 
-#: ui/tutorial_screen.gd:180
+#: ui/tutorial_screen.gd:199
 msgid "If you cannot pay for the next square, you are out. There is no refuelling."
 msgstr ""
 
-#: ui/tutorial_screen.gd:223
-msgid "That is the cheapest stop!"
+#: ui/tutorial_screen.gd:273
+msgid "Cheapest, but slower."
 msgstr ""
 
-#: ui/tutorial_screen.gd:225
-msgid "You get there in one move, but it is dear. Try stopping sooner."
+#: ui/tutorial_screen.gd:276
+msgid "Just as cheap, but even slower."
 msgstr ""
 
-#: ui/tutorial_screen.gd:227
-msgid "There is a cheaper stop. Try another square."
+#: ui/tutorial_screen.gd:278
+msgid "Fastest, but it costs more."
 msgstr ""
 
-#: ui/tutorial_screen.gd:253
-msgid "Each lane holds one car, and a full square blocks the way."
-msgstr ""
-
-#: ui/tutorial_screen.gd:254
-msgid "Passing a car on red or blue doubles the whole move."
-msgstr ""
-
-#: ui/tutorial_screen.gd:255
-msgid "You pass the green car on red: the whole move costs double."
-msgstr ""
-
-#: ui/tutorial_screen.gd:256
-msgid "You stop beside it, so you do not pass it: the usual price."
-msgstr ""
-
-#: ui/tutorial_screen.gd:257
-msgid "You pass it on yellow: the usual price."
-msgstr ""
-
-#: ui/tutorial_screen.gd:258
-msgid "That is enough to start playing. The rest can wait."
-msgstr ""
-
-#: ui/tutorial_screen.gd:266
-msgid "Every 6: a check die is rolled. On a 1 you go off the track, and move the 6 next turn instead."
-msgstr ""
-
-#: ui/tutorial_screen.gd:272
-msgid "Every third 1: you spin back 0 to 3 squares."
-msgstr ""
-
-#: ui/tutorial_screen.gd:277
-msgid "Every third 6: you win a bonus card."
+#: ui/tutorial_screen.gd:280
+msgid "You can spend less."
 msgstr ""
 
 #: ui/tutorial_screen.gd:281
-msgid "Click a card before you roll to add it to the die."
+msgid "%d cl · you move %d of 6"
 msgstr ""
 
 #: ui/tutorial_screen.gd:282
+msgid "%d cl too much · you move %d of 6"
+msgstr ""
+
+#: ui/tutorial_screen.gd:314
+msgid "Each lane holds one car, and a full square blocks the way."
+msgstr ""
+
+#: ui/tutorial_screen.gd:315
+msgid "Passing a car on red or blue doubles the whole move."
+msgstr ""
+
+#: ui/tutorial_screen.gd:316
+msgid "You pass the green car on red: the whole move costs double."
+msgstr ""
+
+#: ui/tutorial_screen.gd:317
+msgid "You stop beside it, so you do not pass it: the usual price."
+msgstr ""
+
+#: ui/tutorial_screen.gd:318
+msgid "You pass it on yellow: the usual price."
+msgstr ""
+
+#: ui/tutorial_screen.gd:319
+msgid "That is enough to start playing. The rest can wait."
+msgstr ""
+
+#: ui/tutorial_screen.gd:327
+msgid "Every 6: a check die is rolled. On a 1 you go off the track, and move the 6 next turn instead."
+msgstr ""
+
+#: ui/tutorial_screen.gd:333
+msgid "Every third 1: you spin back 0 to 3 squares."
+msgstr ""
+
+#: ui/tutorial_screen.gd:338
+msgid "Every third 6: you win a bonus card."
+msgstr ""
+
+#: ui/tutorial_screen.gd:342
+msgid "Click a card before you roll to add it to the die."
+msgstr ""
+
+#: ui/tutorial_screen.gd:343
 msgid "up to 8 squares"
 msgstr ""
 
-#: ui/tutorial_screen.gd:283
+#: ui/tutorial_screen.gd:344
 msgid "The card's squares cost only their own colour. Otherwise this would be 14 cl."
 msgstr ""
 
-#: ui/tutorial_screen.gd:284 ui/tutorial_screen.gd:293
+#: ui/tutorial_screen.gd:345 ui/tutorial_screen.gd:354
 msgid "Roll %d"
 msgstr ""
 
-#: ui/tutorial_screen.gd:285
+#: ui/tutorial_screen.gd:346
 msgid "Card +%d"
 msgstr ""
 
-#: ui/tutorial_screen.gd:286
+#: ui/tutorial_screen.gd:347
 msgid "A card cannot take you over the line at the end of the race."
 msgstr ""
 
-#: ui/tutorial_screen.gd:290
+#: ui/tutorial_screen.gd:351
 msgid "The faster you qualify, the more power you have. From lap 2, it is added to your first roll of each lap."
 msgstr ""
 
-#: ui/tutorial_screen.gd:291
+#: ui/tutorial_screen.gd:352
 msgid "up to 10 squares"
 msgstr ""
 
-#: ui/tutorial_screen.gd:292
+#: ui/tutorial_screen.gd:353
 msgid "Power squares cost the same as the die's, so going all the way is dear."
 msgstr ""
 
-#: ui/tutorial_screen.gd:295
+#: ui/tutorial_screen.gd:356
 msgid "You can stop sooner: three squares less, for less than half the petrol."
 msgstr ""
 
-#: ui/tutorial_screen.gd:300
+#: ui/tutorial_screen.gd:361
 msgid "A move of 6 cl or more is a skid."
 msgstr ""
 
-#: ui/tutorial_screen.gd:302
+#: ui/tutorial_screen.gd:363
 msgid "Not a skid."
 msgstr ""
 
-#: ui/tutorial_screen.gd:303
+#: ui/tutorial_screen.gd:364
 msgid "One square more: a skid."
 msgstr ""
 
-#: ui/tutorial_screen.gd:305
+#: ui/tutorial_screen.gd:366
 msgid "After five skids (three on a short circuit) you must stop in the pits. Press Pit stop to go sooner."
 msgstr ""
 
-#: ui/tutorial_screen.gd:309
+#: ui/tutorial_screen.gd:370
 msgid "The pit lane is free. Wait one turn in your box for new tyres."
 msgstr ""
 
-#: ui/tutorial_screen.gd:313
+#: ui/tutorial_screen.gd:374
 msgid "When the first car finishes, the cars still to move that round get their turn. The furthest past the line wins."
 msgstr ""
 
-#: ui/tutorial_screen.gd:320
+#: ui/tutorial_screen.gd:381
 msgid "The green car crossed the line first, but you get further in the same round: you win."
 msgstr ""
 
-#: ui/tutorial_screen.gd:321
+#: ui/tutorial_screen.gd:382
 msgid "After that round, cars are placed in the order they finish."
 msgstr ""
 
-#: ui/tutorial_screen.gd:322
+#: ui/tutorial_screen.gd:383
 msgid "Lapped cars finish the next time they cross the line, behind the others."
 msgstr ""
 
