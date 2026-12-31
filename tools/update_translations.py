@@ -5,7 +5,7 @@ Godot's own POT generator only sees tr() calls and `text = "..."` assignments, s
 captions passed to the UiKit helpers. This script finds:
   - tr("...") and TranslationServer.translate("...") calls,
   - the first string argument of UiKit.button / toggle / label / paragraph / field,
-  - "label": "..." entries, STEP_NAMES, WINDOW_MODE_NAMES and DEFAULT_NAMES,
+  - "label": "..." and "text": "..." entries, STEP_NAMES, PAGE_NAMES, WINDOW_MODE_NAMES and DEFAULT_NAMES,
   - both strings of TitleScreen._placeholder("...", "...") and tooltip_text = "..." assignments,
   - the title of HandView._meter(parent, "...", ...),
   - circuit names from maps/*.json.
@@ -30,14 +30,15 @@ PATTERNS = [
     rf'\bTranslationServer\.translate\(\s*{JOINED}',
     rf'\bUiKit\.(?:button|toggle|label|paragraph|field)\(\s*{JOINED}',
     rf'"label":\s*{JOINED}',
+    rf'"text":\s*{JOINED}',
     rf'\b_placeholder\(\s*{JOINED}',
     rf'\b_placeholder\(\s*{STRING}\s*,\s*{JOINED}',
     rf'tooltip_text\s*=\s*{JOINED}',
     rf'\b_meter\(\s*\w+\s*,\s*{JOINED}',
 ]
-# Constant tables of display text: step names, petrol choices, the default driver names, settings choices.
+# Constant tables of display text: step names, tutorial topics, petrol choices, the default driver names, settings choices.
 TABLES = re.compile(
-    r'const (?:STEP_NAMES|FUEL_NAMES|DEFAULT_NAMES|WINDOW_MODE_NAMES|STYLE_NAMES|VOLUME_NAMES) := [\[{]([^\]}]*)[\]}]')
+    r'const (?:STEP_NAMES|PAGE_NAMES|FUEL_NAMES|DEFAULT_NAMES|WINDOW_MODE_NAMES|STYLE_NAMES|VOLUME_NAMES) := [\[{]([^\]}]*)[\]}]')
 
 
 def unquote(joined: str) -> str:

@@ -3,12 +3,15 @@
 The tabletop rules the game is based on are in [`docs/ruleset.md`](docs/ruleset.md). The game
 adapts them (lanes, a shared bonus card deck), so where they differ this page describes the game.
 
+Tutorial, on the title screen and in the pause menu, explains the rules inside the game, with worked
+examples of what a move costs in petrol.
+
 ## Starting a race
 
 The game opens on a title screen. Create local game sets a race up in three steps: the circuit
 (shown in full beside the menu), the drivers (name, colour, human or bot), then laps and
 starting petrol. It remembers the last setup. Esc or the Menu button pauses with Resume, Save
-game, Restart race, Settings, Back to setup and Quit game.
+game, Restart race, Tutorial, Settings, Back to setup and Quit game.
 
 ## Playing online
 

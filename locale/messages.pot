@@ -25,7 +25,7 @@ msgstr ""
 msgid "Chiptune"
 msgstr ""
 
-#: app/user_settings.gd:133 ui/title_screen.gd:22
+#: app/user_settings.gd:133 ui/title_screen.gd:23
 msgid "Tactical Racer"
 msgstr ""
 
@@ -345,11 +345,11 @@ msgstr ""
 msgid "Crash!"
 msgstr ""
 
-#: ui/confirm_popup.gd:34 ui/exit_menu.gd:92
+#: ui/confirm_popup.gd:34 ui/exit_menu.gd:100
 msgid "Cancel"
 msgstr ""
 
-#: ui/credits_screen.gd:21 ui/title_screen.gd:30
+#: ui/credits_screen.gd:21 ui/title_screen.gd:32
 msgid "Credits"
 msgstr ""
 
@@ -373,7 +373,7 @@ msgstr ""
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr ""
 
-#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81
+#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81 ui/tutorial_screen.gd:52
 msgid "Back"
 msgstr ""
 
@@ -409,55 +409,59 @@ msgstr ""
 msgid "Change colour"
 msgstr ""
 
-#: ui/exit_menu.gd:62
+#: ui/exit_menu.gd:65
 msgid "Paused"
 msgstr ""
 
-#: ui/exit_menu.gd:63
+#: ui/exit_menu.gd:66
 msgid "Resume"
 msgstr ""
 
-#: ui/exit_menu.gd:64 ui/exit_menu.gd:89 ui/save_slots.gd:43
+#: ui/exit_menu.gd:67 ui/exit_menu.gd:97 ui/save_slots.gd:43
 msgid "Save game"
 msgstr ""
 
-#: ui/exit_menu.gd:66
+#: ui/exit_menu.gd:69
 msgid "Restart race"
 msgstr ""
 
-#: ui/exit_menu.gd:68 ui/settings_menu.gd:33 ui/title_screen.gd:29
+#: ui/exit_menu.gd:71 ui/title_screen.gd:30 ui/tutorial_screen.gd:31
+msgid "Tutorial"
+msgstr ""
+
+#: ui/exit_menu.gd:72 ui/settings_menu.gd:33 ui/title_screen.gd:31
 msgid "Settings"
 msgstr ""
 
-#: ui/exit_menu.gd:69 ui/exit_menu.gd:143 ui/hud.gd:522
+#: ui/exit_menu.gd:73 ui/exit_menu.gd:151 ui/hud.gd:522
 msgid "Back to setup"
 msgstr ""
 
-#: ui/exit_menu.gd:70 ui/exit_menu.gd:143
+#: ui/exit_menu.gd:74 ui/exit_menu.gd:151
 msgid "Quit game"
 msgstr ""
 
-#: ui/exit_menu.gd:71
+#: ui/exit_menu.gd:75
 msgid "Esc to resume"
 msgstr ""
 
-#: ui/exit_menu.gd:88
+#: ui/exit_menu.gd:96
 msgid "This race has not been saved. Save it before you leave?"
 msgstr ""
 
-#: ui/exit_menu.gd:114
+#: ui/exit_menu.gd:122
 msgid "Quit game?"
 msgstr ""
 
-#: ui/exit_menu.gd:114
+#: ui/exit_menu.gd:122
 msgid "Back to setup?"
 msgstr ""
 
-#: ui/exit_menu.gd:115
+#: ui/exit_menu.gd:123
 msgid "Quit without saving"
 msgstr ""
 
-#: ui/exit_menu.gd:115
+#: ui/exit_menu.gd:123
 msgid "Leave without saving"
 msgstr ""
 
@@ -781,6 +785,10 @@ msgstr ""
 msgid "Click the map to look there; R follows the cars again"
 msgstr ""
 
+#: ui/move_strip.gd:61 ui/tutorial_screen.gd:163
+msgid "Power +%d"
+msgstr ""
+
 #: ui/online_connect.gd:31
 msgid "The server passes the game between the players. Ask whoever runs it for its address."
 msgstr ""
@@ -801,11 +809,11 @@ msgstr ""
 msgid "Forget server"
 msgstr ""
 
-#: ui/online_connect.gd:61 ui/title_screen.gd:27
+#: ui/online_connect.gd:61 ui/title_screen.gd:28
 msgid "Create online game"
 msgstr ""
 
-#: ui/online_connect.gd:61 ui/title_screen.gd:28
+#: ui/online_connect.gd:61 ui/title_screen.gd:29
 msgid "Join online game"
 msgstr ""
 
@@ -945,28 +953,272 @@ msgstr ""
 msgid "Only used in windowed mode"
 msgstr ""
 
-#: ui/title_screen.gd:23
+#: ui/title_screen.gd:24
 msgid "Roll, pick a square, mind the petrol."
 msgstr ""
 
-#: ui/title_screen.gd:24
+#: ui/title_screen.gd:25
 msgid "Create local game"
 msgstr ""
 
-#: ui/title_screen.gd:25
+#: ui/title_screen.gd:26
 msgid "Load game"
 msgstr ""
 
-#: ui/title_screen.gd:31
+#: ui/title_screen.gd:33
 msgid "Quit"
 msgstr ""
 
-#: ui/title_screen.gd:34
+#: ui/title_screen.gd:36
 msgid "v"
 msgstr ""
 
-#: ui/title_screen.gd:42
+#: ui/title_screen.gd:44
 msgid "No saved game yet: save one from the race menu (Esc)."
+msgstr ""
+
+#: ui/tutorial_screen.gd:9
+msgid "Turns"
+msgstr ""
+
+#: ui/tutorial_screen.gd:9
+msgid "Petrol"
+msgstr ""
+
+#: ui/tutorial_screen.gd:9
+msgid "Petrol examples"
+msgstr ""
+
+#: ui/tutorial_screen.gd:9
+msgid "Saving petrol"
+msgstr ""
+
+#: ui/tutorial_screen.gd:9
+msgid "Traffic"
+msgstr ""
+
+#: ui/tutorial_screen.gd:9
+msgid "Sixes and ones"
+msgstr ""
+
+#: ui/tutorial_screen.gd:9
+msgid "Cards"
+msgstr ""
+
+#: ui/tutorial_screen.gd:9
+msgid "Power"
+msgstr ""
+
+#: ui/tutorial_screen.gd:9
+msgid "Tyres and pits"
+msgstr ""
+
+#: ui/tutorial_screen.gd:10
+msgid "Finishing"
+msgstr ""
+
+#: ui/tutorial_screen.gd:54
+msgid "Previous"
+msgstr ""
+
+#: ui/tutorial_screen.gd:56
+msgid "Next"
+msgstr ""
+
+#: ui/tutorial_screen.gd:72
+msgid "Finish first, without running out of petrol."
+msgstr ""
+
+#: ui/tutorial_screen.gd:73
+msgid "Roll, then click a lit square. You can stop short of your roll."
+msgstr ""
+
+#: ui/tutorial_screen.gd:74
+msgid "A roll of 4. Over each square: what it costs to stop there."
+msgstr ""
+
+#: ui/tutorial_screen.gd:75
+msgid "The leader moves first in each round."
+msgstr ""
+
+#: ui/tutorial_screen.gd:76
+msgid "Catch a car and stop on its square, and you roll to see who goes first."
+msgstr ""
+
+#: ui/tutorial_screen.gd:81
+msgid "Yellow squares cost 0 cl, red 1 cl and blue 2 cl. Say you roll a 5 and go all the way:"
+msgstr ""
+
+#: ui/tutorial_screen.gd:87
+msgid "Yellow: free."
+msgstr ""
+
+#: ui/tutorial_screen.gd:88
+msgid "Red: 1 cl."
+msgstr ""
+
+#: ui/tutorial_screen.gd:89
+msgid "Yellow, but you have been on red: you go on paying 1 cl."
+msgstr ""
+
+#: ui/tutorial_screen.gd:90
+msgid "Blue: the price goes up to 2 cl."
+msgstr ""
+
+#: ui/tutorial_screen.gd:91
+msgid "Yellow, but you have been on blue: you go on paying 2 cl."
+msgstr ""
+
+#: ui/tutorial_screen.gd:102
+msgid "The whole move"
+msgstr ""
+
+#: ui/tutorial_screen.gd:106
+msgid "The price can go up during a move, but never down. Your next move starts again from zero."
+msgstr ""
+
+#: ui/tutorial_screen.gd:110
+msgid "Red last: you pay for it once."
+msgstr ""
+
+#: ui/tutorial_screen.gd:111
+msgid "Red first: you pay for it on every square."
+msgstr ""
+
+#: ui/tutorial_screen.gd:112
+msgid "Up at red, up again at blue, never down."
+msgstr ""
+
+#: ui/tutorial_screen.gd:113
+msgid "After blue, every square costs 2 cl."
+msgstr ""
+
+#: ui/tutorial_screen.gd:117
+msgid "Every move starts again from zero, so choose where you stop."
+msgstr ""
+
+#: ui/tutorial_screen.gd:118
+msgid "All the way: four squares at the blue price."
+msgstr ""
+
+#: ui/tutorial_screen.gd:119
+msgid "Stop on blue: the yellows after it are free next turn."
+msgstr ""
+
+#: ui/tutorial_screen.gd:120
+msgid "Stop just before blue: next turn you pay for it all the way."
+msgstr ""
+
+#: ui/tutorial_screen.gd:121
+msgid "If you cannot pay for the next square, you are out. There is no refuelling."
+msgstr ""
+
+#: ui/tutorial_screen.gd:125
+msgid "Each lane holds one car, and a full square blocks the way."
+msgstr ""
+
+#: ui/tutorial_screen.gd:126
+msgid "Passing a car on red or blue doubles the whole move."
+msgstr ""
+
+#: ui/tutorial_screen.gd:127
+msgid "You pass the green car on red: the whole move costs double."
+msgstr ""
+
+#: ui/tutorial_screen.gd:128
+msgid "You stop beside it, so you do not pass it: the usual price."
+msgstr ""
+
+#: ui/tutorial_screen.gd:129
+msgid "You pass it on yellow: the usual price."
+msgstr ""
+
+#: ui/tutorial_screen.gd:136
+msgid "Every 6: a check die is rolled. On a 1 you go off the track, and move the 6 next turn instead."
+msgstr ""
+
+#: ui/tutorial_screen.gd:141
+msgid "Every third 1: you spin back 0 to 3 squares."
+msgstr ""
+
+#: ui/tutorial_screen.gd:146
+msgid "Every third 6: you win a bonus card."
+msgstr ""
+
+#: ui/tutorial_screen.gd:150
+msgid "Click a card before you roll to add it to the die."
+msgstr ""
+
+#: ui/tutorial_screen.gd:151
+msgid "up to 8 squares"
+msgstr ""
+
+#: ui/tutorial_screen.gd:152
+msgid "The card's squares cost only their own colour. Otherwise this would be 14 cl."
+msgstr ""
+
+#: ui/tutorial_screen.gd:153 ui/tutorial_screen.gd:162
+msgid "Roll %d"
+msgstr ""
+
+#: ui/tutorial_screen.gd:154
+msgid "Card +%d"
+msgstr ""
+
+#: ui/tutorial_screen.gd:155
+msgid "A card cannot take you over the line at the end of the race."
+msgstr ""
+
+#: ui/tutorial_screen.gd:159
+msgid "The faster you qualify, the more power you have. From lap 2, it is added to your first roll of each lap."
+msgstr ""
+
+#: ui/tutorial_screen.gd:160
+msgid "up to 10 squares"
+msgstr ""
+
+#: ui/tutorial_screen.gd:161
+msgid "Power squares cost the same as the die's, so going all the way is dear."
+msgstr ""
+
+#: ui/tutorial_screen.gd:164
+msgid "You can stop sooner: three squares less, for less than half the petrol."
+msgstr ""
+
+#: ui/tutorial_screen.gd:169
+msgid "A move of 6 cl or more is a skid."
+msgstr ""
+
+#: ui/tutorial_screen.gd:170
+msgid "Not a skid."
+msgstr ""
+
+#: ui/tutorial_screen.gd:171
+msgid "One square more: a skid."
+msgstr ""
+
+#: ui/tutorial_screen.gd:172
+msgid "After five skids (three on a short circuit) you must stop in the pits. Press Pit stop to go sooner."
+msgstr ""
+
+#: ui/tutorial_screen.gd:175
+msgid "The pit lane is free. Wait one turn in your box for new tyres."
+msgstr ""
+
+#: ui/tutorial_screen.gd:179
+msgid "When the first car finishes, the cars still to move that round get their turn. The furthest past the line wins."
+msgstr ""
+
+#: ui/tutorial_screen.gd:184
+msgid "The green car crossed the line first, but you get further in the same round: you win."
+msgstr ""
+
+#: ui/tutorial_screen.gd:185
+msgid "After that round, cars are placed in the order they finish."
+msgstr ""
+
+#: ui/tutorial_screen.gd:186
+msgid "Lapped cars finish the next time they cross the line, behind the others."
 msgstr ""
 
 #: maps/cliffside.json

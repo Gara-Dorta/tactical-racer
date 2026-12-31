@@ -3,7 +3,8 @@ extends CanvasLayer
 ## The in-race menu, opened with Esc (or the HUD's Menu button). It pauses the game while open.
 ## Emits what the player chose; the race decides what that means.
 ##
-## It has four views: the menu itself, the settings (SettingsMenu, as on the title screen), the
+## It has five views: the menu itself, the tutorial (TutorialScreen) and the settings
+## (SettingsMenu), both as on the title screen, the
 ## save slots (SaveSlots: they stay open after a save, showing it worked) and, when quitting or going back to setup from a race that is not saved,
 ## a prompt offering to save it first (ask_before_leaving).
 
@@ -16,7 +17,7 @@ signal leave_confirmed(how: Leave)
 ## The language changed in the settings: text already on screen needs writing again.
 signal language_changed
 
-enum View { MENU, SLOTS, LEAVE_PROMPT, SETTINGS }
+enum View { MENU, SLOTS, LEAVE_PROMPT, SETTINGS, TUTORIAL }
 ## Ways to leave a race.
 enum Leave { SETUP, QUIT }
 
@@ -33,6 +34,8 @@ var restart_button: Button
 var slots: SaveSlots
 ## The settings, shown in place of the menu after Settings.
 var settings: SettingsMenu
+## The tutorial, shown in place of the menu after Tutorial, on the page last read.
+var tutorial: TutorialScreen
 var view: View = View.MENU
 
 ## How the player is leaving, while the prompt (or the slots opened from it) is up.
@@ -65,6 +68,7 @@ func _ready() -> void:
 	_main.add_child(save_button)
 	restart_button = UiKit.button("Restart race", func() -> void: _choose(restart_requested))
 	_main.add_child(restart_button)
+	_main.add_child(UiKit.button("Tutorial", _show.bind(View.TUTORIAL)))
 	_main.add_child(UiKit.button("Settings", _open_settings))
 	_main.add_child(UiKit.button("Back to setup", leave_requested.emit.bind(Leave.SETUP)))
 	_main.add_child(UiKit.button("Quit game", leave_requested.emit.bind(Leave.QUIT)))
@@ -79,6 +83,10 @@ func _ready() -> void:
 	settings = SettingsMenu.new()
 	settings.back_requested.connect(_show.bind(View.MENU))
 	panel.add_child(settings)
+
+	tutorial = TutorialScreen.new()
+	tutorial.back_requested.connect(_show.bind(View.MENU))
+	panel.add_child(tutorial)
 
 	_leave_prompt = UiKit.vbox(12)
 	_leave_prompt.custom_minimum_size = Vector2(360, 0)
@@ -129,7 +137,7 @@ func close() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
-		if visible and view == View.SETTINGS:
+		if visible and view in [View.SETTINGS, View.TUTORIAL]:
 			_show(View.MENU)
 		elif visible:
 			close()
@@ -160,6 +168,7 @@ func _show(to: View) -> void:
 	if view == View.SETTINGS and to != View.SETTINGS and visible:
 		Audio.muffle(true)
 	view = to
+	tutorial.visible = to == View.TUTORIAL
 	settings.visible = to == View.SETTINGS
 	_main.visible = to == View.MENU
 	slots.visible = to == View.SLOTS

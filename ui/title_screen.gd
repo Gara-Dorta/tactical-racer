@@ -1,12 +1,13 @@
 class_name TitleScreen
 extends VBoxContainer
 ## The title screen's content: start a local game, load a saved one (SaveSlots), create or
-## join an online game, settings, credits and quit.
+## join an online game, the tutorial, settings, credits and quit.
 
 signal local_requested
 signal host_online_requested
 signal join_online_requested
 signal load_requested
+signal tutorial_requested
 signal settings_requested
 signal credits_requested
 signal quit_requested
@@ -26,6 +27,7 @@ func _ready() -> void:
 	add_child(load_button)
 	add_child(UiKit.expand(UiKit.button("Create online game", host_online_requested.emit)))
 	add_child(UiKit.expand(UiKit.button("Join online game", join_online_requested.emit)))
+	add_child(UiKit.expand(UiKit.button("Tutorial", tutorial_requested.emit)))
 	add_child(UiKit.expand(UiKit.button("Settings", settings_requested.emit)))
 	add_child(UiKit.expand(UiKit.button("Credits", credits_requested.emit)))
 	add_child(UiKit.expand(UiKit.button("Quit", quit_requested.emit)))

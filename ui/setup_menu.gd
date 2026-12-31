@@ -1,7 +1,7 @@
 class_name SetupMenu
 extends CanvasLayer
 ## The screens before a race, one at a time: the title screen (TitleScreen), settings
-## (SettingsMenu), the credits (CreditsScreen), the save slots to load from (SaveSlots), setting up a local game (LocalGameSetup, in a side panel beside the
+## (SettingsMenu), the tutorial (TutorialScreen), the credits (CreditsScreen), the save slots to load from (SaveSlots), setting up a local game (LocalGameSetup, in a side panel beside the
 ## circuit), and online: connecting (OnlineConnect), the host's setup (LocalGameSetup again,
 ## online) and a joined player's wait for the race (OnlineWait). This class only switches
 ## between them and passes their requests on.
@@ -18,7 +18,7 @@ signal online_requested(address: String, code: String, player_name: String)
 ## Online: leave the room (closing it, for the host).
 signal online_left
 
-enum Page { TITLE, SETTINGS, CREDITS, LOAD, CIRCUIT, DRIVERS, OPTIONS, ONLINE_CONNECT, ONLINE_WAIT }
+enum Page { TITLE, TUTORIAL, SETTINGS, CREDITS, LOAD, CIRCUIT, DRIVERS, OPTIONS, ONLINE_CONNECT, ONLINE_WAIT }
 const STEP_PAGES := {
 	LocalGameSetup.Step.CIRCUIT: Page.CIRCUIT,
 	LocalGameSetup.Step.DRIVERS: Page.DRIVERS,
@@ -29,6 +29,7 @@ const PANEL_MARGIN := 24.0
 
 var page: Page = Page.TITLE
 var title: TitleScreen
+var tutorial: TutorialScreen
 var settings: SettingsMenu
 var credits: CreditsScreen
 var local: LocalGameSetup
@@ -37,6 +38,7 @@ var online_connect: OnlineConnect
 var online_wait: OnlineWait
 
 var _title_panel: PanelContainer
+var _tutorial_panel: PanelContainer
 var _settings_panel: PanelContainer
 var _credits_panel: PanelContainer
 var _load_panel: PanelContainer
@@ -51,6 +53,7 @@ func _ready() -> void:
 	_title_panel = UiKit.center_panel(root)
 	title = TitleScreen.new()
 	title.local_requested.connect(go_to.bind(Page.CIRCUIT))
+	title.tutorial_requested.connect(go_to.bind(Page.TUTORIAL))
 	title.settings_requested.connect(go_to.bind(Page.SETTINGS))
 	title.credits_requested.connect(go_to.bind(Page.CREDITS))
 	title.quit_requested.connect(quit_requested.emit)
@@ -58,6 +61,11 @@ func _ready() -> void:
 	title.host_online_requested.connect(open_connect.bind(true))
 	title.join_online_requested.connect(open_connect.bind(false))
 	_title_panel.add_child(title)
+
+	_tutorial_panel = UiKit.center_panel(root)
+	tutorial = TutorialScreen.new()
+	tutorial.back_requested.connect(go_to.bind(Page.TITLE))
+	_tutorial_panel.add_child(tutorial)
 
 	_settings_panel = UiKit.center_panel(root)
 	settings = SettingsMenu.new()
@@ -162,12 +170,15 @@ func _show(to: Page) -> void:
 	var changed := to != page
 	page = to
 	_title_panel.visible = to == Page.TITLE
+	_tutorial_panel.visible = to == Page.TUTORIAL
 	_settings_panel.visible = to == Page.SETTINGS
 	_credits_panel.visible = to == Page.CREDITS
 	_load_panel.visible = to == Page.LOAD
 	_connect_panel.visible = to == Page.ONLINE_CONNECT
 	_wait_panel.visible = to == Page.ONLINE_WAIT
 	_side_panel.visible = STEP_PAGES.find_key(to) != null
+	if to == Page.TUTORIAL:
+		tutorial.show_page(0)
 	if to == Page.SETTINGS:
 		settings.refresh()
 	if to == Page.LOAD:

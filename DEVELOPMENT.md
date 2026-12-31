@@ -65,7 +65,7 @@ clear of the road. It draws a top view with a grid in map units, piece numbers a
 `screenshots/<map>_layout.svg`. After changing a piece, `--solve A B` recomputes straights A and
 B (two that do not run parallel) so the lap closes again, and saves the map.
 
-The screenshot tool renders fixed views (title screen, the three setup steps, the online pages, board, bonus cards, a card being drawn, exit menu, orbit, car, one per prop) to
+The screenshot tool renders fixed views (title screen, the tutorial pages, the three setup steps, the online pages, board, bonus cards, a card being drawn, exit menu, orbit, car, one per prop) to
 `screenshots/`, with fixed dice so images compare between runs. It needs a display. `map:<name>`
 renders another map, with the map name as a prefix on the images.
 
@@ -229,9 +229,10 @@ to use instead: the `.pck` attached to a GitHub release and the repo at its tag.
   `MeshKit` (primitive mesh helpers), `Motion` (idle animation).
 - `ui/`: the in-race HUD (with `HandView`, the bonus card hand and its card animations; `CardView` and
   `CardFx` draw the cards and the effects; `DieView`, the 3D die that tumbles and can be clicked to roll), the menus and `UiKit` (shared widget builders), styled by
-  `theme.tres`. `SetupMenu` switches between `TitleScreen`, `SettingsMenu`, the load slots and
+  `theme.tres`. `SetupMenu` switches between `TitleScreen`, `TutorialScreen` (the rules by topic; its worked petrol
+  examples are `MoveStrip`s: pictures of the real board and cars, priced by `FuelRules`), `SettingsMenu`, the load slots and
   `LocalGameSetup` (circuit, `DriversStep`, race options); `ExitMenu` is the pause menu, with the
-  save slots, the settings and the save-before-leaving prompt. `SaveSlots` is the slot list (saving or loading)
+  save slots, the tutorial, the settings and the save-before-leaving prompt. `SaveSlots` is the slot list (saving or loading)
   and `ConfirmPopup` the pop-up that asks before overwriting or deleting a save; the save files
   themselves are `game/SavedGame` (setup plus `GameState.to_dict()`, as JSON). `world/`: sky, ambient light and sun, recoloured per theme.
 - `locale/`: translations (gettext). `messages.pot` is the template of every English string,

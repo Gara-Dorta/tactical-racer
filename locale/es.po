@@ -26,7 +26,7 @@ msgstr "Rock"
 msgid "Chiptune"
 msgstr "Chiptune 8 bits"
 
-#: app/user_settings.gd:133 ui/title_screen.gd:22
+#: app/user_settings.gd:133 ui/title_screen.gd:23
 msgid "Tactical Racer"
 msgstr "Carrera Táctica"
 
@@ -346,11 +346,11 @@ msgstr "¡Otros tres seises: %s roba una carta extra!"
 msgid "Crash!"
 msgstr "¡Choque!"
 
-#: ui/confirm_popup.gd:34 ui/exit_menu.gd:92
+#: ui/confirm_popup.gd:34 ui/exit_menu.gd:100
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: ui/credits_screen.gd:21 ui/title_screen.gd:30
+#: ui/credits_screen.gd:21 ui/title_screen.gd:32
 msgid "Credits"
 msgstr "Créditos"
 
@@ -374,7 +374,7 @@ msgstr "© 2026 Gara Dorta. El código está bajo la GNU GPL v3 y los recursos c
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr "Los créditos de la música y los efectos de sonido están junto al código fuente del juego:"
 
-#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81
+#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81 ui/tutorial_screen.gd:52
 msgid "Back"
 msgstr "Atrás"
 
@@ -410,55 +410,59 @@ msgstr "Ya lo lleva %s"
 msgid "Change colour"
 msgstr "Cambiar color"
 
-#: ui/exit_menu.gd:62
+#: ui/exit_menu.gd:65
 msgid "Paused"
 msgstr "Pausa"
 
-#: ui/exit_menu.gd:63
+#: ui/exit_menu.gd:66
 msgid "Resume"
 msgstr "Continuar"
 
-#: ui/exit_menu.gd:64 ui/exit_menu.gd:89 ui/save_slots.gd:43
+#: ui/exit_menu.gd:67 ui/exit_menu.gd:97 ui/save_slots.gd:43
 msgid "Save game"
 msgstr "Guardar partida"
 
-#: ui/exit_menu.gd:66
+#: ui/exit_menu.gd:69
 msgid "Restart race"
 msgstr "Reiniciar carrera"
 
-#: ui/exit_menu.gd:68 ui/settings_menu.gd:33 ui/title_screen.gd:29
+#: ui/exit_menu.gd:71 ui/title_screen.gd:30 ui/tutorial_screen.gd:31
+msgid "Tutorial"
+msgstr "Tutorial"
+
+#: ui/exit_menu.gd:72 ui/settings_menu.gd:33 ui/title_screen.gd:31
 msgid "Settings"
 msgstr "Ajustes"
 
-#: ui/exit_menu.gd:69 ui/exit_menu.gd:143 ui/hud.gd:522
+#: ui/exit_menu.gd:73 ui/exit_menu.gd:151 ui/hud.gd:522
 msgid "Back to setup"
 msgstr "Menú principal"
 
-#: ui/exit_menu.gd:70 ui/exit_menu.gd:143
+#: ui/exit_menu.gd:74 ui/exit_menu.gd:151
 msgid "Quit game"
 msgstr "Salir del juego"
 
-#: ui/exit_menu.gd:71
+#: ui/exit_menu.gd:75
 msgid "Esc to resume"
 msgstr "Esc para continuar"
 
-#: ui/exit_menu.gd:88
+#: ui/exit_menu.gd:96
 msgid "This race has not been saved. Save it before you leave?"
 msgstr "Esta carrera no se ha guardado. ¿Quieres guardarla antes de salir?"
 
-#: ui/exit_menu.gd:114
+#: ui/exit_menu.gd:122
 msgid "Quit game?"
 msgstr "¿Salir del juego?"
 
-#: ui/exit_menu.gd:114
+#: ui/exit_menu.gd:122
 msgid "Back to setup?"
 msgstr "¿Volver al menú principal?"
 
-#: ui/exit_menu.gd:115
+#: ui/exit_menu.gd:123
 msgid "Quit without saving"
 msgstr "Salir sin guardar"
 
-#: ui/exit_menu.gd:115
+#: ui/exit_menu.gd:123
 msgid "Leave without saving"
 msgstr "Salir sin guardar"
 
@@ -782,6 +786,10 @@ msgstr "%s, %d vueltas."
 msgid "Click the map to look there; R follows the cars again"
 msgstr "Haz clic en el mapa para mirar allí; R vuelve a seguir a los coches"
 
+#: ui/move_strip.gd:61 ui/tutorial_screen.gd:163
+msgid "Power +%d"
+msgstr "Potencia +%d"
+
 #: ui/online_connect.gd:31
 msgid "The server passes the game between the players. Ask whoever runs it for its address."
 msgstr "El servidor pasa la partida entre los pilotos. Pídele la dirección a quien lo tenga montado."
@@ -802,11 +810,11 @@ msgstr "Código de sala"
 msgid "Forget server"
 msgstr "Olvidar servidor"
 
-#: ui/online_connect.gd:61 ui/title_screen.gd:27
+#: ui/online_connect.gd:61 ui/title_screen.gd:28
 msgid "Create online game"
 msgstr "Crear partida en línea"
 
-#: ui/online_connect.gd:61 ui/title_screen.gd:28
+#: ui/online_connect.gd:61 ui/title_screen.gd:29
 msgid "Join online game"
 msgstr "Unirse a partida en línea"
 
@@ -946,29 +954,273 @@ msgstr "Estilo musical"
 msgid "Only used in windowed mode"
 msgstr "Solo se usa en modo ventana"
 
-#: ui/title_screen.gd:23
+#: ui/title_screen.gd:24
 msgid "Roll, pick a square, mind the petrol."
 msgstr "Tira, elige casilla y vigila la gasolina."
 
-#: ui/title_screen.gd:24
+#: ui/title_screen.gd:25
 msgid "Create local game"
 msgstr "Crear partida local"
 
-#: ui/title_screen.gd:25
+#: ui/title_screen.gd:26
 msgid "Load game"
 msgstr "Cargar partida"
 
-#: ui/title_screen.gd:31
+#: ui/title_screen.gd:33
 msgid "Quit"
 msgstr "Salir"
 
-#: ui/title_screen.gd:34
+#: ui/title_screen.gd:36
 msgid "v"
 msgstr "v"
 
-#: ui/title_screen.gd:42
+#: ui/title_screen.gd:44
 msgid "No saved game yet: save one from the race menu (Esc)."
 msgstr "Aún no hay partida guardada: guarda una desde el menú de carrera (Esc)."
+
+#: ui/tutorial_screen.gd:9
+msgid "Turns"
+msgstr "Turnos"
+
+#: ui/tutorial_screen.gd:9
+msgid "Petrol"
+msgstr "Gasolina"
+
+#: ui/tutorial_screen.gd:9
+msgid "Petrol examples"
+msgstr "Ejemplos de gasolina"
+
+#: ui/tutorial_screen.gd:9
+msgid "Saving petrol"
+msgstr "Ahorrar gasolina"
+
+#: ui/tutorial_screen.gd:9
+msgid "Traffic"
+msgstr "Tráfico"
+
+#: ui/tutorial_screen.gd:9
+msgid "Sixes and ones"
+msgstr "Seises y unos"
+
+#: ui/tutorial_screen.gd:9
+msgid "Cards"
+msgstr "Cartas"
+
+#: ui/tutorial_screen.gd:9
+msgid "Power"
+msgstr "Potencia"
+
+#: ui/tutorial_screen.gd:9
+msgid "Tyres and pits"
+msgstr "Neumáticos y boxes"
+
+#: ui/tutorial_screen.gd:10
+msgid "Finishing"
+msgstr "La meta"
+
+#: ui/tutorial_screen.gd:54
+msgid "Previous"
+msgstr "Anterior"
+
+#: ui/tutorial_screen.gd:56
+msgid "Next"
+msgstr "Siguiente"
+
+#: ui/tutorial_screen.gd:72
+msgid "Finish first, without running out of petrol."
+msgstr "Llega primero a la meta, sin quedarte sin gasolina."
+
+#: ui/tutorial_screen.gd:73
+msgid "Roll, then click a lit square. You can stop short of your roll."
+msgstr "Tira y pulsa una casilla iluminada. Puedes parar antes de agotar la tirada."
+
+#: ui/tutorial_screen.gd:74
+msgid "A roll of 4. Over each square: what it costs to stop there."
+msgstr "Una tirada de 4. Sobre cada casilla, lo que cuesta parar ahí."
+
+#: ui/tutorial_screen.gd:75
+msgid "The leader moves first in each round."
+msgstr "En cada ronda mueve primero quien va en cabeza."
+
+#: ui/tutorial_screen.gd:76
+msgid "Catch a car and stop on its square, and you roll to see who goes first."
+msgstr "Si alcanzas a un coche y paras en su casilla, tiráis para ver quién va primero."
+
+#: ui/tutorial_screen.gd:81
+msgid "Yellow squares cost 0 cl, red 1 cl and blue 2 cl. Say you roll a 5 and go all the way:"
+msgstr "Las casillas amarillas cuestan 0 cl, las rojas 1 cl y las azules 2 cl. Imagina que sacas un 5 y avanzas hasta el final:"
+
+#: ui/tutorial_screen.gd:87
+msgid "Yellow: free."
+msgstr "Amarilla: gratis."
+
+#: ui/tutorial_screen.gd:88
+msgid "Red: 1 cl."
+msgstr "Roja: 1 cl."
+
+#: ui/tutorial_screen.gd:89
+msgid "Yellow, but you have been on red: you go on paying 1 cl."
+msgstr "Amarilla, pero ya has pisado una roja: sigues pagando 1 cl."
+
+#: ui/tutorial_screen.gd:90
+msgid "Blue: the price goes up to 2 cl."
+msgstr "Azul: el precio sube a 2 cl."
+
+#: ui/tutorial_screen.gd:91
+msgid "Yellow, but you have been on blue: you go on paying 2 cl."
+msgstr "Amarilla, pero ya has pisado una azul: sigues pagando 2 cl."
+
+#: ui/tutorial_screen.gd:102
+msgid "The whole move"
+msgstr "Todo el movimiento"
+
+#: ui/tutorial_screen.gd:106
+msgid "The price can go up during a move, but never down. Your next move starts again from zero."
+msgstr "El precio puede subir durante un movimiento, pero nunca bajar. El siguiente movimiento empieza otra vez de cero."
+
+#: ui/tutorial_screen.gd:110
+msgid "Red last: you pay for it once."
+msgstr "Rojo al final: lo pagas una vez."
+
+#: ui/tutorial_screen.gd:111
+msgid "Red first: you pay for it on every square."
+msgstr "Rojo al principio: lo pagas en todas las casillas."
+
+#: ui/tutorial_screen.gd:112
+msgid "Up at red, up again at blue, never down."
+msgstr "Sube en el rojo, vuelve a subir en el azul y nunca baja."
+
+#: ui/tutorial_screen.gd:113
+msgid "After blue, every square costs 2 cl."
+msgstr "Después del azul, cada casilla cuesta 2 cl."
+
+#: ui/tutorial_screen.gd:117
+msgid "Every move starts again from zero, so choose where you stop."
+msgstr "Cada movimiento empieza otra vez de cero, así que elige bien dónde paras."
+
+#: ui/tutorial_screen.gd:118
+msgid "All the way: four squares at the blue price."
+msgstr "Hasta el final: cuatro casillas a precio de azul."
+
+#: ui/tutorial_screen.gd:119
+msgid "Stop on blue: the yellows after it are free next turn."
+msgstr "Paras en el azul: las amarillas siguientes salen gratis en el próximo turno."
+
+#: ui/tutorial_screen.gd:120
+msgid "Stop just before blue: next turn you pay for it all the way."
+msgstr "Paras justo antes del azul: en el próximo turno lo pagas hasta el final."
+
+#: ui/tutorial_screen.gd:121
+msgid "If you cannot pay for the next square, you are out. There is no refuelling."
+msgstr "Si no puedes pagar la casilla siguiente, quedas fuera. No se puede repostar."
+
+#: ui/tutorial_screen.gd:125
+msgid "Each lane holds one car, and a full square blocks the way."
+msgstr "En cada carril cabe un coche, y una casilla llena corta el paso."
+
+#: ui/tutorial_screen.gd:126
+msgid "Passing a car on red or blue doubles the whole move."
+msgstr "Adelantar a un coche en rojo o azul duplica todo el movimiento."
+
+#: ui/tutorial_screen.gd:127
+msgid "You pass the green car on red: the whole move costs double."
+msgstr "Adelantas al coche verde en rojo: todo el movimiento cuesta el doble."
+
+#: ui/tutorial_screen.gd:128
+msgid "You stop beside it, so you do not pass it: the usual price."
+msgstr "Te paras a su lado, así que no lo adelantas: el precio normal."
+
+#: ui/tutorial_screen.gd:129
+msgid "You pass it on yellow: the usual price."
+msgstr "Lo adelantas en amarillo: el precio normal."
+
+#: ui/tutorial_screen.gd:136
+msgid "Every 6: a check die is rolled. On a 1 you go off the track, and move the 6 next turn instead."
+msgstr "Cada 6: se tira un dado de control. Con un 1 te sales de la pista y mueves el 6 en el turno siguiente."
+
+#: ui/tutorial_screen.gd:141
+msgid "Every third 1: you spin back 0 to 3 squares."
+msgstr "Cada tercer 1: un trompo y retrocedes de 0 a 3 casillas."
+
+#: ui/tutorial_screen.gd:146
+msgid "Every third 6: you win a bonus card."
+msgstr "Cada tercer 6: ganas una carta extra."
+
+#: ui/tutorial_screen.gd:150
+msgid "Click a card before you roll to add it to the die."
+msgstr "Pulsa una carta antes de tirar para sumarla al dado."
+
+#: ui/tutorial_screen.gd:151
+msgid "up to 8 squares"
+msgstr "hasta 8 casillas"
+
+#: ui/tutorial_screen.gd:152
+msgid "The card's squares cost only their own colour. Otherwise this would be 14 cl."
+msgstr "Las casillas de la carta cuestan solo su propio color. Si no, serían 14 cl."
+
+#: ui/tutorial_screen.gd:153 ui/tutorial_screen.gd:162
+msgid "Roll %d"
+msgstr "Tirada %d"
+
+#: ui/tutorial_screen.gd:154
+msgid "Card +%d"
+msgstr "Carta +%d"
+
+#: ui/tutorial_screen.gd:155
+msgid "A card cannot take you over the line at the end of the race."
+msgstr "Con una carta no se puede cruzar la meta al final de la carrera."
+
+#: ui/tutorial_screen.gd:159
+msgid "The faster you qualify, the more power you have. From lap 2, it is added to your first roll of each lap."
+msgstr "Cuanto más rápido te clasificas, más potencia tienes. Desde la vuelta 2, se suma a tu primera tirada de cada vuelta."
+
+#: ui/tutorial_screen.gd:160
+msgid "up to 10 squares"
+msgstr "hasta 10 casillas"
+
+#: ui/tutorial_screen.gd:161
+msgid "Power squares cost the same as the die's, so going all the way is dear."
+msgstr "Las casillas de la potencia cuestan como las del dado, así que llegar hasta el final sale caro."
+
+#: ui/tutorial_screen.gd:164
+msgid "You can stop sooner: three squares less, for less than half the petrol."
+msgstr "Puedes parar antes: tres casillas menos, por menos de la mitad de gasolina."
+
+#: ui/tutorial_screen.gd:169
+msgid "A move of 6 cl or more is a skid."
+msgstr "Un movimiento de 6 cl o más es un derrape."
+
+#: ui/tutorial_screen.gd:170
+msgid "Not a skid."
+msgstr "No es un derrape."
+
+#: ui/tutorial_screen.gd:171
+msgid "One square more: a skid."
+msgstr "Una casilla más: un derrape."
+
+#: ui/tutorial_screen.gd:172
+msgid "After five skids (three on a short circuit) you must stop in the pits. Press Pit stop to go sooner."
+msgstr "Tras cinco derrapes (tres en un circuito corto) tienes que parar en boxes. Pulsa Parada en boxes para ir antes."
+
+#: ui/tutorial_screen.gd:175
+msgid "The pit lane is free. Wait one turn in your box for new tyres."
+msgstr "El carril de boxes es gratis. Espera un turno en tu box para cambiar los neumáticos."
+
+#: ui/tutorial_screen.gd:179
+msgid "When the first car finishes, the cars still to move that round get their turn. The furthest past the line wins."
+msgstr "Cuando acaba el primer coche, los que aún no han movido en esa ronda juegan su turno. Gana el que llegue más lejos pasada la meta."
+
+#: ui/tutorial_screen.gd:184
+msgid "The green car crossed the line first, but you get further in the same round: you win."
+msgstr "El coche verde cruzó primero, pero tú llegas más lejos en la misma ronda: ganas tú."
+
+#: ui/tutorial_screen.gd:185
+msgid "After that round, cars are placed in the order they finish."
+msgstr "Después de esa ronda, los coches se clasifican en el orden en que llegan."
+
+#: ui/tutorial_screen.gd:186
+msgid "Lapped cars finish the next time they cross the line, behind the others."
+msgstr "Los coches doblados terminan la próxima vez que cruzan la meta, por detrás del resto."
 
 #: maps/cliffside.json
 msgid "Cliffside Circuit"

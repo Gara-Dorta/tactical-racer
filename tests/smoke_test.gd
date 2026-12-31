@@ -44,6 +44,41 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+## The tutorial's pages fit their room, and its worked examples cost what the game charges.
+func _test_tutorial(menu: SetupMenu) -> void:
+	menu.title.tutorial_requested.emit()
+	var tutorial := menu.tutorial
+	check(tutorial.is_visible_in_tree() and not menu.title.is_visible_in_tree(), "the tutorial has its own screen")
+	check(tutorial.pages.size() == TutorialScreen.PAGE_NAMES.size() and tutorial.previous_button.disabled,
+		"it opens on the first page")
+	for i in range(1, tutorial.pages.size()):
+		tutorial.next_button.pressed.emit()
+		check(tutorial.page == i and tutorial.pages[i].visible and not tutorial.pages[i - 1].visible,
+			"next shows tutorial page %d" % (i + 1))
+	check(tutorial.next_button.disabled, "and stops at the last page")
+	check(tutorial.examples.size() >= 12, "the tutorial has its worked examples")
+	for strip in tutorial.examples:
+		var codes := ""
+		for color in strip.colors:
+			codes += MoveStrip.COLOR_CODES.find_key(color)
+		var track := Track.ring("Y" + codes + "YYYY")
+		track.laps = 3
+		var game := GameState.new()
+		game.setup(track, [{"name": "A", "color": Color.WHITE}, {"name": "B", "color": Color.WHITE}], 100)
+		game.start()
+		var steps := strip.colors.size()
+		game.players[game.current].progress = 0
+		game.players[1 - game.current].progress = strip.rival if strip.rival > 0 else -1
+		game.phase = GameState.Phase.MOVE
+		game.dice = strip.dice
+		game.card_bonus = steps - strip.dice
+		for k in range(1, steps + 1):
+			check(game.move_cost(game.current, k) == strip.total(k),
+				"the game charges %d cl for %d squares of example %s" % [strip.total(k), k, codes])
+	tutorial.back_requested.emit()
+	check(menu.page == SetupMenu.Page.TITLE, "back returns to the title screen")
+
+
 func _test_setup_menu(race: Race) -> void:
 	var menu := race.setup_menu
 	check(menu.visible and race.session == null, "the game opens on the setup menu")
@@ -57,6 +92,7 @@ func _test_setup_menu(race: Race) -> void:
 	check(menu.settings.language_buttons.size() == SettingsMenu.LANGUAGES.size(), "settings offers every language")
 	check(menu.settings.window_mode.item_count == 3 and menu.settings.resolution.item_count >= 1,
 		"settings offers display modes and resolutions")
+	_test_tutorial(menu)
 	menu.go_to(SetupMenu.Page.CREDITS)
 	check(menu.credits.is_visible_in_tree() and not menu.title.is_visible_in_tree(), "credits has its own screen")
 	check(menu.credits.names.map(func(l: Label) -> String: return l.text) == ["Gara Dorta", "Gustavo Dorta Dorta",
@@ -313,6 +349,9 @@ func _test_exit_menu(race: Race) -> void:
 	check(paused and race.exit_menu.visible, "the exit menu pauses the game")
 	race.exit_menu._open_settings()
 	check(race.exit_menu.settings.is_visible_in_tree() and paused, "the settings open in the pause menu, still paused")
+	race.exit_menu._show(ExitMenu.View.TUTORIAL)
+	check(race.exit_menu.tutorial.is_visible_in_tree() and not race.exit_menu.settings.visible and paused,
+		"so does the tutorial")
 	race.exit_menu.close()
 	await _settle(race)
 	race.exit_menu.open()
@@ -589,10 +628,19 @@ func _test_spanish(race: Race) -> void:
 	await process_frame
 	race.show_setup()
 	var menu := race.setup_menu
-	for page in [SetupMenu.Page.TITLE, SetupMenu.Page.SETTINGS, SetupMenu.Page.CIRCUIT, SetupMenu.Page.DRIVERS, SetupMenu.Page.OPTIONS]:
+	for page in [SetupMenu.Page.TITLE, SetupMenu.Page.TUTORIAL, SetupMenu.Page.SETTINGS, SetupMenu.Page.CIRCUIT, SetupMenu.Page.DRIVERS, SetupMenu.Page.OPTIONS]:
 		menu.go_to(page)
 		await process_frame
 		_check_translated(menu, english, "setup page %d" % page)
+	menu.go_to(SetupMenu.Page.TUTORIAL)
+	for i in menu.tutorial.pages.size():
+		menu.tutorial.show_page(i)
+		await process_frame
+		await process_frame
+		_check_translated(menu.tutorial, english, "tutorial page %d" % (i + 1))
+		var needed := menu.tutorial.pages[i].get_combined_minimum_size()
+		check(needed.x <= TutorialScreen.PAGE_SIZE.x and needed.y <= TutorialScreen.PAGE_SIZE.y,
+			"tutorial page %d fits in Spanish" % (i + 1))
 	check(menu.local.laps.item_count == 5, "the laps dropdown offers five choices")
 	race.start_race(RaceConfig.local_hot_seat(2))
 	await _settle(race)
