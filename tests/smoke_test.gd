@@ -671,6 +671,38 @@ func _check_translated(node: Node, english: Dictionary, where: String) -> void:
 			check(false, "%s shows untranslated \"%s\"" % [where, shown])
 
 
+## Moving a volume slider sets its own bus and is remembered. Puts the player's settings back.
+func _test_volume_sliders(race: Race) -> void:
+	var had_settings := FileAccess.file_exists(UserSettings.PATH)
+	var saved := FileAccess.get_file_as_bytes(UserSettings.PATH) if had_settings else PackedByteArray()
+	var sliders := race.setup_menu.settings.volumes
+	var levels := {&"Master": 0.25, &"Music": 0.5, &"SFX": 0.0}
+	for bus: StringName in levels:
+		# Away from the new level first, so that setting it always counts as a change.
+		(sliders[bus] as HSlider).set_value_no_signal(1.0)
+		(sliders[bus] as HSlider).value = levels[bus]
+	for bus: StringName in levels:
+		var index := AudioServer.get_bus_index(bus)
+		check(is_equal_approx(UserSettings.volume(bus), levels[bus]), "the %s slider is remembered" % bus)
+		check(is_equal_approx(AudioServer.get_bus_volume_linear(index), levels[bus]), "the %s slider sets its bus" % bus)
+		check(AudioServer.is_bus_mute(index) == (levels[bus] == 0.0), "the %s bus is muted only at zero" % bus)
+	race.setup_menu.settings.reset_volumes.pressed.emit()
+	for bus: StringName in levels:
+		var level: float = UserSettings.DEFAULT_VOLUMES[bus]
+		check(is_equal_approx(UserSettings.volume(bus), level) and is_equal_approx((sliders[bus] as HSlider).value, level),
+			"reset puts the %s slider back at its default" % bus)
+		check(is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus)), level),
+			"reset puts the %s bus back at its default" % bus)
+	if had_settings:
+		var file := FileAccess.open(UserSettings.PATH, FileAccess.WRITE)
+		file.store_buffer(saved)
+		file.close()
+	else:
+		DirAccess.remove_absolute(UserSettings.PATH)
+	UserSettings._cfg = null
+	Audio.apply_volumes()
+
+
 ## Every effect the code plays exists, every music style has its tracks, and an Audio node
 ## follows the screens: menu music on the setup screen, the playlist in a race, muffled in the
 ## pause menu. (The race itself has no Audio node: app/boot.gd adds it only for the game.)
@@ -707,6 +739,7 @@ func _test_audio(race: Race) -> void:
 	for name in effects:
 		Audio.play(name)
 	check(audio._voices.any(func(v: AudioStreamPlayer) -> bool: return v.stream != null), "effects play")
+	_test_volume_sliders(race)
 	audio.queue_free()
 	# The audio server lets go of stopped streams on its own thread.
 	await create_timer(0.2, true, false, true).timeout

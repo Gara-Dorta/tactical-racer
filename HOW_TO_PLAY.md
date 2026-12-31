@@ -144,6 +144,6 @@ Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player i
 
 Settings, on the title screen and in the pause menu, has the server address for online games, the language (the first time, it follows the system language), the display mode (windowed, borderless or exclusive
 fullscreen), the window resolution, the music style (synthwave, funk, jazz, rock or chiptune) and
-the overall, music and effects volumes. Each style has a tune for the menus and a playlist that
+the overall, music and effects volumes, with a button to reset the volumes. Each style has a tune for the menus and a playlist that
 plays through races, one song after another; the next race carries on with the next song. The
 music is muffled while the game is paused, except in its Settings.

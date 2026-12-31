@@ -23,6 +23,7 @@ var resolution: OptionButton
 var music_style: OptionButton
 ## A slider per Audio bus (Audio.BUSES).
 var volumes := {}
+var reset_volumes: Button
 var server_address: LineEdit
 var _resolutions: Array[Vector2i] = []
 
@@ -60,12 +61,18 @@ func _ready() -> void:
 	add_child(UiKit.field("Music style", music_style))
 	for i in Audio.BUSES.size():
 		var bus := Audio.BUSES[i]
-		var slider := UiKit.slider(UserSettings.volume(bus), UserSettings.set_volume.bind(bus))
+		var slider := UiKit.slider(UserSettings.volume(bus),
+				func(value: float) -> void: UserSettings.set_volume(bus, value))
 		if bus == &"SFX":
 			# A sample of the new level once the slider is let go.
 			slider.drag_ended.connect(func(_changed: bool) -> void: Audio.play(&"dice_land"))
 		volumes[bus] = slider
 		add_child(UiKit.field(VOLUME_NAMES[i], slider))
+	reset_volumes = UiKit.button("Reset volumes", func() -> void:
+		UserSettings.reset_volumes()
+		_show_volumes(), 150)
+	reset_volumes.size_flags_horizontal = Control.SIZE_SHRINK_END
+	add_child(reset_volumes)
 
 	server_address = LineEdit.new()
 	server_address.placeholder_text = "203.0.113.7:8765"
@@ -112,6 +119,10 @@ func refresh() -> void:
 		resolution.tooltip_text = ""
 	music_style.select(Audio.STYLES.find(UserSettings.music_style()))
 	server_address.text = UserSettings.server_address()
+	_show_volumes()
+
+
+func _show_volumes() -> void:
 	for bus: StringName in volumes:
 		(volumes[bus] as HSlider).set_value_no_signal(UserSettings.volume(bus))
 

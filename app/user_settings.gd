@@ -82,6 +82,16 @@ static func set_volume(bus: StringName, value: float) -> void:
 	Audio.apply_volumes()
 
 
+## Forgets the player's volumes, so every bus is back at DEFAULT_VOLUMES.
+static func reset_volumes() -> void:
+	for bus in Audio.BUSES:
+		var key := "volume_" + String(bus).to_lower()
+		if _load().has_section_key("audio", key):
+			_cfg.erase_section_key("audio", key)
+	_cfg.save(PATH)
+	Audio.apply_volumes()
+
+
 ## The online server's address as the player typed it ("ip:port"), or "" before the first
 ## online game.
 static func server_address() -> String:

@@ -25,7 +25,7 @@ msgstr ""
 msgid "Chiptune"
 msgstr ""
 
-#: app/user_settings.gd:133 ui/title_screen.gd:23
+#: app/user_settings.gd:143 ui/title_screen.gd:23
 msgid "Tactical Racer"
 msgstr ""
 
@@ -373,7 +373,7 @@ msgstr ""
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr ""
 
-#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81 ui/tutorial_screen.gd:52
+#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:88 ui/tutorial_screen.gd:52
 msgid "Back"
 msgstr ""
 
@@ -429,7 +429,7 @@ msgstr ""
 msgid "Tutorial"
 msgstr ""
 
-#: ui/exit_menu.gd:72 ui/settings_menu.gd:33 ui/title_screen.gd:31
+#: ui/exit_menu.gd:72 ui/settings_menu.gd:34 ui/title_screen.gd:31
 msgid "Settings"
 msgstr ""
 
@@ -793,7 +793,7 @@ msgstr ""
 msgid "The server passes the game between the players. Ask whoever runs it for its address."
 msgstr ""
 
-#: ui/online_connect.gd:33 ui/settings_menu.gd:77
+#: ui/online_connect.gd:33 ui/settings_menu.gd:84
 msgid "Server address"
 msgstr ""
 
@@ -933,23 +933,27 @@ msgstr ""
 msgid "Effects"
 msgstr ""
 
-#: ui/settings_menu.gd:41
+#: ui/settings_menu.gd:42
 msgid "Language"
 msgstr ""
 
-#: ui/settings_menu.gd:49
+#: ui/settings_menu.gd:50
 msgid "Display"
 msgstr ""
 
-#: ui/settings_menu.gd:54
+#: ui/settings_menu.gd:55
 msgid "Resolution"
 msgstr ""
 
-#: ui/settings_menu.gd:60
+#: ui/settings_menu.gd:61
 msgid "Music style"
 msgstr ""
 
-#: ui/settings_menu.gd:110
+#: ui/settings_menu.gd:71
+msgid "Reset volumes"
+msgstr ""
+
+#: ui/settings_menu.gd:117
 msgid "Only used in windowed mode"
 msgstr ""
 

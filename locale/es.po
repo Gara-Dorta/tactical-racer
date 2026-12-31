@@ -26,7 +26,7 @@ msgstr "Rock"
 msgid "Chiptune"
 msgstr "Chiptune 8 bits"
 
-#: app/user_settings.gd:133 ui/title_screen.gd:23
+#: app/user_settings.gd:143 ui/title_screen.gd:23
 msgid "Tactical Racer"
 msgstr "Carrera Táctica"
 
@@ -374,7 +374,7 @@ msgstr "© 2026 Gara Dorta. El código está bajo la GNU GPL v3 y los recursos c
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr "Los créditos de la música y los efectos de sonido están junto al código fuente del juego:"
 
-#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:81 ui/tutorial_screen.gd:52
+#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:88 ui/tutorial_screen.gd:52
 msgid "Back"
 msgstr "Atrás"
 
@@ -430,7 +430,7 @@ msgstr "Reiniciar carrera"
 msgid "Tutorial"
 msgstr "Tutorial"
 
-#: ui/exit_menu.gd:72 ui/settings_menu.gd:33 ui/title_screen.gd:31
+#: ui/exit_menu.gd:72 ui/settings_menu.gd:34 ui/title_screen.gd:31
 msgid "Settings"
 msgstr "Ajustes"
 
@@ -794,7 +794,7 @@ msgstr "Potencia +%d"
 msgid "The server passes the game between the players. Ask whoever runs it for its address."
 msgstr "El servidor pasa la partida entre los pilotos. Pídele la dirección a quien lo tenga montado."
 
-#: ui/online_connect.gd:33 ui/settings_menu.gd:77
+#: ui/online_connect.gd:33 ui/settings_menu.gd:84
 msgid "Server address"
 msgstr "Dirección del servidor"
 
@@ -934,23 +934,27 @@ msgstr "Música"
 msgid "Effects"
 msgstr "Efectos"
 
-#: ui/settings_menu.gd:41
+#: ui/settings_menu.gd:42
 msgid "Language"
 msgstr "Idioma"
 
-#: ui/settings_menu.gd:49
+#: ui/settings_menu.gd:50
 msgid "Display"
 msgstr "Pantalla"
 
-#: ui/settings_menu.gd:54
+#: ui/settings_menu.gd:55
 msgid "Resolution"
 msgstr "Resolución"
 
-#: ui/settings_menu.gd:60
+#: ui/settings_menu.gd:61
 msgid "Music style"
 msgstr "Estilo musical"
 
-#: ui/settings_menu.gd:110
+#: ui/settings_menu.gd:71
+msgid "Reset volumes"
+msgstr "Restablecer volúmenes"
+
+#: ui/settings_menu.gd:117
 msgid "Only used in windowed mode"
 msgstr "Solo se usa en modo ventana"
 
