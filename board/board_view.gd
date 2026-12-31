@@ -44,11 +44,14 @@ const Y_ROAD := 0.08
 const Y_PAD := 0.086
 const Y_PAINT := 0.092
 const Y_KERB := 0.11
-## Move markers: width of the coloured line, width of the dark outline on each side of it, and
-## length of each bracket arm.
+## Move markers: distance from the space's ends, width of the coloured line, width of the dark
+## outline on each side of it, and length of each bracket arm.
+const MARK_INSET := 0.1
 const MARK_BAR := 0.1
 const MARK_EDGE := 0.045
 const MARK_CORNER := 0.5
+## Asphalt between a space's painted pad and the lines across the road at its ends.
+const PAD_INSET := 0.16
 const SQUARE_COLORS := {
 	Track.SquareColor.YELLOW: Palette.SQUARE_YELLOW,
 	Track.SquareColor.RED: Palette.SQUARE_RED,
@@ -264,33 +267,40 @@ func set_preview(steps: int) -> void:
 		(m["label"] as Label3D).modulate = Palette.SUN if m["steps"] == steps else Palette.WHITE
 
 
-## Bars of four corner brackets on a space, each [along from, along to, offset from, offset to]
-## (along in map units, offsets in world units), following the space's curve: a box `half` world
-## units each side of `centre`, just inside the space so neighbours' markers do not touch.
+## Bars of four corner brackets on a space, each [a, da, b, db, offset from, offset to]: from `da`
+## world units past `a` (map units along) to `db` past `b` (see _even_strip), following the space's
+## curve: a box `half` world units each side of `centre`, just inside the space so neighbours'
+## markers do not touch.
 func _bracket_bars(span: Dictionary, centre: float, half: float) -> Array:
-	var a0: float = span["from"] + 0.1 / TILE
-	var a1: float = span["to"] - 0.1 / TILE
+	var piece: Dictionary = span["piece"]
+	var from: float = span["from"]
+	var to: float = span["to"]
 	var l := centre - half
 	var r := centre + half
-	var bar := MARK_BAR / TILE
-	var arm := minf(MARK_CORNER, (a1 - a0) * TILE * 0.4) / TILE
 	var corner := minf(MARK_CORNER, half)
 	var bars := []
-	for ends in [[a0, a0 + bar, a0, a0 + arm], [a1 - bar, a1, a1 - arm, a1]]:
-		for side in [[l, l + corner, l, l + MARK_BAR], [r - corner, r, r - MARK_BAR, r]]:
-			bars.append([ends[0], ends[1], side[0], side[1]])  # across the road
-			bars.append([ends[2], ends[3], side[2], side[3]])  # along it
+	for side in [[l, l + corner, l, l + MARK_BAR], [r - corner, r, r - MARK_BAR, r]]:
+		# Across the road.
+		bars.append([from, MARK_INSET, from, MARK_INSET + MARK_BAR, side[0], side[1]])
+		bars.append([to, -MARK_INSET - MARK_BAR, to, -MARK_INSET, side[0], side[1]])
+		# Along it, equally long on both sides of a curve unless its inside is too short for that.
+		var middle: float = (side[2] + side[3]) * 0.5
+		var a0 := _along_past(piece, from, MARK_INSET, middle)
+		var a1 := _along_past(piece, to, -MARK_INSET, middle)
+		var arm := minf(MARK_CORNER / (TILE * _stretch(piece, middle)), (a1 - a0) * 0.4)
+		bars.append([from, MARK_INSET, a0 + arm, 0.0, side[2], side[3]])
+		bars.append([a1 - arm, 0.0, to, -MARK_INSET, side[2], side[3]])
 	return bars
 
 
 ## Bars of a closed frame around a space (see _bracket_bars).
 func _frame_bars(span: Dictionary, centre: float, half: float) -> Array:
-	var a0: float = span["from"] + 0.1 / TILE
-	var a1: float = span["to"] - 0.1 / TILE
+	var from: float = span["from"]
+	var to: float = span["to"]
 	var l := centre - half
 	var r := centre + half
-	var bar := MARK_BAR / TILE
-	return [[a0, a0 + bar, l, r], [a1 - bar, a1, l, r], [a0, a1, l, l + MARK_BAR], [a0, a1, r - MARK_BAR, r]]
+	return [[from, MARK_INSET, from, MARK_INSET + MARK_BAR, l, r], [to, -MARK_INSET - MARK_BAR, to, -MARK_INSET, l, r],
+		[from, MARK_INSET, to, -MARK_INSET, l, l + MARK_BAR], [from, MARK_INSET, to, -MARK_INSET, r - MARK_BAR, r]]
 
 
 ## Builds `bars` in `material` over slightly wider dark bars, so the line reads on any colour.
@@ -301,8 +311,8 @@ func _marker_part(span: Dictionary, bars: Array, material: StandardMaterial3D, c
 	var surfaces := {}
 	var e := MARK_EDGE
 	for b in bars:
-		_strip(surfaces, _mat_outline, span["piece"], b[0] - e / TILE, b[1] + e / TILE, b[2] - e, b[3] + e, Y_PAINT + 0.03)
-		_strip(surfaces, material, span["piece"], b[0], b[1], b[2], b[3], Y_PAINT + 0.045)
+		_even_strip(surfaces, _mat_outline, span["piece"], b[0], b[2], b[1] - e, b[3] + e, b[4] - e, b[5] + e, Y_PAINT + 0.03)
+		_even_strip(surfaces, material, span["piece"], b[0], b[2], b[1], b[3], b[4], b[5], Y_PAINT + 0.045)
 	_commit(surfaces, holder, -centre)
 	return holder
 
@@ -576,19 +586,18 @@ func _build_track() -> void:
 		var piece: Dictionary = span["piece"]
 		var from: float = span["from"]
 		var to: float = span["to"]
-		var inset := 0.16 / TILE
 		var lanes := track.lanes[i]
 		if i == 0 or i == track.size() - 1:
 			# Beside the start line: cut off parallel to it, the lane lines too.
-			_pad_beside_start(surfaces, pads[track.colors[i]], piece, from + inset, to - inset, half - 0.3)
+			_pad_beside_start(surfaces, pads[track.colors[i]], piece, from, to, half - 0.3)
 			if i == 0:
 				from += START_CELL / TILE
 			else:
 				to -= START_CELL / TILE
 		else:
-			_strip(surfaces, pads[track.colors[i]], piece, from + inset, to - inset, -half + 0.3, half - 0.3, Y_PAD)
+			_even_strip(surfaces, pads[track.colors[i]], piece, from, to, PAD_INSET, -PAD_INSET, -half + 0.3, half - 0.3, Y_PAD)
 		if i > 0:
-			_strip(surfaces, paint, piece, from, from + LINE / TILE, -half + 0.1, half - 0.1, Y_PAINT)
+			_even_strip(surfaces, paint, piece, from, from, 0.0, LINE, -half + 0.1, half - 0.1, Y_PAINT)
 		for k in range(1, lanes):
 			_dashed_strip(surfaces, paint, piece, from + 0.2 / TILE, to - 0.2 / TILE, _lane_offset(k, lanes))
 		_add_pick_body(root, i, span)
@@ -607,7 +616,7 @@ func _build_track() -> void:
 	_commit(surfaces, root)
 
 
-## The painted pad of a space next to the start line, from `a` to `b` along `piece` and `half`
+## The painted pad of a space next to the start line, the space from `a` to `b` along `piece`, `half`
 ## world units each side of the centre, less a straight gap around the line.
 func _pad_beside_start(surfaces: Dictionary, material: Material, piece: Dictionary, a: float, b: float,
 		half: float) -> void:
@@ -616,7 +625,9 @@ func _pad_beside_start(surfaces: Dictionary, material: Material, piece: Dictiona
 	var steps := maxi(1, _steps(piece, a, b))
 	for k in steps + 1:
 		for side in [[left, -half], [right, half]]:
-			var p := _road_point(piece, lerpf(a, b, float(k) / steps), side[1], 0.0)
+			var from := _along_past(piece, a, PAD_INSET, side[1])
+			var to := _along_past(piece, b, -PAD_INSET, side[1])
+			var p := _road_point(piece, lerpf(from, to, float(k) / steps), side[1], 0.0)
 			side[0].append(Vector2(p.x, p.z))
 	right.reverse()
 	left.append_array(right)
@@ -678,10 +689,10 @@ func _build_pit(root: Node3D, surfaces: Dictionary, mats: Dictionary) -> void:
 			for edge in [centre - half, centre + half]:
 				_wall(surfaces, mats["side"], piece, a, b, edge, Y_SHOULDER, Y_ROAD)
 		if k > 0:
-			_strip(surfaces, mats["paint"], piece, a, a + LINE / TILE, centre - half + 0.08, centre + half - 0.08, Y_PAINT)
+			_even_strip(surfaces, mats["paint"], piece, a, a, 0.0, LINE, centre - half + 0.08, centre + half - 0.08, Y_PAINT)
 		if k > 0 and k < codes.length() - 1:  # the first and last are painted with their slip roads
-			var inset := 0.16 / TILE
-			_strip(surfaces, mats["free"], piece, a + inset, b - inset, centre - half + 0.14, centre + half - 0.14, Y_PAD)
+			_even_strip(surfaces, mats["free"], piece, a, b, PAD_INSET, -PAD_INSET, centre - half + 0.14,
+				centre + half - 0.14, Y_PAD)
 			_add_pick_body(root, index, span, centre, PIT_WIDTH).set_meta("pit", true)
 		var mid := (a + b) * 0.5
 		if codes[k] == "P":
@@ -834,6 +845,35 @@ func _strip(surfaces: Dictionary, material: Material, piece: Dictionary, a: floa
 		o1: float, y: float) -> void:
 	_band(surfaces, material, piece, a, b, func(t: float, side: int) -> Vector3:
 		return _road_point(piece, t, o1 if side else o0, y))
+
+
+## Like _strip, with its ends moved `da` and `db` world units along the road from `a` and `b`, by
+## as much on the inside of a curve as on the outside: each end stays parallel to the line across
+## the road there, where _strip's would fan out from it.
+func _even_strip(surfaces: Dictionary, material: Material, piece: Dictionary, a: float, b: float, da: float,
+		db: float, o0: float, o1: float, y: float) -> void:
+	var from := [_along_past(piece, a, da, o0), _along_past(piece, a, da, o1)]
+	var to := [_along_past(piece, b, db, o0), _along_past(piece, b, db, o1)]
+	_band(surfaces, material, piece, 0.0, 1.0, func(u: float, side: int) -> Vector3:
+		return _road_point(piece, lerpf(from[side], to[side], u), o1 if side else o0, y),
+		0.0, _steps(piece, a, b))
+
+
+## How far along `piece` (map units) the point `offset` world units right of its centre is that lies
+## `distance` world units past the line across the road at `along`.
+func _along_past(piece: Dictionary, along: float, distance: float, offset: float) -> float:
+	if piece["kind"] == "straight":
+		return along + distance / TILE
+	var radius: float = piece["radius"]
+	return along + radius * asin(distance / (radius * TILE * _stretch(piece, offset)))
+
+
+## How long the road is `offset` world units right of its centre, as a fraction of its length along
+## the centre: under 1 on the inside of a curve, over 1 on the outside.
+func _stretch(piece: Dictionary, offset: float) -> float:
+	if piece["kind"] == "straight":
+		return 1.0
+	return 1.0 - signf(piece["angle"]) * offset / (piece["radius"] * TILE)
 
 
 ## A vertical band along `piece` at `offset`, from height `y0` up to `y1` (a road or kerb side).
