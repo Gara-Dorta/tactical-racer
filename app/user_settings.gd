@@ -92,6 +92,21 @@ static func reset_volumes() -> void:
 	Audio.apply_volumes()
 
 
+## Whether the race's HUD shows its "?" buttons (Hud.HELP_MARKS).
+static func help_buttons() -> bool:
+	return _load().get_value("general", "help_buttons", true)
+
+
+static func set_help_buttons(on: bool) -> void:
+	_save("general", "help_buttons", on)
+	apply_help_buttons()
+
+
+## Shows or hides them. Call once the race is there.
+static func apply_help_buttons() -> void:
+	(Engine.get_main_loop() as SceneTree).call_group(Hud.HELP_MARKS, &"set_visible", help_buttons())
+
+
 ## Whether the game has already asked this player if they want the tutorial.
 static func tutorial_offered() -> bool:
 	return _load().get_value("general", "tutorial_offered", false)

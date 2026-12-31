@@ -22,6 +22,8 @@ signal grid_closed
 
 ## Space between the message and the panels on either side.
 const MESSAGE_MARGIN := 14.0
+## The group of the "?" buttons beside the gauges, which the settings can hide.
+const HELP_MARKS := &"help_marks"
 
 ## How long the starting grid card stays up unless Start is pressed first.
 ## Whether the finish screen offers Race again (not to a joined online player).
@@ -361,6 +363,7 @@ func _help_mark(topic: String, tooltip: String) -> PanelContainer:
 	box.set_border_width_all(2)
 	box.set_corner_radius_all(12)
 	var mark := PanelContainer.new()
+	mark.add_to_group(HELP_MARKS)
 	mark.add_theme_stylebox_override("panel", box)
 	mark.custom_minimum_size = Vector2(24, 24)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER

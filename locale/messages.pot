@@ -25,7 +25,7 @@ msgstr ""
 msgid "Chiptune"
 msgstr ""
 
-#: app/user_settings.gd:161 ui/title_screen.gd:23
+#: app/user_settings.gd:176 ui/title_screen.gd:23
 msgid "Tactical Racer"
 msgstr ""
 
@@ -309,11 +309,11 @@ msgstr ""
 msgid "%s is blocked by a full space and loses the turn"
 msgstr ""
 
-#: race/race_presenter.gd:381 ui/hud.gd:146
+#: race/race_presenter.gd:381 ui/hud.gd:148
 msgid "out of petrol"
 msgstr ""
 
-#: race/race_presenter.gd:383 ui/hud.gd:154
+#: race/race_presenter.gd:383 ui/hud.gd:156
 msgid "lapped"
 msgstr ""
 
@@ -373,7 +373,7 @@ msgstr ""
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr ""
 
-#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:54 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:88
+#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:54 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:87
 msgid "Back"
 msgstr ""
 
@@ -429,11 +429,11 @@ msgstr ""
 msgid "Tutorial"
 msgstr ""
 
-#: ui/exit_menu.gd:74 ui/settings_menu.gd:34 ui/title_screen.gd:30
+#: ui/exit_menu.gd:74 ui/settings_menu.gd:35 ui/title_screen.gd:30
 msgid "Settings"
 msgstr ""
 
-#: ui/exit_menu.gd:75 ui/exit_menu.gd:173 ui/hud.gd:567
+#: ui/exit_menu.gd:75 ui/exit_menu.gd:173 ui/hud.gd:570
 msgid "Back to setup"
 msgstr ""
 
@@ -477,199 +477,199 @@ msgstr ""
 msgid "Ones"
 msgstr ""
 
-#: ui/hud.gd:116
+#: ui/hud.gd:118
 msgid "%d."
 msgstr ""
 
-#: ui/hud.gd:133
+#: ui/hud.gd:135
 msgid "%s's turn · Lap %d/%d"
 msgstr ""
 
-#: ui/hud.gd:134
+#: ui/hud.gd:136
 msgid "Fuel · %d cl"
 msgstr ""
 
-#: ui/hud.gd:136
+#: ui/hud.gd:138
 msgid "Skids · %d/%d"
 msgstr ""
 
-#: ui/hud.gd:137
+#: ui/hud.gd:139
 msgid "Skids · %d"
 msgstr ""
 
-#: ui/hud.gd:142
+#: ui/hud.gd:144
 msgid "lap %d · %d cl"
 msgstr ""
 
-#: ui/hud.gd:144
+#: ui/hud.gd:146
 msgid "finished · place %d"
 msgstr ""
 
-#: ui/hud.gd:148
+#: ui/hud.gd:150
 msgid "off track"
 msgstr ""
 
-#: ui/hud.gd:150
+#: ui/hud.gd:152
 msgid "in the pits"
 msgstr ""
 
-#: ui/hud.gd:152
+#: ui/hud.gd:154
 msgid "tyres worn"
 msgstr ""
 
-#: ui/hud.gd:156
+#: ui/hud.gd:158
 msgid "skids: %d/%d"
 msgstr ""
 
-#: ui/hud.gd:157
+#: ui/hud.gd:159
 msgid "skids: %d"
 msgstr ""
 
-#: ui/hud.gd:159
+#: ui/hud.gd:161
 msgid "cards: %d"
 msgstr ""
 
-#: ui/hud.gd:160 ui/local_game_setup.gd:289
+#: ui/hud.gd:162 ui/local_game_setup.gd:289
 msgid "(bot)"
 msgstr ""
 
-#: ui/hud.gd:184
+#: ui/hud.gd:186
 msgid "%s is thinking…"
 msgstr ""
 
-#: ui/hud.gd:188
+#: ui/hud.gd:190
 msgid "Card +%d ready: roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:190
+#: ui/hud.gd:192
 msgid "Roll-off: roll  (Space). The highest goes first, and you move this roll"
 msgstr ""
 
-#: ui/hud.gd:192
+#: ui/hud.gd:194
 msgid "In the pit lane: roll to drive on  (Space)"
 msgstr ""
 
-#: ui/hud.gd:194
+#: ui/hud.gd:196
 msgid "Worn tyres: you will turn into the pits at the next entry. Roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:196
+#: ui/hud.gd:198
 msgid "First turn of the lap: your power (+%d) adds to the roll. Roll  (Space)"
 msgstr ""
 
-#: ui/hud.gd:198
+#: ui/hud.gd:200
 msgid "Roll the dice  (Space). A card cannot take you over the finish line"
 msgstr ""
 
-#: ui/hud.gd:200
+#: ui/hud.gd:202
 msgid "Roll the dice  (Space), or click a card to add it first"
 msgstr ""
 
-#: ui/hud.gd:201
+#: ui/hud.gd:203
 msgid "Roll the dice  (Space)"
 msgstr ""
 
-#: ui/hud.gd:205
+#: ui/hud.gd:207
 msgid "%s rolled %d and is picking a square…"
 msgstr ""
 
-#: ui/hud.gd:207
+#: ui/hud.gd:209
 msgid "Rolled %d: click a lit square, or press 1-%d"
 msgstr ""
 
-#: ui/hud.gd:209
+#: ui/hud.gd:211
 msgid "%d + power %d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:212
+#: ui/hud.gd:214
 msgid "%d + power %d = %d: click a lit square"
 msgstr ""
 
-#: ui/hud.gd:214
+#: ui/hud.gd:216
 msgid "%d + card %d = %d: click a lit square. The card's squares cost only their own colour"
 msgstr ""
 
-#: ui/hud.gd:217
+#: ui/hud.gd:219
 msgid "(a card cannot take you over the finish line)"
 msgstr ""
 
-#: ui/hud.gd:220
+#: ui/hud.gd:222
 msgid "(petrol for %d at most)"
 msgstr ""
 
-#: ui/hud.gd:280
+#: ui/hud.gd:282
 msgid "Check"
 msgstr ""
 
-#: ui/hud.gd:287
+#: ui/hud.gd:289
 msgid "Off track!"
 msgstr ""
 
-#: ui/hud.gd:287
+#: ui/hud.gd:289
 msgid "Safe"
 msgstr ""
 
-#: ui/hud.gd:333
+#: ui/hud.gd:335
 msgid "Menu (Esc)"
 msgstr ""
 
-#: ui/hud.gd:382
+#: ui/hud.gd:385
 msgid "Click to see how petrol works"
 msgstr ""
 
-#: ui/hud.gd:391
+#: ui/hud.gd:394
 msgid "A move costing 6 cl or more is a skid; five skids owe a pit stop for new tyres"
 msgstr ""
 
-#: ui/hud.gd:408
+#: ui/hud.gd:411
 msgid "Click the die (or press Space) to roll"
 msgstr ""
 
-#: ui/hud.gd:418
+#: ui/hud.gd:421
 msgid "After every six a check die is rolled: on a 1 the car goes off track"
 msgstr ""
 
-#: ui/hud.gd:425
+#: ui/hud.gd:428
 msgid "Pit stop"
 msgstr ""
 
-#: ui/hud.gd:426
+#: ui/hud.gd:429
 msgid "Turn into the pits at the next pit entry for new tyres (no skids)"
 msgstr ""
 
-#: ui/hud.gd:429
+#: ui/hud.gd:432
 msgid "Roll 1d6"
 msgstr ""
 
-#: ui/hud.gd:510
+#: ui/hud.gd:513
 msgid "Reset the view (R)"
 msgstr ""
 
-#: ui/hud.gd:513
+#: ui/hud.gd:516
 msgid "Drag: orbit · Wheel: zoom · Right-drag / WASD: pan · R: follow / whole circuit"
 msgstr ""
 
-#: ui/hud.gd:565
+#: ui/hud.gd:568
 msgid "Race again"
 msgstr ""
 
-#: ui/hud.gd:579
+#: ui/hud.gd:582
 msgid "%d. %s"
 msgstr ""
 
-#: ui/hud.gd:581
+#: ui/hud.gd:584
 msgid "power %d"
 msgstr ""
 
-#: ui/hud.gd:627
+#: ui/hud.gd:630
 msgid "Starting grid"
 msgstr ""
 
-#: ui/hud.gd:628
+#: ui/hud.gd:631
 msgid "The fastest in qualifying starts at the front and gets the most power. Power adds to the first roll of each lap, from lap 2."
 msgstr ""
 
-#: ui/hud.gd:634
+#: ui/hud.gd:637
 msgid "Start!"
 msgstr ""
 
@@ -813,7 +813,7 @@ msgstr ""
 msgid "The server passes the game between the players. Ask whoever runs it for its address."
 msgstr ""
 
-#: ui/online_connect.gd:37 ui/settings_menu.gd:84
+#: ui/online_connect.gd:37
 msgid "Server address"
 msgstr ""
 
@@ -945,27 +945,43 @@ msgstr ""
 msgid "Effects"
 msgstr ""
 
-#: ui/settings_menu.gd:42
+#: ui/settings_menu.gd:43
 msgid "Language"
 msgstr ""
 
-#: ui/settings_menu.gd:50
+#: ui/settings_menu.gd:51
 msgid "Display"
 msgstr ""
 
-#: ui/settings_menu.gd:55
+#: ui/settings_menu.gd:56
 msgid "Resolution"
 msgstr ""
 
+#: ui/settings_menu.gd:59
+msgid "Shown"
+msgstr ""
+
+#: ui/settings_menu.gd:59
+msgid "Hidden"
+msgstr ""
+
 #: ui/settings_menu.gd:61
+msgid "The ? buttons in races, which open the tutorial"
+msgstr ""
+
+#: ui/settings_menu.gd:63
+msgid "Help buttons"
+msgstr ""
+
+#: ui/settings_menu.gd:69
 msgid "Music style"
 msgstr ""
 
-#: ui/settings_menu.gd:71
+#: ui/settings_menu.gd:79
 msgid "Reset volumes"
 msgstr ""
 
-#: ui/settings_menu.gd:117
+#: ui/settings_menu.gd:116
 msgid "Only used in windowed mode"
 msgstr ""
 

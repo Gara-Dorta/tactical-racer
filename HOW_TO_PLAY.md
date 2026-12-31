@@ -21,7 +21,7 @@ game, Restart race, Tutorial, Settings, Back to setup and Quit game.
 Online games go through a small server that passes the game between the players (see
 [DEVELOPMENT.md](DEVELOPMENT.md#online-play) to run one). Everyone needs the same version of
 the game and the server's address, `IP:port`, which the game asks for the first time and then
-remembers (it can be changed in Settings). The connection is encrypted. If the game says the
+remembers (you can change it on the Online game page). The connection is encrypted. If the game says the
 server is not the one it connected to before, it refuses it: if you know its owner set it up
 again, choose Forget server and connect again.
 
@@ -146,8 +146,8 @@ Esc or Ctrl+Shift+T again closes it, Up/Down recall earlier commands. A player i
 
 ## Settings
 
-Settings, on the title screen and in the pause menu, has the server address for online games, the language (the first time, it follows the system language), the display mode (windowed, borderless or exclusive
-fullscreen), the window resolution, the music style (synthwave, funk, jazz, rock or chiptune) and
+Settings, on the title screen and in the pause menu, has the language (the first time, it follows the system language), the display mode (windowed, borderless or exclusive
+fullscreen), the window resolution, whether races show the ? help buttons, the music style (synthwave, funk, jazz, rock or chiptune) and
 the overall, music and effects volumes, with a button to reset the volumes. Each style has a tune for the menus and a playlist that
 plays through races, one song after another; the next race carries on with the next song. The
 music is muffled while the game is paused, except in its Settings.

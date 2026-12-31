@@ -1,7 +1,7 @@
 class_name SettingsMenu
 extends VBoxContainer
-## The settings screen's content: language, display mode, resolution, music style, volumes and
-## the online games' server address.
+## The settings screen's content: language, display mode, resolution, the race's help
+## buttons, music style and volumes.
 ## Changes apply at once and are saved by UserSettings. The resolution can only be picked in windowed mode; in
 ## the fullscreen modes it shows the size the window has there.
 
@@ -20,11 +20,12 @@ const VOLUME_NAMES := ["Volume", "Music", "Effects"]
 var language_buttons: Array[Button] = []
 var window_mode: OptionButton
 var resolution: OptionButton
+## Show and hide the "?" buttons in races, in that order.
+var help_buttons: Array[Button] = []
 var music_style: OptionButton
 ## A slider per Audio bus (Audio.BUSES).
 var volumes := {}
 var reset_volumes: Button
-var server_address: LineEdit
 var _resolutions: Array[Vector2i] = []
 
 
@@ -54,6 +55,13 @@ func _ready() -> void:
 	resolution.item_selected.connect(func(i: int) -> void: UserSettings.set_resolution(_resolutions[i]))
 	add_child(UiKit.field("Resolution", resolution))
 
+	var help := UiKit.hbox(8)
+	help_buttons = [UiKit.toggle("Shown", _set_help.bind(true)), UiKit.toggle("Hidden", _set_help.bind(false))]
+	for b in help_buttons:
+		b.tooltip_text = "The ? buttons in races, which open the tutorial"
+		help.add_child(b)
+	add_child(UiKit.field("Help buttons", help))
+
 	music_style = UiKit.option()
 	for style_name: String in Audio.STYLE_NAMES:
 		music_style.add_item(style_name)
@@ -73,15 +81,6 @@ func _ready() -> void:
 		_show_volumes(), 150)
 	reset_volumes.size_flags_horizontal = Control.SIZE_SHRINK_END
 	add_child(reset_volumes)
-
-	server_address = LineEdit.new()
-	server_address.placeholder_text = "203.0.113.7:8765"
-	server_address.max_length = 40
-	server_address.custom_minimum_size = Vector2(260, 44)
-	server_address.text_changed.connect(func(text: String) -> void:
-		if text.strip_edges().is_empty() or not ServerLink.url_of(text).is_empty():
-			UserSettings.set_server_address(text))
-	add_child(UiKit.field("Server address", server_address))
 
 	var actions := UiKit.hbox(12)
 	actions.alignment = BoxContainer.ALIGNMENT_END
@@ -117,14 +116,19 @@ func refresh() -> void:
 	resolution.tooltip_text = "Only used in windowed mode"
 	if not resolution.disabled:
 		resolution.tooltip_text = ""
+	UiKit.select_only(help_buttons, 0 if UserSettings.help_buttons() else 1)
 	music_style.select(Audio.STYLES.find(UserSettings.music_style()))
-	server_address.text = UserSettings.server_address()
 	_show_volumes()
 
 
 func _show_volumes() -> void:
 	for bus: StringName in volumes:
 		(volumes[bus] as HSlider).set_value_no_signal(UserSettings.volume(bus))
+
+
+func _set_help(on: bool) -> void:
+	UserSettings.set_help_buttons(on)
+	refresh()
 
 
 func _set_language(locale: String) -> void:

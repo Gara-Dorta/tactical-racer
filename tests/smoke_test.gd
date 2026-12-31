@@ -788,10 +788,16 @@ func _check_translated(node: Node, english: Dictionary, where: String) -> void:
 			check(false, "%s shows untranslated \"%s\"" % [where, shown])
 
 
-## Moving a volume slider sets its own bus and is remembered. Puts the player's settings back.
-func _test_volume_sliders(race: Race) -> void:
+## The help buttons can be hidden, and moving a volume slider sets its own bus and is remembered. Puts the player's settings back.
+func _test_settings(race: Race) -> void:
 	var had_settings := FileAccess.file_exists(UserSettings.PATH)
 	var saved := FileAccess.get_file_as_bytes(UserSettings.PATH) if had_settings else PackedByteArray()
+	var marks := race.hud.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.is_in_group(Hud.HELP_MARKS))
+	check(marks.size() == 3, "three gauges have a help button")
+	for shown: bool in [false, true]:
+		race.setup_menu.settings.help_buttons[0 if shown else 1].pressed.emit()
+		check(UserSettings.help_buttons() == shown and marks.all(func(m: Control) -> bool: return m.visible == shown),
+			"the help buttons can be %s in the settings" % ("shown" if shown else "hidden"))
 	var sliders := race.setup_menu.settings.volumes
 	var levels := {&"Master": 0.25, &"Music": 0.5, &"SFX": 0.0}
 	for bus: StringName in levels:
@@ -856,7 +862,7 @@ func _test_audio(race: Race) -> void:
 	for name in effects:
 		Audio.play(name)
 	check(audio._voices.any(func(v: AudioStreamPlayer) -> bool: return v.stream != null), "effects play")
-	_test_volume_sliders(race)
+	_test_settings(race)
 	audio.queue_free()
 	# The audio server lets go of stopped streams on its own thread.
 	await create_timer(0.2, true, false, true).timeout
