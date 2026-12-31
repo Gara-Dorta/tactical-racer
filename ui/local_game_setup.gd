@@ -24,7 +24,7 @@ const STEP_NAMES := {Step.CIRCUIT: "Circuit", Step.DRIVERS: "Drivers", Step.OPTI
 const FUEL_NAMES := ["Easy", "Default", "Hard"]
 
 var step: Step = Step.CIRCUIT
-var maps: Array[Track] = MapCatalog.all()
+var maps: Array[Track] = MapCatalog.listed()
 var map_index := 0
 var drivers: DriversStep
 var laps: OptionButton
@@ -96,10 +96,14 @@ func _notification(what: int) -> void:
 		_retranslate()
 
 
-## Fills the steps from `config` (usually the last race's setup).
+## Fills the steps from `config` (usually the last race's setup). A circuit that is not listed,
+## e.g. from a race saved on one since hidden, gives way to the default one and its laps.
 func load_config(config: RaceConfig) -> void:
-	map_index = maxi(0, MapCatalog.index_of(config.map_path))
-	_set_laps(config.laps if config.laps > 0 else maps[map_index].laps)
+	map_index = MapCatalog.index_of(config.map_path)
+	var listed := map_index >= 0
+	if not listed:
+		map_index = maxi(0, MapCatalog.index_of(RaceConfig.DEFAULT_MAP))
+	_set_laps(config.laps if listed and config.laps > 0 else maps[map_index].laps)
 	fuel.select(clampi(config.fuel_level, 0, FUEL_NAMES.size() - 1))
 	drivers.load_seats(config)
 	_refresh_map()

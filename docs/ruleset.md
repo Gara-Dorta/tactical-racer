@@ -278,6 +278,7 @@ The video game follows this reference with these changes:
 - **Circuits.** The game ships two full-length circuits (Volcano Bay, the default: 80 spaces, 3
   laps, based on circuit F; Glacier Gap: 69 spaces, 4 laps, based on circuit D) and two short
   ones (Cliffside Circuit: 41 spaces; Mirage Mesa: 50; 3 laps each), all four with a pit lane.
+  Glacier Gap and Cliffside Circuit are hidden for now: the menus do not offer them.
   Volcano Bay and Mirage Mesa follow the layouts of two of the hand-drawn boards. Glacier Gap has
   three red spaces fewer than circuit D (yellow instead), so that 230 cl still lasts with the
   longer first lap.

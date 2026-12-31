@@ -263,10 +263,12 @@ to use instead: the `.pck` attached to a GitHub release and the repo at its tag.
   "side": "left"}` puts a pit lane beside road spaces from.. (E entry, P box, X exit; where
   it joins the road in a bend, `"entry"` and `"exit"` can shape that end as a smooth curve: see
   `game/track.gd`), and
-  `"short": true` marks a short circuit. Plus props
+  `"short": true` marks a short circuit. `"hidden": true` keeps a circuit out of the menus, though
+  races saved on it still load. Plus props
   and where the card piles go,
   the format a map builder will write. Volcano Bay (volcanic beach, the default: 80 squares, 3
   laps, the layout and colours of the hand-drawn board of the ruleset's circuit F) and Glacier Gap
   (alpine: 69 squares, 4 laps, as circuit D with three reds made yellow) are full-length circuits;
   Cliffside Circuit (island: 41 squares) and Mirage Mesa (desert: 50 squares, the layout of another
   hand-drawn board), 3 laps each, are short ones. All four have a pit lane.
+  Glacier Gap and Cliffside Circuit are hidden for now.

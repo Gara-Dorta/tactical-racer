@@ -86,7 +86,7 @@ A car that would still have to cross the line twice when the first one finishes 
 on, but finishes the next time it crosses the line, behind every car that was not lapped. The race
 runs until every car has finished or run out of petrol.
 
-Cliffside Circuit and Mirage Mesa are short circuits, marked "(short)" when you pick one. A race
+Mirage Mesa is a short circuit, marked "(short)" when you pick it. A race
 there is scaled down to match: 135 cl of petrol by default (150 easy, 115 hard), starting power
 from 15 down, and three skids instead of five send a car to the pits. The house rules against the tabletop ruleset are in
 [`docs/ruleset.md` §16](docs/ruleset.md#16-video-game-house-rules).

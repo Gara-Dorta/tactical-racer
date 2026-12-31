@@ -1,6 +1,7 @@
 {
  "name": "Cliffside Circuit",
  "theme": "island",
+ "hidden": true,
  "short": true,
   "laps": 3,
  "start": {"x": 0, "z": 0, "heading": 0},

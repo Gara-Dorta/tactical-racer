@@ -213,6 +213,14 @@ func _test_setup_menu(race: Race) -> void:
 	var local := menu.local
 	check(local.is_visible_in_tree() and not menu.title.is_visible_in_tree(), "a local game is set up in the side panel")
 	check(menu.covered_width() > 0.0, "the side panel reports the space it covers")
+	var on_hidden := RaceConfig.local_hot_seat(2)
+	on_hidden.map_path = "res://maps/cliffside.json"
+	on_hidden.laps = 9
+	local.load_config(on_hidden)
+	check(local.build_config().map_path == RaceConfig.DEFAULT_MAP
+		and local.laps.get_selected_id() == local.maps[local.map_index].laps,
+		"a setup on a hidden circuit moves to the default one and its laps")
+	local.load_config(RaceConfig.local_hot_seat(2))
 	var other := 1 - local.map_index
 	local.select_map(other)
 	check(race.track == local.maps[other], "picking a circuit shows it")

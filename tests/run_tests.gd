@@ -123,6 +123,12 @@ func _test_map_loads() -> void:
 	for short in [["cliffside", true], ["mirage_mesa", true], ["glacier_gap", false], ["volcano_bay", false]]:
 		var track := Track.load_json("res://maps/%s.json" % short[0])
 		check(track.short == short[1] and track.has_pit(), "%s: short %s, with a pit lane" % short)
+	# Cliffside and Glacier Gap are hidden: not offered in the menus, but found for a saved race.
+	check(MapCatalog.listed().map(func(t: Track) -> String: return t.name) == ["Mirage Mesa", "Volcano Bay"],
+		"the menus offer the circuits that are not hidden")
+	for hidden in ["cliffside", "glacier_gap"]:
+		var path := "res://maps/%s.json" % hidden
+		check(MapCatalog.index_of(path) == -1 and MapCatalog.find(path) != null, "%s is hidden but still loads" % hidden)
 	for file in files:
 		if not file.ends_with(".json"):
 			continue

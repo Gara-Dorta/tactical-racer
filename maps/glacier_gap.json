@@ -1,6 +1,7 @@
 {
  "name": "Glacier Gap",
  "theme": "alpine",
+ "hidden": true,
  "start": {"x": 0, "z": 0, "heading": 0},
  "card_piles": {"x": -2.5, "z": 7.0, "rot": 0},
  "pit": {"from": 65, "spaces": "EEPPPPXX", "side": "left"},

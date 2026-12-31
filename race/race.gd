@@ -402,14 +402,14 @@ func _notification(what: int) -> void:
 
 
 ## Builds the board for circuit `path` (from MapCatalog) unless it is already showing. An
-## unknown path, e.g. from an old save, falls back to the first circuit.
+## unknown path, e.g. from an old save, falls back to the first listed circuit.
 func _show_map(path: String) -> void:
 	if path == _map_path and board:
 		return
 	track = MapCatalog.find(path)
 	if track == null:
 		push_warning("Race: no circuit %s, using the first one" % path)
-		track = MapCatalog.all()[0]
+		track = MapCatalog.listed()[0]
 	if board:
 		board.queue_free()
 	board = BoardView.new()

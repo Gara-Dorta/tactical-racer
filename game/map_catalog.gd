@@ -1,7 +1,7 @@
 class_name MapCatalog
 extends RefCounted
 ## The circuits the game can race on: every valid map file in res://maps, parsed once.
-## Menus list them; the race and the board build from the same Track objects.
+## Menus list those not hidden; the race and the board build from the same Track objects.
 
 const DIR := "res://maps"
 
@@ -33,6 +33,11 @@ static func find(path: String) -> Track:
 	return null
 
 
-## Position of the circuit loaded from `path` in all(), or -1.
+## The circuits to choose from: all but the hidden ones.
+static func listed() -> Array[Track]:
+	return all().filter(func(t: Track) -> bool: return not t.hidden)
+
+
+## Position of the circuit loaded from `path` in listed(), or -1.
 static func index_of(path: String) -> int:
-	return all().map(func(t: Track) -> String: return t.path).find(path)
+	return listed().map(func(t: Track) -> String: return t.path).find(path)

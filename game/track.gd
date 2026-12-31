@@ -26,6 +26,8 @@ extends RefCounted
 ##
 ## "short": true marks a circuit much shorter than the 70-80 squares the game is balanced for:
 ## races there are scaled down by SHORT_RULES instead of FULL_RULES.
+##
+## "hidden": true keeps a circuit out of the menus; races saved on it still load.
 
 enum SquareColor { YELLOW, RED, BLUE }
 
@@ -51,6 +53,8 @@ var name: String = "Unnamed circuit"
 var laps: int = 3
 ## A short circuit (the map's "short"): its races follow SHORT_RULES.
 var short := false
+## Kept out of the menus (the map's "hidden").
+var hidden := false
 var colors: Array[int] = []
 ## Cars that fit on each space (1..3).
 var lanes: Array[int] = []
@@ -113,6 +117,7 @@ static func from_dict(data: Dictionary) -> Track:
 	track._build_pieces(data.get("pieces", []))
 	track.laps = int(data.get("laps", ruleset_laps(track.size())))
 	track.short = bool(data.get("short", false))
+	track.hidden = bool(data.get("hidden", false))
 	var pit_data: Dictionary = data.get("pit", {})
 	if not pit_data.is_empty():
 		track.pit = {"from": int(pit_data.get("from", 0)), "spaces": str(pit_data.get("spaces", "")),

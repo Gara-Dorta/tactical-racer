@@ -32,8 +32,9 @@ const LIVERIES := [
 const DEFAULT_NAMES := ["Rusty Gasket", "Penny Pitstop", "Vroom Vroomski", "Dotty Diesel",
 	"Benny Bumper", "Clara Clutch", "Turbo Tilly", "Max Muffler"]
 const SAVE_PATH := "user://last_race.tres"
+const DEFAULT_MAP := "res://maps/volcano_bay.json"
 
-@export_file("*.json") var map_path := "res://maps/volcano_bay.json"
+@export_file("*.json") var map_path := DEFAULT_MAP
 ## Starting petrol: easy, default or hard (0..2), worth Track.fuel_options()[fuel_level] cl.
 @export var fuel_level := DEFAULT_FUEL_LEVEL
 ## 0 keeps the map's own lap count.
@@ -97,13 +98,17 @@ static func local_hot_seat(player_count: int) -> RaceConfig:
 	return config
 
 
-## The setup used last time, or a two-player default.
+## The setup used last time, or a two-player default. If its circuit has been hidden since, the
+## default circuit takes its place.
 static func load_last() -> RaceConfig:
 	if ResourceLoader.exists(SAVE_PATH):
 		var saved := ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as RaceConfig
 		if saved and not saved.seats.is_empty():
 			for i in saved.seats.size():
 				saved.seats[i] = _upgrade_seat(saved.seats[i], i)
+			if MapCatalog.index_of(saved.map_path) < 0:
+				saved.map_path = DEFAULT_MAP
+				saved.laps = 0
 			return saved
 	return local_hot_seat(2)
 

@@ -67,7 +67,11 @@ func _run() -> void:
 		if views.has(step):
 			race.setup_menu.go_to(SetupMenu.Page[step.to_upper()])
 			if step == "circuit" and _map_path != "":
-				race.setup_menu.local.select_map(MapCatalog.index_of(_map_path))
+				var index := MapCatalog.index_of(_map_path)
+				if index >= 0:
+					race.setup_menu.local.select_map(index)
+				else:
+					push_warning("screenshots: %s is hidden, so the circuit step cannot show it" % _map_path)
 			await _frames(30)
 			await _save(step)
 		if step == "drivers" and views.has("picker"):
