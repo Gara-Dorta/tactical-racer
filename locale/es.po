@@ -26,7 +26,7 @@ msgstr "Rock"
 msgid "Chiptune"
 msgstr "Chiptune 8 bits"
 
-#: app/user_settings.gd:152 ui/title_screen.gd:23
+#: app/user_settings.gd:161 ui/title_screen.gd:23
 msgid "Tactical Racer"
 msgstr "Carrera Táctica"
 
@@ -350,7 +350,7 @@ msgstr "¡Choque!"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: ui/credits_screen.gd:21 ui/title_screen.gd:32
+#: ui/credits_screen.gd:21 ui/title_screen.gd:33
 msgid "Credits"
 msgstr "Créditos"
 
@@ -374,7 +374,7 @@ msgstr "© 2026 Gara Dorta. El código está bajo la GNU GPL v3 y los recursos c
 msgid "The music and sound effects credits are listed with the game's source:"
 msgstr "Los créditos de la música y los efectos de sonido están junto al código fuente del juego:"
 
-#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:50 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:88 ui/tutorial_screen.gd:73
+#: ui/credits_screen.gd:39 ui/local_game_setup.gd:213 ui/online_connect.gd:54 ui/save_slots.gd:64 ui/save_slots.gd:73 ui/settings_menu.gd:88 ui/tutorial_screen.gd:73
 msgid "Back"
 msgstr "Atrás"
 
@@ -426,11 +426,11 @@ msgstr "Guardar partida"
 msgid "Restart race"
 msgstr "Reiniciar carrera"
 
-#: ui/exit_menu.gd:73 ui/setup_menu.gd:162 ui/title_screen.gd:30 ui/tutorial_screen.gd:50
+#: ui/exit_menu.gd:73 ui/setup_menu.gd:161 ui/title_screen.gd:29 ui/tutorial_screen.gd:50
 msgid "Tutorial"
 msgstr "Tutorial"
 
-#: ui/exit_menu.gd:74 ui/settings_menu.gd:34 ui/title_screen.gd:31
+#: ui/exit_menu.gd:74 ui/settings_menu.gd:34 ui/title_screen.gd:30
 msgid "Settings"
 msgstr "Ajustes"
 
@@ -698,7 +698,7 @@ msgstr "Predeterminado"
 msgid "Hard"
 msgstr "Difícil"
 
-#: ui/local_game_setup.gd:53 ui/local_game_setup.gd:208
+#: ui/local_game_setup.gd:53 ui/local_game_setup.gd:208 ui/title_screen.gd:25
 msgid "Local game"
 msgstr "Partida local"
 
@@ -711,8 +711,8 @@ msgid "Room code: %s"
 msgstr "Código de sala: %s"
 
 #: ui/local_game_setup.gd:136
-msgid "Share the code with your friends: they choose Join online game and type it in."
-msgstr "Pásale el código a tus amigues: eligen Unirse a partida en línea y lo escriben."
+msgid "Share the code with your friends: they choose Online game, then Join room, and type it in."
+msgstr "Pásale el código a tus amigues: eligen Partida en línea, luego Unirse a sala, y lo escriben."
 
 #: ui/local_game_setup.gd:138 ui/online_wait.gd:44
 msgid "In the room: %s."
@@ -722,7 +722,7 @@ msgstr "En la sala: %s."
 msgid "%s (host)"
 msgstr "%s (anfitrione)"
 
-#: ui/local_game_setup.gd:208
+#: ui/local_game_setup.gd:208 ui/online_connect.gd:29 ui/title_screen.gd:26
 msgid "Online game"
 msgstr "Partida en línea"
 
@@ -798,51 +798,51 @@ msgstr "Potencia +%d"
 msgid "Watch"
 msgstr "Ver"
 
-#: ui/online_connect.gd:31
+#: ui/online_connect.gd:30
+msgid "Create room"
+msgstr "Crear sala"
+
+#: ui/online_connect.gd:30
+msgid "Join room"
+msgstr "Unirse a sala"
+
+#: ui/online_connect.gd:35
 msgid "The server passes the game between the players. Ask whoever runs it for its address."
 msgstr "El servidor pasa la partida entre los pilotos. Pídele la dirección a quien lo tenga montado."
 
-#: ui/online_connect.gd:33 ui/settings_menu.gd:84
+#: ui/online_connect.gd:37 ui/settings_menu.gd:84
 msgid "Server address"
 msgstr "Dirección del servidor"
 
-#: ui/online_connect.gd:35
+#: ui/online_connect.gd:39
 msgid "Your name"
 msgstr "Tu nombre"
 
-#: ui/online_connect.gd:41
+#: ui/online_connect.gd:45
 msgid "Room code"
 msgstr "Código de sala"
 
-#: ui/online_connect.gd:45
+#: ui/online_connect.gd:49
 msgid "Forget server"
 msgstr "Olvidar servidor"
 
-#: ui/online_connect.gd:61 ui/title_screen.gd:28
-msgid "Create online game"
-msgstr "Crear partida en línea"
-
-#: ui/online_connect.gd:61 ui/title_screen.gd:29
-msgid "Join online game"
-msgstr "Unirse a partida en línea"
-
-#: ui/online_connect.gd:62
+#: ui/online_connect.gd:75
 msgid "Open room"
 msgstr "Abrir sala"
 
-#: ui/online_connect.gd:62
+#: ui/online_connect.gd:75
 msgid "Join"
 msgstr "Unirse"
 
-#: ui/online_connect.gd:93
+#: ui/online_connect.gd:102
 msgid "Forgotten. Connect again to trust the server as it is now."
 msgstr "Olvidado. Conéctate otra vez para fiarte del servidor tal como está ahora."
 
-#: ui/online_connect.gd:105
+#: ui/online_connect.gd:116
 msgid "Type the server's address as IP:port, for example 203.0.113.7:8765."
 msgstr "Escribe la dirección del servidor como IP:puerto, por ejemplo 203.0.113.7:8765."
 
-#: ui/online_connect.gd:108
+#: ui/online_connect.gd:119
 msgid "Type the room code the host gave you."
 msgstr "Escribe el código de sala que te dio le anfitrione."
 
@@ -966,15 +966,15 @@ msgstr "Restablecer volúmenes"
 msgid "Only used in windowed mode"
 msgstr "Solo se usa en modo ventana"
 
-#: ui/setup_menu.gd:159
+#: ui/setup_menu.gd:158
 msgid "Not now"
 msgstr "Ahora no"
 
-#: ui/setup_menu.gd:161
+#: ui/setup_menu.gd:160
 msgid "First time playing?"
 msgstr "¿Es tu primera partida?"
 
-#: ui/setup_menu.gd:161
+#: ui/setup_menu.gd:160
 msgid "The tutorial explains the rules with pictures. You can also open it later from this menu."
 msgstr "El tutorial explica las reglas con imágenes. También puedes abrirlo más tarde desde este menú."
 
@@ -982,23 +982,19 @@ msgstr "El tutorial explica las reglas con imágenes. También puedes abrirlo m�
 msgid "Roll, pick a square, mind the petrol."
 msgstr "Tira, elige casilla y vigila la gasolina."
 
-#: ui/title_screen.gd:25
-msgid "Create local game"
-msgstr "Crear partida local"
-
-#: ui/title_screen.gd:26
+#: ui/title_screen.gd:27
 msgid "Load game"
 msgstr "Cargar partida"
 
-#: ui/title_screen.gd:33
+#: ui/title_screen.gd:34
 msgid "Quit"
 msgstr "Salir"
 
-#: ui/title_screen.gd:36
+#: ui/title_screen.gd:38
 msgid "v"
 msgstr "v"
 
-#: ui/title_screen.gd:44
+#: ui/title_screen.gd:46
 msgid "No saved game yet: save one from the race menu (Esc)."
 msgstr "Aún no hay partida guardada: guarda una desde el menú de carrera (Esc)."
 
@@ -1301,6 +1297,18 @@ msgstr "Meseta Espejismo"
 #: maps/volcano_bay.json
 msgid "Volcano Bay"
 msgstr "Bahía del Volcán"
+
+#~ msgid "Share the code with your friends: they choose Join online game and type it in."
+#~ msgstr "Pásale el código a tus amigues: eligen Unirse a partida en línea y lo escriben."
+
+#~ msgid "Create online game"
+#~ msgstr "Crear partida en línea"
+
+#~ msgid "Join online game"
+#~ msgstr "Unirse a partida en línea"
+
+#~ msgid "Create local game"
+#~ msgstr "Crear partida local"
 
 #~ msgid "All the way: four squares at the blue price."
 #~ msgstr "Hasta el final: cuatro casillas a precio de azul."

@@ -133,7 +133,7 @@ func set_players(players: Array) -> void:
 	_room_code.text = tr("Room code: %s") % _code
 	var names := players.map(func(p: Dictionary) -> String: return str(p["name"]))
 	if players.size() <= 1:
-		_room_players.text = tr("Share the code with your friends: they choose Join online game and type it in.")
+		_room_players.text = tr("Share the code with your friends: they choose Online game, then Join room, and type it in.")
 	else:
 		_room_players.text = tr("In the room: %s.") % ", ".join(names.slice(0, 1).map(func(n: String) -> String: return tr("%s (host)") % n) + names.slice(1))
 	drivers.set_online_players(players.slice(1))

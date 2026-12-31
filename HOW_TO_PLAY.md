@@ -11,7 +11,7 @@ topic. The first time you start the game it asks if you want to see it.
 
 ## Starting a race
 
-The game opens on a title screen. Create local game sets a race up in three steps: the circuit
+The game opens on a title screen. Local game sets a race up in three steps: the circuit
 (shown in full beside the menu), the drivers (name, colour, human or bot), then laps and
 starting petrol. It remembers the last setup. Esc or the Menu button pauses with Resume, Save
 game, Restart race, Tutorial, Settings, Back to setup and Quit game.
@@ -25,10 +25,10 @@ remembers (it can be changed in Settings). The connection is encrypted. If the g
 server is not the one it connected to before, it refuses it: if you know its owner set it up
 again, choose Forget server and connect again.
 
-- The host chooses Create online game and gets a four-letter room code to send to their friends.
+- The host chooses Online game, then Create room, and gets a four-letter room code to send to their friends.
   They set up the race as for a local game; each player who joins gets a car, and in the drivers
   step any car can be given to a player in the room, a human at the host's computer or a bot.
-- The others choose Join online game, type the code and wait for the host to start the race.
+- The others choose Online game, then Join room, type the code and wait for the host to start the race.
   On your turn you play as in a local game; the rest of the time you watch the others.
 - Only the host can restart or save the race, and use the cheat console (all but forced dice,
   which the others would not see). A saved online race loads as a local one.

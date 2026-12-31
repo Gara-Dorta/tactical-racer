@@ -120,6 +120,15 @@ static func set_online_name(player_name: String) -> void:
 	_save("online", "name", player_name.strip_edges())
 
 
+## Whether the player last created an online game (true, also before the first one) or joined one.
+static func online_hosting() -> bool:
+	return bool(_load().get_value("online", "hosting", true))
+
+
+static func set_online_hosting(hosting: bool) -> void:
+	_save("online", "hosting", hosting)
+
+
 ## The resolutions that fit on the screen the window is on (always at least the smallest).
 static func available_resolutions() -> Array[Vector2i]:
 	var screen := DisplayServer.screen_get_size(DisplayServer.window_get_current_screen())

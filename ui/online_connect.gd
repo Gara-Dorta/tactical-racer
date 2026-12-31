@@ -1,6 +1,6 @@
 class_name OnlineConnect
 extends VBoxContainer
-## Connecting to an online game: the server's address (asked the first time, then remembered in
+## Connecting to an online game, to create one or join one (the toggles on top): the server's address (asked the first time, then remembered in
 ## UserSettings), the player's name and, to join, the room code the host shared. Emits what
 ## was typed; the race scene connects and reports back with show_status() or show_error().
 
@@ -10,6 +10,8 @@ signal back_requested
 
 ## Creating a game (true) or joining one.
 var hosting := false
+## Create room and Join room, in that order.
+var mode_buttons: Array[Button] = []
 var address: LineEdit
 var player_name: LineEdit
 var code: LineEdit
@@ -18,16 +20,18 @@ var connect_button: Button
 ## Shown only when the server at the address is not the one known there (see ServerLink).
 var forget_button: Button
 
-var _title: Label
 var _code_field: Control
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 14)
 	custom_minimum_size = Vector2(520, 0)
-	_title = UiKit.label("", &"Title")
-	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Set in open().
-	add_child(_title)
+	add_child(UiKit.label("Online game", &"Title"))
+	mode_buttons = [UiKit.toggle("Create room", set_hosting.bind(true)), UiKit.toggle("Join room", set_hosting.bind(false))]
+	var modes := UiKit.hbox(8)
+	for b in mode_buttons:
+		modes.add_child(b)
+	add_child(modes)
 	add_child(UiKit.paragraph("The server passes the game between the players. Ask whoever runs it for its address."))
 	address = _edit("203.0.113.7:8765", 40)
 	add_child(UiKit.field("Server address", address))
@@ -50,21 +54,26 @@ func _ready() -> void:
 	actions.add_child(UiKit.button("Back", func() -> void: back_requested.emit(), 150))
 	actions.add_child(UiKit.spacer())
 	connect_button = UiKit.button("", _connect, 220, &"BigButton")
-	connect_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Set in open().
+	connect_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # Set in set_hosting().
 	actions.add_child(connect_button)
 	add_child(actions)
 
 
 ## Shows the page for creating (`p_hosting`) or joining a game, filled in with what was used last.
 func open(p_hosting: bool) -> void:
-	hosting = p_hosting
-	_title.text = tr("Create online game") if hosting else tr("Join online game")
-	connect_button.text = tr("Open room") if hosting else tr("Join")
-	_code_field.visible = not hosting
 	address.text = UserSettings.server_address()
 	player_name.text = UserSettings.online_name()
 	code.text = ""
 	set_busy(false)
+	set_hosting(p_hosting)
+
+
+## Switches between creating and joining a game, keeping what was typed.
+func set_hosting(p_hosting: bool) -> void:
+	hosting = p_hosting
+	UiKit.select_only(mode_buttons, 0 if hosting else 1)
+	connect_button.text = tr("Open room") if hosting else tr("Join")
+	_code_field.visible = not hosting
 	status.text = ""
 	forget_button.visible = false
 
@@ -95,6 +104,8 @@ func _forget() -> void:
 
 func set_busy(busy: bool) -> void:
 	connect_button.disabled = busy
+	for b in mode_buttons:
+		b.disabled = busy
 	address.editable = not busy
 	player_name.editable = not busy
 	code.editable = not busy
@@ -109,6 +120,7 @@ func _connect() -> void:
 		return
 	UserSettings.set_server_address(address.text)
 	UserSettings.set_online_name(player_name.text)
+	UserSettings.set_online_hosting(hosting)
 	connect_requested.emit(address.text.strip_edges(), "" if hosting else code.text.strip_edges(), player_name.text.strip_edges())
 
 

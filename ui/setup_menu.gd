@@ -59,8 +59,7 @@ func _ready() -> void:
 	title.credits_requested.connect(go_to.bind(Page.CREDITS))
 	title.quit_requested.connect(quit_requested.emit)
 	title.load_requested.connect(go_to.bind(Page.LOAD))
-	title.host_online_requested.connect(open_connect.bind(true))
-	title.join_online_requested.connect(open_connect.bind(false))
+	title.online_requested.connect(func() -> void: open_connect(UserSettings.online_hosting()))
 	_title_panel.add_child(title)
 
 	_tutorial_panel = UiKit.center_panel(root)
@@ -130,7 +129,7 @@ func open_title(note: String) -> void:
 	visible = true
 
 
-## Connecting to an online game, to create one (`hosting`) or join one.
+## Connecting to an online game, starting on creating one (`hosting`) or joining one.
 func open_connect(hosting: bool) -> void:
 	online_connect.open(hosting)
 	_show(Page.ONLINE_CONNECT)

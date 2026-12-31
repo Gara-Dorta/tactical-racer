@@ -169,6 +169,16 @@ func _test_setup_menu(race: Race) -> void:
 	check(menu.page == SetupMenu.Page.TITLE and menu.title.is_visible_in_tree(), "the menu opens on the title screen")
 	var greyed := menu.title.get_children().filter(func(c: Node) -> bool: return c is Button and c.disabled)
 	check(greyed.size() == 1, "only Load game (no save) is greyed out")
+	menu.title.online_requested.emit()
+	var connect_page := menu.online_connect
+	check(menu.page == SetupMenu.Page.ONLINE_CONNECT, "Online game opens the connect page")
+	connect_page.player_name.text = "Ana"
+	connect_page.mode_buttons[1].pressed.emit()
+	check(not connect_page.hosting and connect_page.code.is_visible_in_tree() and connect_page.mode_buttons[1].button_pressed,
+		"joining asks for the room code")
+	connect_page.mode_buttons[0].pressed.emit()
+	check(connect_page.hosting and not connect_page.code.is_visible_in_tree() and connect_page.player_name.text == "Ana",
+		"creating does not, and keeps what was typed")
 	menu.go_to(SetupMenu.Page.SETTINGS)
 	check(menu.settings.is_visible_in_tree() and not menu.title.is_visible_in_tree() and not menu.local.is_visible_in_tree(),
 		"settings has its own screen")

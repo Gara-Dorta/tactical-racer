@@ -1,11 +1,11 @@
 class_name TitleScreen
 extends VBoxContainer
-## The title screen's content: start a local game, load a saved one (SaveSlots), create or
-## join an online game, the tutorial, settings, credits and quit.
+## The title screen's content: a local game, an online one (created or joined in
+## OnlineConnect), loading a saved one (SaveSlots), the tutorial and settings, with credits and
+## quit in a small row below.
 
 signal local_requested
-signal host_online_requested
-signal join_online_requested
+signal online_requested
 signal load_requested
 signal tutorial_requested
 signal settings_requested
@@ -22,15 +22,17 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(460, 0)
 	add_child(UiKit.label("Tactical Racer", &"Title", true))
 	add_child(UiKit.label("Roll, pick a square, mind the petrol.", &"Small", true))
-	add_child(UiKit.expand(UiKit.button("Create local game", local_requested.emit, 0, &"BigButton")))
+	add_child(UiKit.expand(UiKit.button("Local game", local_requested.emit, 0, &"BigButton")))
+	add_child(UiKit.expand(UiKit.button("Online game", online_requested.emit)))
 	load_button = UiKit.expand(UiKit.button("Load game", load_requested.emit))
 	add_child(load_button)
-	add_child(UiKit.expand(UiKit.button("Create online game", host_online_requested.emit)))
-	add_child(UiKit.expand(UiKit.button("Join online game", join_online_requested.emit)))
 	add_child(UiKit.expand(UiKit.button("Tutorial", tutorial_requested.emit)))
 	add_child(UiKit.expand(UiKit.button("Settings", settings_requested.emit)))
-	add_child(UiKit.expand(UiKit.button("Credits", credits_requested.emit)))
-	add_child(UiKit.expand(UiKit.button("Quit", quit_requested.emit)))
+	var minor := UiKit.hbox(12)
+	minor.alignment = BoxContainer.ALIGNMENT_CENTER
+	minor.add_child(UiKit.button("Credits", credits_requested.emit, 150))
+	minor.add_child(UiKit.button("Quit", quit_requested.emit, 150))
+	add_child(minor)
 	note = UiKit.label("", &"Small", true)
 	add_child(note)
 	var version := UiKit.label("v" + SavedGame.game_version(), &"Small", true)
