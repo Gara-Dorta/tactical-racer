@@ -186,7 +186,8 @@ func _process(delta: float) -> void:
 		WebSocketPeer.STATE_OPEN:
 			if not _opened:
 				_opened = true
-				if not _probing:
+				# On first use the certificate has to come first (see _receive).
+				if not _probing and not _first_use:
 					_socket.send_text(JSON.stringify(_hello))
 		WebSocketPeer.STATE_CLOSED:
 			if _socket.get_close_code() == SERVER_CLOSE_CODE and not _socket.get_close_reason().is_empty():
@@ -212,6 +213,10 @@ func _receive(text: String) -> void:
 			elif _first_use and not pem.is_empty():
 				_first_use = false
 				_remember(_url, pem)
+				# Only now: a refusal closes the connection, and messages that arrive together
+				# with the close can be lost, the certificate too if it was still on its way.
+				_opened = true  # So _process does not send it again.
+				_socket.send_text(JSON.stringify(_hello))
 		"hosted", "joined":
 			room = str(data.get("room", ""))
 			peer = int(data.get("peer", 0))
