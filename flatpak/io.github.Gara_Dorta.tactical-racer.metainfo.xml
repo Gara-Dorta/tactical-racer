@@ -54,6 +54,18 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.2.0" date="2026-12-31">
+      <description>
+        <p>New rules, redrawn circuits and a tutorial. Races saved in earlier versions cannot be loaded.</p>
+        <ul>
+          <li>An interactive tutorial of the rules, on the title screen and in the pause menu</li>
+          <li>Cars start behind the line, and drivers roll off when one catches another up</li>
+          <li>The race is decided in the finishing round: the car that gets furthest wins</li>
+          <li>Volcano Bay and Mirage Mesa are redrawn, with yellow pit lanes joined to the road</li>
+          <li>The volume sliders work again</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-30">
       <description>
         <p>The game's window now shows its icon on more Linux desktops.</p>
